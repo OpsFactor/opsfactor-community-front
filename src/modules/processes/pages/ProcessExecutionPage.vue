@@ -174,11 +174,6 @@ const referenceProcessHierarchy: ProcessMacroSelection[] = [
             description: 'Create a new supply plan or continue an existing one using the selected execution profile, demand plan, supply network version, bucket, and reference period.',
           },
           {
-            id: 'import-supply-plan-files',
-            title: 'Import Supply Plan from Files',
-            description: 'Create a Supply Plan with constrained and unconstrained quantities from XLSX files.',
-          },
-          {
             id: 'execute-constrained-plan',
             title: 'Execute Constrained Plan',
             description: 'Run constrained planning from the selected demand-plan version.',
