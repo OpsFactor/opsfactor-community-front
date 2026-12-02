@@ -1,3 +1,4 @@
+import { uomConversionMessages } from '../src/modules/uom-conversion-gaps/uom-conversion-messages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -26,7 +27,8 @@ test('Manual UOM Conversion Detail Inspector reads only one material-specific ca
 });
 
 test('Manual UOM Conversion Detail Inspector stays independent from UOM Gaps and Data', () => {
-  const page = readFileSync(new URL('../src/modules/uom-conversion-detail/UomConversionDetailInspectorPage.vue', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/modules/uom-conversion-detail/UomConversionDetailInspectorPage.vue', import.meta.url), 'utf8').replace(/\{\{\s*t\('([^']+)'\)\s*\}\}/g, (_match, key: keyof typeof uomConversionMessages.en) => uomConversionMessages.en[key])
+    .replace(/:(label|title|description)="t\('([^']+)'\)"/g, (_match, attr, key: keyof typeof uomConversionMessages.en) => `${attr}="${uomConversionMessages.en[key]}"`);
   const service = readFileSync(new URL('../src/modules/uom-conversion-detail/uom-conversion-detail.service.ts', import.meta.url), 'utf8');
 
   assert.match(page, /independent verification/);

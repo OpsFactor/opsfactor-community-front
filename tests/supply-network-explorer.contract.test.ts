@@ -1,10 +1,13 @@
+import { legacyFrontFile } from './helpers/legacy-front-root.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 function read(relativePath: string): string {
 
-  return readFileSync(new URL(relativePath, import.meta.url), 'utf8')
+  return readFileSync(relativePath.startsWith('../../../VsCodeProjects/planning-front/')
+    ? legacyFrontFile(relativePath.slice('../../../VsCodeProjects/planning-front/'.length))
+    : new URL(relativePath, import.meta.url), 'utf8')
     .replaceAll('\r\n', '\n')
     .trimEnd();
 
@@ -38,8 +41,8 @@ test('Community preserves the Planning Front explorer port instead of the former
   assert.equal(communityGraph, referenceGraph);
   assert.equal(communityNode, referenceNode);
   assert.match(communityPage, /OfxSupplyDependencyGraph/);
-  assert.match(communityPage, /title="Supply Network Explorer"/);
-  assert.match(communityPage, /title="Dependency network"/);
+  assert.match(communityPage, /:title="t\('title'\)"/);
+  assert.match(communityPage, /:title="t\('network'\)"/);
   assert.doesNotMatch(communityPage, /Load dependency tree|Root selection/);
 
   assert.equal(existsSync(new URL('../src/modules/dependency-explorer/DependencyExplorerPage.vue', import.meta.url)), false);
@@ -58,4 +61,18 @@ test('Supply Network Explorer keeps the canonical bounded read-only endpoints', 
   assert.match(service, /maximumTreeDepth: filters\.maximumTreeDepth/);
   assert.doesNotMatch(service, /method:\s*'POST'|method:\s*'PUT'|method:\s*'DELETE'/);
 
+});
+
+test('Supply Network Explorer uses matching bilingual catalogs in all editions', async () => {
+  const community = read('../src/modules/supply-network/pages/supply-network-explorer-messages.ts');
+  assert.equal(community, read('../../opsfactor-enterprise-front/src/modules/supply-network/pages/supply-network-explorer-messages.ts'));
+  assert.equal(community, read('../../../VsCodeProjects/planning-front/src/modules/supply-network/pages/supply-network-explorer-messages.ts'));
+  const { createI18n } = await import('vue-i18n');
+  const { supplyNetworkExplorerMessages } = await import('../src/modules/supply-network/pages/supply-network-explorer-messages.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: supplyNetworkExplorerMessages });
+  assert.equal(i18n.global.t('statusUnknown'), 'Desconhecido');
+  assert.equal(i18n.global.t('warningAnalysisLimit', { reason: 'server reason' }), 'Limite da análise estrutural: server reason.');
+  assert.equal(i18n.global.t('warningRoots', { returned: 2, requested: 5 }), 'Exibindo 2 de 5 raízes solicitadas. Refine os filtros para inspecionar as omitidas.');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('statusUnknown'), 'Unknown');
 });

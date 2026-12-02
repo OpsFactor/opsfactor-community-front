@@ -20,7 +20,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: ['vue', 'ag-grid-community', 'ag-grid-vue3', '@opsfactor/front-shell'],
+      external: ['vue', 'vue-i18n', 'ag-grid-community', 'ag-grid-vue3', '@ag-grid-community/locale', '@opsfactor/front-core', '@opsfactor/front-shell'],
       output: {
         globals: { vue: 'Vue' },
         preserveModules: true,

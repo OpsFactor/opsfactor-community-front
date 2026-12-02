@@ -76,8 +76,8 @@ function notificationRole(tone: OfxNotificationItem['tone']) {
         <button
           type="button"
           :class="['flex h-5 w-5 shrink-0 items-center justify-center text-base font-semibold leading-none transition focus:outline-none focus:ring-2 focus:ring-[color:rgb(108_142_255_/_0.48)]', closeButtonClass]"
-          aria-label="Close notification"
-          title="Close notification"
+          :aria-label="$t('common.closeNotification')"
+          :title="$t('common.closeNotification')"
           @click="emit('dismiss', item.id)"
         >
           ×

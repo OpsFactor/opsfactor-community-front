@@ -1,3 +1,5 @@
+import { localizeTransportError } from '../i18n/transport-error.js';
+
 /**
  * Minimal HTTP boundary shared by both product editions.
  *
@@ -11,8 +13,10 @@ export class ApiRequestError extends Error {
   public constructor(
     status: number,
     responseText: string,
+    locale = typeof document === 'undefined' ? 'en' : document.documentElement.lang,
   ) {
-    super(`The API request failed with status ${status}.`);
+    super(localizeTransportError(status, responseText, locale, 'general')
+      ?? (locale === 'pt-BR' ? `A solicitação à API falhou (HTTP ${status}).` : `The API request failed with status ${status}.`));
     this.name = 'ApiRequestError';
     this.status = status;
     this.responseText = responseText;
@@ -43,9 +47,9 @@ export class HttpClient {
   private readonly getAuthorizationHeader: () => string | null;
   private readonly transport: HttpClientTransport;
 
+  // Keep the browser receiver when fetch is wrapped by security software or extensions.
   public constructor(
     getAuthorizationHeader: () => string | null,
-    // Keep the browser receiver when fetch is wrapped by security software or extensions.
     transport: HttpClientTransport = (path, options) => globalThis.fetch(path, options),
   ) {
     this.getAuthorizationHeader = getAuthorizationHeader;

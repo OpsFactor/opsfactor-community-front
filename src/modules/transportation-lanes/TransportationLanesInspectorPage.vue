@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { transportationLanesMessages } from './transportation-lanes-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from "vue";
 import {
@@ -36,6 +38,8 @@ import {
   type CommunityTransportationLanePrimaryKey,
   type CommunityTransportationLaneSaveRequest,
 } from "./transportation-lanes.types";
+
+const { t } = useI18n({ useScope: 'local', messages: transportationLanesMessages });
 
 type ConfigurationTab = "base" | "material";
 type PendingDeletion = {
@@ -93,31 +97,31 @@ const isBusy = computed(
     deleting.value
 );
 const supplyNetworkVersionOptions = computed(() => [
-  { label: 'Select a Supply Network Version', value: null },
+  { label: t('selectVersion'), value: null },
   ...(supplyNetworkVersions.value ?? []).map((version) => ({ label: versionLabel(version), value: version.id })),
 ]);
 const locationOptions = computed(() => [
-  { label: 'Not informed', value: '' },
+  { label: t('notInformed'), value: '' },
   ...locations.value.map((location) => ({ label: communityNamedOptionLabel(location), value: location.id })),
 ]);
 const materialOptions = computed(() => [
-  { label: 'Select a material', value: '' },
+  { label: t('selectMaterial'), value: '' },
   ...materials.value.map((material) => ({ label: communityNamedOptionLabel(material), value: material.id })),
 ]);
 const unitOfMeasureOptions = computed(() => [
-  { label: 'Not informed', value: '' },
+  { label: t('notInformed'), value: '' },
   ...unitOfMeasureIds.value.map((unitOfMeasureId) => ({ label: unitOfMeasureId, value: unitOfMeasureId })),
 ]);
-const enabledStateOptions = [
-  { label: 'Not informed', value: null },
-  { label: 'Enabled', value: true },
-  { label: 'Disabled', value: false },
-];
-const lifecycleStateOptions = [
-  { label: 'Not informed', value: null },
-  { label: 'Active', value: true },
-  { label: 'Inactive', value: false },
-];
+const enabledStateOptions = computed(() => [
+  { label: t('notInformed'), value: null },
+  { label: t('enabled'), value: true },
+  { label: t('disabled'), value: false },
+]);
+const lifecycleStateOptions = computed(() => [
+  { label: t('notInformed'), value: null },
+  { label: t('active'), value: true },
+  { label: t('inactive'), value: false },
+]);
 
 function toErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -164,7 +168,7 @@ async function loadSupplyNetworkVersions(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Supply Network Versions."
+      t('loadVersionsError')
     );
   } finally {
     loadingVersions.value = false;
@@ -214,7 +218,7 @@ function requestVersionSave(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the Supply Network Version fields before saving."
+      t('reviewVersionError')
     );
   }
 }
@@ -237,11 +241,11 @@ async function confirmVersionSave(): Promise<void> {
     versionDraft.value = buildSupplyNetworkVersionDraft(snapshot);
     resultMessage.value =
       response.trim() ||
-      "Supply Network Version saved and reloaded from the server.";
+      t('versionSaved');
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to save the Supply Network Version."
+      t('saveVersionError')
     );
   } finally {
     saving.value = false;
@@ -274,7 +278,7 @@ async function loadBaseLanes(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load base transportation lanes."
+      t('loadLanesError')
     );
   } finally {
     loadingBaseLanes.value = false;
@@ -301,7 +305,7 @@ async function loadMaterialOverrides(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load transportation-lane material overrides."
+      t('loadOverridesError')
     );
   } finally {
     loadingMaterialOverrides.value = false;
@@ -326,7 +330,7 @@ function startBaseLaneEditing(lane: CommunityTransportationLane): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected base lane has an incomplete identity."
+      t('incompleteLane')
     );
   }
 }
@@ -341,7 +345,7 @@ function requestBaseLaneSave(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the base transportation lane fields before saving."
+      t('reviewLaneError')
     );
   }
 }
@@ -362,11 +366,11 @@ async function confirmBaseLaneSave(): Promise<void> {
     await loadBaseLanes(true);
     resultMessage.value =
       response.trim() ||
-      "Base transportation lane saved and reloaded from the server.";
+      t('laneSaved');
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to save the base transportation lane."
+      t('saveLaneError')
     );
   } finally {
     saving.value = false;
@@ -394,7 +398,7 @@ function startMaterialOverrideEditing(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected material override has an incomplete identity."
+      t('incompleteOverride')
     );
   }
 }
@@ -409,7 +413,7 @@ function requestMaterialOverrideSave(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the material override fields before saving."
+      t('reviewOverrideError')
     );
   }
 }
@@ -429,11 +433,11 @@ async function confirmMaterialOverrideSave(): Promise<void> {
     await loadMaterialOverrides(true);
     resultMessage.value =
       response.trim() ||
-      "Transportation-lane material override saved and reloaded from the server.";
+      t('overrideSaved');
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to save the transportation-lane material override."
+      t('saveOverrideError')
     );
   } finally {
     saving.value = false;
@@ -449,7 +453,7 @@ function requestBaseLaneDeletion(lane: CommunityTransportationLane): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected base lane has an incomplete identity."
+      t('incompleteLane')
     );
   }
 }
@@ -465,7 +469,7 @@ function requestMaterialOverrideDeletion(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected material override has an incomplete identity."
+      t('incompleteOverride')
     );
   }
 }
@@ -486,7 +490,7 @@ async function confirmDeletion(): Promise<void> {
       await loadBaseLanes(true);
       resultMessage.value =
         response.trim() ||
-        "Base transportation lane deleted and reloaded from the server.";
+        t('laneDeleted');
     } else {
       const response =
         await transportationLanesInspectorService.deleteMaterialOverride(
@@ -495,13 +499,13 @@ async function confirmDeletion(): Promise<void> {
       await loadMaterialOverrides(true);
       resultMessage.value =
         response.trim() ||
-        "Transportation-lane material override deleted and reloaded from the server.";
+        t('overrideDeleted');
     }
     pendingDeletion.value = null;
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to delete the selected configuration row."
+      t('deleteError')
     );
   } finally {
     deleting.value = false;
@@ -520,7 +524,7 @@ onMounted(async () => {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Transportation Lane selectors."
+      t('selectorsError')
     );
   } finally {
     loadingEditorCatalogs.value = false;
@@ -531,20 +535,16 @@ onMounted(async () => {
 <template>
   <TaskPageLayout class="transportation-lanes-page">
     <OfxPageHeader
-      eyebrow="Supply Planning"
-      title="Supply Network Configuration"
-      description="Maintain Supply Network Versions, base transportation lanes, and explicit material overrides."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
-    <OfxSectionCard class="boundary-card" title="Bounded operational network"
+    <OfxSectionCard class="boundary-card" :title="t('boundary')"
       ><p>
-        Only a selected version is read. Base lanes and material overrides are
-        separate explicit snapshots, and every save or delete changes exactly
-        one configuration row.
+        {{ t('networkScope') }}
       </p>
       <p class="muted">
-        No distance, freight, GIS, map, fleet, flows, optimizer, Data, XLSX,
-        batch update, routing, or execution is available here. Persisted
-        Locations, Materials and UOMs are selected from catalogs.
+        {{ t('networkLimit') }}
       </p></OfxSectionCard
     >
     <p v-if="resultMessage" class="success-message" role="status">
@@ -555,8 +555,8 @@ onMounted(async () => {
     <OfxSectionCard class="version-card"
       ><div class="section-heading">
         <div>
-          <h2>Supply Network Versions</h2>
-          <p>Version deletion is not available in this screen.</p>
+          <h2>{{ t('versions') }}</h2>
+          <p>{{ t('noVersionDelete') }}</p>
         </div>
         <div class="actions">
           <OfxButton variant="secondary" icon="refresh"
@@ -564,18 +564,18 @@ onMounted(async () => {
             :disabled="isBusy"
             @click="void loadSupplyNetworkVersions(true)"
           >
-            {{ loadingVersions ? "Loading…" : "Refresh versions" }}</OfxButton><OfxButton variant="create" icon="new"
+            {{ loadingVersions ? t('loading') : t('refreshVersions') }}</OfxButton><OfxButton variant="create" icon="new"
                                                                                  type="button"
                                                                                  :disabled="isBusy"
                                                                                  @click="startNewVersion"
                                                                                >
-            New version
+            {{ t('newVersion') }}
           </OfxButton>
         </div>
       </div>
       <OfxSelectField
         v-model="selectedSupplyNetworkVersionId"
-        label="Existing version"
+        :label="t('existingVersion')"
         :options="supplyNetworkVersionOptions"
         :disabled="isBusy"
         @update:model-value="selectVersion"
@@ -584,12 +584,12 @@ onMounted(async () => {
         <div class="editor-heading">
           <div>
             <p class="eyebrow">
-              {{ versionDraft.isNew ? "New version" : "Selected version" }}
+              {{ versionDraft.isNew ? t('newVersion') : t('selectedVersion') }}
             </p>
             <h3>
               {{
                 versionDraft.isNew
-                  ? "Create Supply Network Version"
+                  ? t('createVersion')
                   : versionDraft.id
               }}
             </h3>
@@ -599,7 +599,7 @@ onMounted(async () => {
             :disabled="saving"
             @click="cancelVersionEditing"
           >
-            Cancel
+            {{ t('cancel') }}
           </OfxButton>
         </div>
         <div class="field-grid">
@@ -610,18 +610,18 @@ onMounted(async () => {
               maxlength="255"
               type="text" /></label
           ><label
-            >Description<input
+            >{{ t('descriptionField') }}<input
               v-model="versionDraft.description"
               :disabled="saving"
               maxlength="255"
               type="text" /></label
           ><OfxSelectField
             v-model="versionDraft.defaultRawMaterialOriginLocationId"
-            label="Default raw material origin Location"
+            :label="t('defaultOrigin')"
             :options="locationOptions"
             :disabled="saving || loadingEditorCatalogs"
           /><label
-            >Default raw material origin lead time (days)<input
+            >{{ t('defaultOriginLead') }}<input
               v-model="versionDraft.defaultRawMaterialOriginLeadTimeDays"
               :disabled="saving"
               step="any"
@@ -630,16 +630,14 @@ onMounted(async () => {
         </div>
         <div class="editor-footer">
           <p>
-            Changing the version header reloads only the version catalog. Base
-            lanes and material overrides are loaded separately after selecting a
-            persisted version.
+            {{ t('versionReloadDetail') }}
           </p>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="saving || loadingEditorCatalogs"
             @click="requestVersionSave"
           >
-            Review version save
+            {{ t('reviewVersion') }}
           </OfxButton>
         </div>
       </section>
@@ -654,7 +652,7 @@ onMounted(async () => {
           type="button"
           @click="activeTab = 'base'"
         >
-          Base lanes</button
+          {{ t('baseLanes') }}</button
         ><button
           class="tab-button"
           :aria-selected="activeTab === 'material'"
@@ -662,16 +660,16 @@ onMounted(async () => {
           type="button"
           @click="activeTab = 'material'"
         >
-          Material overrides
+          {{ t('materialOverrides') }}
         </button>
       </div>
       <section v-if="activeTab === 'base'" class="tab-panel">
         <div class="section-heading">
           <div>
-            <h2>Base transportation lanes</h2>
+            <h2>{{ t('baseTransportationLanes') }}</h2>
             <p>
-              Unpaginated snapshot for <strong>{{ selectedVersion.id }}</strong
-              >; it is not loaded until requested.
+              {{ t('snapshotFor') }} <strong>{{ selectedVersion.id }}</strong
+              >{{ t('notLoadedUntilRequested') }}
             </p>
           </div>
           <div class="actions">
@@ -682,16 +680,16 @@ onMounted(async () => {
             >
               {{
                 loadingBaseLanes
-                  ? "Loading…"
+                  ? t('loading')
                   : baseLanes === null
-                  ? "Load base lanes"
-                  : "Refresh base lanes"
+                  ? t('loadLanes')
+                  : t('refreshLanes')
               }}</OfxButton><OfxButton variant="create" icon="new"
                               type="button"
                               :disabled="isBusy || baseLanes === null"
                               @click="startBaseLaneCreation"
                             >
-              New base lane
+              {{ t('newBaseLane') }}
             </OfxButton>
           </div>
         </div>
@@ -699,15 +697,15 @@ onMounted(async () => {
           <table>
             <thead>
               <tr>
-                <th>Origin</th>
-                <th>Destination</th>
-                <th>Priority</th>
-                <th>Lead time</th>
-                <th>Lot UOM</th>
-                <th>Min lot</th>
-                <th>Multiple</th>
-                <th>Active</th>
-                <th>Actions</th>
+                <th>{{ t('origin') }}</th>
+                <th>{{ t('destination') }}</th>
+                <th>{{ t('priority') }}</th>
+                <th>{{ t('leadTime') }}</th>
+                <th>{{ t('lotUom') }}</th>
+                <th>{{ t('minLot') }}</th>
+                <th>{{ t('multiple') }}</th>
+                <th>{{ t('active') }}</th>
+                <th>{{ t('actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -724,7 +722,7 @@ onMounted(async () => {
                 </td>
                 <td>{{ formatValue(lane.minimumTransferLotSize) }}</td>
                 <td>{{ formatValue(lane.multipleTransfer) }}</td>
-                <td>{{ lane.active === false ? "Inactive" : "Active" }}</td>
+                <td>{{ lane.active === false ? t('inactive') : t('active') }}</td>
                 <td>
                   <div class="row-actions">
                     <OfxButton variant="secondary" icon="edit" size="table"
@@ -732,12 +730,12 @@ onMounted(async () => {
                       :disabled="isBusy"
                       @click="startBaseLaneEditing(lane)"
                     >
-                      Edit</OfxButton><OfxButton variant="danger" icon="delete" size="table"
+                      {{ t('edit') }}</OfxButton><OfxButton variant="danger" icon="delete" size="table"
                                         type="button"
                                         :disabled="isBusy"
                                         @click="requestBaseLaneDeletion(lane)"
                                       >
-                      Delete
+                      {{ t('delete') }}
                     </OfxButton>
                   </div>
                 </td>
@@ -745,21 +743,21 @@ onMounted(async () => {
             </tbody>
           </table>
           <p v-if="baseLanes.length === 0" class="empty-state">
-            No base lanes were returned for this version.
+            {{ t('noBaseLanes') }}
           </p>
         </div>
         <section v-if="baseLaneDraft" class="editor-panel">
           <div class="editor-heading">
             <div>
-              <p class="eyebrow">One base lane</p>
+              <p class="eyebrow">{{ t('oneBaseLane') }}</p>
               <h3>
                 {{
-                  baseLaneDraft.primaryKey.originLocationId || "New origin"
+                  baseLaneDraft.primaryKey.originLocationId || t('newOrigin')
                 }}
                 →
                 {{
                   baseLaneDraft.primaryKey.destinationLocationId ||
-                  "New destination"
+                  t('newDestination')
                 }}
               </h3>
             </div>
@@ -768,70 +766,68 @@ onMounted(async () => {
               :disabled="saving"
               @click="baseLaneDraft = null"
             >
-              Cancel
+              {{ t('cancel') }}
             </OfxButton>
           </div>
           <div class="field-grid">
             <label
-              >Supply Network Version ID<input
+              >{{ t('networkVersionId') }}<input
                 :value="baseLaneDraft.primaryKey.supplyNetworkVersionId"
                 disabled
                 type="text" /></label
             ><OfxSelectField
               v-model="baseLaneDraft.primaryKey.originLocationId"
-              label="Origin Location"
+              :label="t('originLocation')"
               :options="locationOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><OfxSelectField
               v-model="baseLaneDraft.primaryKey.destinationLocationId"
-              label="Destination Location"
+              :label="t('destinationLocation')"
               :options="locationOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><label
-              >Priority<input
+              >{{ t('priority') }}<input
                 v-model="baseLaneDraft.priority"
                 :disabled="saving"
                 type="number" /></label
             ><label
-              >Lead time (days)<input
+              >{{ t('leadTimeDays') }}<input
                 v-model="baseLaneDraft.leadTimeDays"
                 :disabled="saving"
                 step="any"
                 type="number" /></label
             ><OfxSelectField
               v-model="baseLaneDraft.multipleMinimumTransferLotSizeUomId"
-              label="Lot/multiple UOM"
+              :label="t('lotMultipleUom')"
               :options="unitOfMeasureOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><label
-              >Minimum transfer lot<input
+              >{{ t('minimumTransferLot') }}<input
                 v-model="baseLaneDraft.minimumTransferLotSize"
                 :disabled="saving"
                 step="any"
                 type="number" /></label
             ><label
-              >Transfer multiple<input
+              >{{ t('transferMultiple') }}<input
                 v-model="baseLaneDraft.multipleTransfer"
                 :disabled="saving"
                 step="any"
                 type="number" /></label
-            ><OfxSelectField v-model="baseLaneDraft.enableDiscontinuedMaterials" label="Enable discontinued materials" :options="enabledStateOptions" :disabled="saving" />
-            <OfxSelectField v-model="baseLaneDraft.enablePresalesMaterials" label="Enable not-launched materials" :options="enabledStateOptions" :disabled="saving" />
-            <OfxSelectField v-model="baseLaneDraft.enableAllMaterials" label="Enable all materials" :options="enabledStateOptions" :disabled="saving" />
-            <OfxSelectField v-model="baseLaneDraft.active" label="Lifecycle" :options="lifecycleStateOptions" :disabled="saving" />
+            ><OfxSelectField v-model="baseLaneDraft.enableDiscontinuedMaterials" :label="t('discontinued')" :options="enabledStateOptions" :disabled="saving" />
+            <OfxSelectField v-model="baseLaneDraft.enablePresalesMaterials" :label="t('presales')" :options="enabledStateOptions" :disabled="saving" />
+            <OfxSelectField v-model="baseLaneDraft.enableAllMaterials" :label="t('allMaterials')" :options="enabledStateOptions" :disabled="saving" />
+            <OfxSelectField v-model="baseLaneDraft.active" :label="t('lifecycle')" :options="lifecycleStateOptions" :disabled="saving" />
           </div>
           <div class="editor-footer">
             <p>
-              Distance and freight are not fields of this editor. Save
-              changes one base lane and then reloads only the base-lane
-              snapshot.
+              {{ t('baseLaneSaveHelp') }}
             </p>
             <OfxButton variant="primary" icon="save"
               type="button"
               :disabled="saving || loadingEditorCatalogs"
               @click="requestBaseLaneSave"
             >
-              Review base lane save
+              {{ t('reviewBase') }}
             </OfxButton>
           </div>
         </section>
@@ -840,10 +836,10 @@ onMounted(async () => {
       <section v-else class="tab-panel">
         <div class="section-heading">
           <div>
-            <h2>Transportation-lane material overrides</h2>
+            <h2>{{ t('materialOverrideTitle') }}</h2>
             <p>
-              Unpaginated overrides for <strong>{{ selectedVersion.id }}</strong
-              >; they are not loaded with base lanes.
+              {{ t('overridesFor') }} <strong>{{ selectedVersion.id }}</strong
+              >{{ t('notLoadedWithLanes') }}
             </p>
           </div>
           <div class="actions">
@@ -854,16 +850,16 @@ onMounted(async () => {
             >
               {{
                 loadingMaterialOverrides
-                  ? "Loading…"
+                  ? t('loading')
                   : materialOverrides === null
-                  ? "Load material overrides"
-                  : "Refresh material overrides"
+                  ? t('loadOverrides')
+                  : t('refreshOverrides')
               }}</OfxButton><OfxButton variant="create" icon="new"
                               type="button"
                               :disabled="isBusy || materialOverrides === null"
                               @click="startMaterialOverrideCreation"
                             >
-              New material override
+              {{ t('newOverride') }}
             </OfxButton>
           </div>
         </div>
@@ -871,16 +867,16 @@ onMounted(async () => {
           <table>
             <thead>
               <tr>
-                <th>Origin</th>
-                <th>Destination</th>
-                <th>Material</th>
-                <th>Priority</th>
-                <th>Lead time</th>
-                <th>Lot UOM</th>
-                <th>Min lot</th>
-                <th>Multiple</th>
-                <th>Active</th>
-                <th>Actions</th>
+                <th>{{ t('origin') }}</th>
+                <th>{{ t('destination') }}</th>
+                <th>{{ t('material') }}</th>
+                <th>{{ t('priority') }}</th>
+                <th>{{ t('leadTime') }}</th>
+                <th>{{ t('lotUom') }}</th>
+                <th>{{ t('minLot') }}</th>
+                <th>{{ t('multiple') }}</th>
+                <th>{{ t('active') }}</th>
+                <th>{{ t('actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -900,7 +896,7 @@ onMounted(async () => {
                 </td>
                 <td>{{ formatValue(override.minimumTransferLotSize) }}</td>
                 <td>{{ formatValue(override.multipleTransfer) }}</td>
-                <td>{{ override.active === false ? "Inactive" : "Active" }}</td>
+                <td>{{ override.active === false ? t('inactive') : t('active') }}</td>
                 <td>
                   <div class="row-actions">
                     <OfxButton variant="secondary" icon="edit" size="table"
@@ -908,12 +904,12 @@ onMounted(async () => {
                       :disabled="isBusy"
                       @click="startMaterialOverrideEditing(override)"
                     >
-                      Edit</OfxButton><OfxButton variant="danger" icon="delete" size="table"
+                      {{ t('edit') }}</OfxButton><OfxButton variant="danger" icon="delete" size="table"
                                         type="button"
                                         :disabled="isBusy"
                                         @click="requestMaterialOverrideDeletion(override)"
                                       >
-                      Delete
+                      {{ t('delete') }}
                     </OfxButton>
                   </div>
                 </td>
@@ -921,16 +917,16 @@ onMounted(async () => {
             </tbody>
           </table>
           <p v-if="materialOverrides.length === 0" class="empty-state">
-            No material overrides were returned for this version.
+            {{ t('noOverrides') }}
           </p>
         </div>
         <section v-if="materialOverrideDraft" class="editor-panel">
           <div class="editor-heading">
             <div>
-              <p class="eyebrow">One material override</p>
+              <p class="eyebrow">{{ t('oneOverride') }}</p>
               <h3>
                 {{
-                  materialOverrideDraft.primaryKey.materialId || "New material"
+                  materialOverrideDraft.primaryKey.materialId || t('newMaterial')
                 }}
               </h3>
             </div>
@@ -939,70 +935,69 @@ onMounted(async () => {
               :disabled="saving"
               @click="materialOverrideDraft = null"
             >
-              Cancel
+              {{ t('cancel') }}
             </OfxButton>
           </div>
           <div class="field-grid">
             <label
-              >Supply Network Version ID<input
+              >{{ t('networkVersionId') }}<input
                 :value="materialOverrideDraft.primaryKey.supplyNetworkVersionId"
                 disabled
                 type="text" /></label
             ><OfxSelectField
               v-model="materialOverrideDraft.primaryKey.originLocationId"
-              label="Origin Location"
+              :label="t('originLocation')"
               :options="locationOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><OfxSelectField
               v-model="materialOverrideDraft.primaryKey.destinationLocationId"
-              label="Destination Location"
+              :label="t('destinationLocation')"
               :options="locationOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><OfxSelectField
               v-model="materialOverrideDraft.primaryKey.materialId"
-              label="Material"
+              :label="t('material')"
               :options="materialOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><label
-              >Priority<input
+              >{{ t('priority') }}<input
                 v-model="materialOverrideDraft.priority"
                 :disabled="saving"
                 type="number" /></label
             ><label
-              >Lead time (days)<input
+              >{{ t('leadTimeDays') }}<input
                 v-model="materialOverrideDraft.leadTimeDays"
                 :disabled="saving"
                 type="number" /></label
             ><OfxSelectField
               v-model="materialOverrideDraft.multipleMinimumTransferLotSizeUomId"
-              label="Lot/multiple UOM"
+              :label="t('lotMultipleUom')"
               :options="unitOfMeasureOptions"
               :disabled="saving || loadingEditorCatalogs"
             /><label
-              >Minimum transfer lot<input
+              >{{ t('minimumTransferLot') }}<input
                 v-model="materialOverrideDraft.minimumTransferLotSize"
                 :disabled="saving"
                 step="any"
                 type="number" /></label
             ><label
-              >Transfer multiple<input
+              >{{ t('transferMultiple') }}<input
                 v-model="materialOverrideDraft.multipleTransfer"
                 :disabled="saving"
                 step="any"
                 type="number" /></label
-            ><OfxSelectField v-model="materialOverrideDraft.active" label="Lifecycle" :options="lifecycleStateOptions" :disabled="saving" />
+            ><OfxSelectField v-model="materialOverrideDraft.active" :label="t('lifecycle')" :options="lifecycleStateOptions" :disabled="saving" />
           </div>
           <div class="editor-footer">
             <p>
-              This is an explicit override for one selected material. Save
-              reloads only the material-override snapshot.
+              {{ t('materialOverrideSaveHelp') }}
             </p>
             <OfxButton variant="primary" icon="save"
               type="button"
               :disabled="saving || loadingEditorCatalogs"
               @click="requestMaterialOverrideSave"
             >
-              Review material override save
+              {{ t('reviewOverride') }}
             </OfxButton>
           </div>
         </section>
@@ -1015,9 +1010,9 @@ onMounted(async () => {
       role="dialog"
       aria-modal="true"
     >
-      <h2>Save Supply Network Version?</h2>
+      <h2>{{ t('confirmVersion') }}</h2>
       <p>
-        <strong>{{ pendingVersionSave.id }}</strong> will be created or updated.
+        <strong>{{ pendingVersionSave.id }}</strong> {{ t('willBeSaved') }}
         Version deletion is not available in this screen.
       </p>
       <div class="actions">
@@ -1026,12 +1021,12 @@ onMounted(async () => {
           :disabled="saving"
           @click="pendingVersionSave = null"
         >
-          Keep editing</OfxButton><OfxButton variant="primary" icon="save"
+          {{ t('keepEditing') }}</OfxButton><OfxButton variant="primary" icon="save"
                                     type="button"
                                     :disabled="saving"
                                     @click="void confirmVersionSave()"
                                   >
-          {{ saving ? "Saving…" : "Save version" }}
+          {{ saving ? t('saving') : t('saveVersion') }}
         </OfxButton>
       </div>
     </section>
@@ -1041,13 +1036,13 @@ onMounted(async () => {
       role="dialog"
       aria-modal="true"
     >
-      <h2>Save base transportation lane?</h2>
+      <h2>{{ t('confirmBase') }}</h2>
       <p>
         <strong>{{ pendingBaseSave.primaryKeyDto.originLocationId }}</strong> →
         <strong>{{
           pendingBaseSave.primaryKeyDto.destinationLocationId
         }}</strong>
-        is the only base-lane row in this save.
+        {{ t('singleBase') }}
       </p>
       <div class="actions">
         <OfxButton variant="secondary" icon="close"
@@ -1055,12 +1050,12 @@ onMounted(async () => {
           :disabled="saving"
           @click="pendingBaseSave = null"
         >
-          Keep editing</OfxButton><OfxButton variant="primary" icon="save"
+          {{ t('keepEditing') }}</OfxButton><OfxButton variant="primary" icon="save"
                                     type="button"
                                     :disabled="saving"
                                     @click="void confirmBaseLaneSave()"
                                   >
-          {{ saving ? "Saving…" : "Save base lane" }}
+          {{ saving ? t('saving') : t('saveBase') }}
         </OfxButton>
       </div>
     </section>
@@ -1070,10 +1065,9 @@ onMounted(async () => {
       role="dialog"
       aria-modal="true"
     >
-      <h2>Save material override?</h2>
+      <h2>{{ t('confirmOverride') }}</h2>
       <p>
-        <strong>{{ pendingMaterialSave.primaryKeyDto.materialId }}</strong> is
-        the only material override in this save.
+        <strong>{{ pendingMaterialSave.primaryKeyDto.materialId }}</strong> {{ t('singleOverride') }}
       </p>
       <div class="actions">
         <OfxButton variant="secondary" icon="close"
@@ -1081,12 +1075,12 @@ onMounted(async () => {
           :disabled="saving"
           @click="pendingMaterialSave = null"
         >
-          Keep editing</OfxButton><OfxButton variant="primary" icon="save"
+          {{ t('keepEditing') }}</OfxButton><OfxButton variant="primary" icon="save"
                                     type="button"
                                     :disabled="saving"
                                     @click="void confirmMaterialOverrideSave()"
                                   >
-          {{ saving ? "Saving…" : "Save material override" }}
+          {{ saving ? t('saving') : t('saveOverride') }}
         </OfxButton>
       </div>
     </section>
@@ -1097,15 +1091,10 @@ onMounted(async () => {
       aria-modal="true"
     >
       <h2>
-        Delete selected
-        {{
-          pendingDeletion.kind === "base" ? "base lane" : "material override"
-        }}?
+        {{ pendingDeletion.kind === 'base' ? t('deleteBaseTitle') : t('deleteOverrideTitle') }}
       </h2>
       <p>
-        The browser will send exactly one selected key in the historical
-        controller array envelope. It will not infer or delete dependent
-        records.
+        {{ t('deleteHelp') }}
       </p>
       <div class="actions">
         <OfxButton variant="secondary" icon="close"
@@ -1113,12 +1102,12 @@ onMounted(async () => {
           :disabled="deleting"
           @click="pendingDeletion = null"
         >
-          Keep row</OfxButton><OfxButton variant="danger" icon="delete"
+          {{ t('keepRow') }}</OfxButton><OfxButton variant="danger" icon="delete"
                                 type="button"
                                 :disabled="deleting"
                                 @click="void confirmDeletion()"
                               >
-          {{ deleting ? "Deleting…" : "Delete selected row" }}
+          {{ deleting ? t('deleting') : t('deleteSelected') }}
         </OfxButton>
       </div>
     </section>

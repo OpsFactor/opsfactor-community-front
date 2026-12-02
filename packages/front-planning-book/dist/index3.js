@@ -1,11 +1,19 @@
-import { defineComponent as T, computed as i, ref as M, watch as V, openBlock as r, createBlock as f, unref as s, withCtx as d, createElementBlock as c, normalizeClass as m, toDisplayString as x, createCommentVNode as p, createElementVNode as y, createVNode as _, createTextVNode as w } from "vue";
-import { AgGridVue as A } from "ag-grid-vue3";
-import { ModuleRegistry as B, AllCommunityModule as O } from "ag-grid-community";
-import { OfxModalDialog as R, OfxLoadingState as z, OfxButton as N } from "@opsfactor/front-shell";
-const F = {
+import { defineComponent as H, ref as b, computed as d, watch as C, openBlock as n, createBlock as m, unref as l, withCtx as f, createElementBlock as p, normalizeClass as x, toDisplayString as u, createCommentVNode as g, createElementVNode as w, createVNode as Y, createTextVNode as k } from "vue";
+import { useI18n as J } from "vue-i18n";
+import { localizePlanningBookDetailSource as W, localizePlanningBookDetailHeader as $ } from "./index26.js";
+import { useLocalizedGrid as j } from "./index27.js";
+import { parseLocalizedNumber as q } from "@opsfactor/front-core";
+import { AgGridVue as K } from "ag-grid-vue3";
+import { ModuleRegistry as Q, AllCommunityModule as X } from "ag-grid-community";
+import { OfxModalDialog as Z, OfxLoadingState as ee, OfxButton as E } from "@opsfactor/front-shell";
+const te = {
   class: "ofx-ag-grid ag-theme-quartz",
   style: { "--ofx-ag-grid-min-height": "420px" }
-}, U = { class: "flex flex-wrap justify-end gap-3" }, W = /* @__PURE__ */ T({
+}, le = {
+  key: 4,
+  role: "alert",
+  class: "px-3 py-2 text-sm text-red-600"
+}, ae = { class: "flex flex-wrap justify-end gap-3" }, me = /* @__PURE__ */ H({
   __name: "PlanningBookDetailsDialog",
   props: {
     open: { type: Boolean },
@@ -17,144 +25,156 @@ const F = {
     isSubmitting: { type: Boolean, default: !1 }
   },
   emits: ["close", "submit"],
-  setup(S, { emit: L }) {
-    B.registerModules([O]);
-    const l = S, u = L, g = i(() => l.themeMode === "light"), a = M(null);
-    V(
-      () => l.details,
-      (e) => {
-        a.value = e ? JSON.parse(JSON.stringify(e)) : null;
+  setup(P, { emit: B }) {
+    Q.registerModules([X]);
+    const a = P, v = B, { locale: h, t: i } = J(), y = b(null), { gridLocale: _, localeText: I, initialState: T, restoringState: M, editingStopped: z, restored: A } = j(y, h), s = b(!1), S = d(() => a.themeMode === "light"), o = b(null);
+    C(
+      () => a.details,
+      (t) => {
+        s.value = !1, o.value = t ? JSON.parse(JSON.stringify(t)) : null;
       },
       { immediate: !0, deep: !0 }
-    );
-    function h(e) {
-      if (typeof e.width == "number") return e.width;
-      if (typeof e.width == "string") {
-        const t = Number.parseInt(e.width, 10);
-        if (Number.isFinite(t)) return t;
+    ), C(() => a.open, (t) => {
+      t || (s.value = !1);
+    });
+    function L(t) {
+      if (typeof t.width == "number") return t.width;
+      if (typeof t.width == "string") {
+        const e = Number.parseInt(t.width, 10);
+        if (Number.isFinite(e)) return e;
       }
       return 160;
     }
-    function C(e) {
-      const t = e.oldValue;
-      if (typeof t == "number") {
-        const o = Number(String(e.newValue).replace(/,/g, ""));
-        return Number.isFinite(o) ? o : t;
+    function O(t) {
+      const e = t.oldValue;
+      if (typeof e == "number") {
+        const r = q(t.newValue, _.value, e);
+        return s.value = Number.isNaN(r), s.value ? e : r;
       }
-      return e.newValue;
+      return t.newValue;
     }
-    const b = i(
+    const N = d(
       () => {
-        var e;
-        return (((e = a.value) == null ? void 0 : e.columnDefs) ?? []).map((t) => ({
-          field: t.field,
-          headerName: t.headerName ?? t.field ?? "",
-          width: h(t),
-          minWidth: Math.max(120, Math.min(h(t), 240)),
-          editable: t.editable === !0,
+        var t;
+        return (((t = o.value) == null ? void 0 : t.columnDefs) ?? []).map((e) => ({
+          field: e.field,
+          headerName: $(e.headerName ?? e.field ?? "", e.field, h.value),
+          valueFormatter: e.field === "Source" && (e.headerName ?? e.field) === e.field ? (r) => W(String(r.value ?? ""), h.value) : void 0,
+          width: L(e),
+          minWidth: Math.max(120, Math.min(L(e), 240)),
+          editable: e.editable === !0,
+          cellDataType: !1,
           resizable: !0,
           sortable: !1,
           filter: !1,
-          valueParser: C,
+          valueParser: O,
           headerClass: ["ofx-ag-grid-header-cell"],
           cellClass: ["ofx-ag-grid-body-cell"]
         }));
       }
-    ), D = i(() => b.value.length > 0), n = i(() => {
-      var e;
-      switch ((e = a.value) == null ? void 0 : e.unavailabilityReason) {
+    ), V = d(() => N.value.length > 0), c = d(() => {
+      var t;
+      switch ((t = o.value) == null ? void 0 : t.unavailabilityReason) {
         case "SUPPLY_PLAN_DETAILS_NOT_PERSISTED":
-          return "No line-level detail was saved for this plan.";
+          return i("common.planningBookDetailsNotPersisted");
         case "SUPPLY_PLAN_LINE_FULFILLMENT_NOT_DETERMINABLE":
-          return "Part of the fulfillment is available only as a total. Its order-line allocation was not determined.";
+          return i("common.planningBookLineFulfillmentUnresolved");
         case "SUPPLY_PLAN_DETAILS_OUTSIDE_PERIOD":
-          return "This key figure has no details for the selected period.";
+          return i("common.planningBookDetailsOutsidePeriod");
         default:
           return "";
       }
-    }), E = i(
+    }), R = d(
       () => {
-        var e;
-        return (((e = a.value) == null ? void 0 : e.columnDefs) ?? []).some((t) => t.editable === !0);
+        var t;
+        return (((t = o.value) == null ? void 0 : t.columnDefs) ?? []).some((e) => e.editable === !0);
       }
-    ), P = i(() => g.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)]" : "border-white/10 bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"), v = i(() => g.value ? "border-[color:var(--ofx-border)] text-[color:var(--ofx-text-muted)]" : "border-white/10 text-white/56");
-    function k(e) {
-      const t = e.api.getAllDisplayedColumns().map((o) => o.getColId());
-      if (t.length)
+    ), F = d(() => S.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)]" : "border-white/10 bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"), D = d(() => S.value ? "border-[color:var(--ofx-border)] text-[color:var(--ofx-text-muted)]" : "border-white/10 text-white/56");
+    function U(t) {
+      if (y.value = t.api, M.value) {
+        A();
+        return;
+      }
+      const e = t.api.getAllDisplayedColumns().map((r) => r.getColId());
+      if (e.length)
         try {
-          e.api.autoSizeColumns(t, !1);
+          t.api.autoSizeColumns(e, !1);
         } catch {
         }
     }
-    function I() {
-      a.value && u("submit", a.value);
+    function G() {
+      !o.value || s.value || v("submit", o.value);
     }
-    return (e, t) => (r(), f(s(R), {
-      open: l.open,
-      title: l.title,
-      description: l.description,
+    return (t, e) => (n(), m(l(Z), {
+      open: a.open,
+      title: a.title,
+      description: a.description,
       size: "xl",
-      onClose: t[1] || (t[1] = (o) => u("close"))
+      onClose: e[1] || (e[1] = (r) => v("close"))
     }, {
-      footer: d(() => [
-        y("div", U, [
-          _(s(N), {
+      footer: f(() => [
+        w("div", ae, [
+          Y(l(E), {
             variant: "secondary",
             icon: "close",
-            onClick: t[0] || (t[0] = (o) => u("close"))
+            onClick: e[0] || (e[0] = (r) => v("close"))
           }, {
-            default: d(() => [...t[2] || (t[2] = [
-              w(" Close ", -1)
-            ])]),
+            default: f(() => [
+              k(u(l(i)("common.close")), 1)
+            ]),
             _: 1
           }),
-          E.value ? (r(), f(s(N), {
+          R.value ? (n(), m(l(E), {
             key: 0,
             variant: "primary",
             icon: "save",
-            disabled: l.isLoading || l.isSubmitting || !a.value,
-            onClick: I
+            disabled: a.isLoading || a.isSubmitting || !o.value || s.value,
+            onClick: G
           }, {
-            default: d(() => [
-              w(x(l.isSubmitting ? "Submitting..." : "Submit changes"), 1)
+            default: f(() => [
+              k(u(l(i)(a.isSubmitting ? "common.submitting" : "common.submitChanges")), 1)
             ]),
             _: 1
-          }, 8, ["disabled"])) : p("", !0)
+          }, 8, ["disabled"])) : g("", !0)
         ])
       ]),
-      default: d(() => [
-        !l.isLoading && n.value ? (r(), c("p", {
+      default: f(() => [
+        !a.isLoading && c.value ? (n(), p("p", {
           key: 0,
           role: "status",
-          class: m(["mb-3 rounded-[14px] border px-4 py-3 text-sm", v.value])
-        }, x(n.value), 3)) : p("", !0),
-        l.isLoading ? (r(), f(s(z), {
+          class: x(["mb-3 rounded-[14px] border px-4 py-3 text-sm", D.value])
+        }, u(c.value), 3)) : g("", !0),
+        a.isLoading ? (n(), m(l(ee), {
           key: 1,
-          label: "Loading detail lines"
-        })) : a.value && D.value && (a.value.detailLines.length || !n.value) ? (r(), c("div", {
+          label: l(i)("common.loadingDetails")
+        }, null, 8, ["label"])) : o.value && V.value && (o.value.detailLines.length || !c.value) ? (n(), p("div", {
           key: 2,
-          class: m(["overflow-hidden rounded-[14px] border", P.value])
+          class: x(["overflow-hidden rounded-[14px] border", F.value])
         }, [
-          y("div", F, [
-            _(s(A), {
+          w("div", te, [
+            (n(), m(l(K), {
+              key: l(_),
+              "locale-text": l(I),
               class: "h-full min-h-0 w-full",
-              "row-data": a.value.detailLines,
-              "column-defs": b.value,
+              "row-data": o.value.detailLines,
+              "column-defs": N.value,
               "default-col-def": { suppressMovable: !0 },
-              "grid-options": { rowHeight: 34, headerHeight: 34, enableCellTextSelection: !0, alwaysShowHorizontalScroll: !0, suppressCellFocus: !1 },
+              "grid-options": { initialState: l(T), rowHeight: 34, headerHeight: 34, enableCellTextSelection: !0, alwaysShowHorizontalScroll: !0, suppressCellFocus: !1 },
               theme: "legacy",
-              onGridReady: k
-            }, null, 8, ["row-data", "column-defs"])
+              onGridReady: U,
+              onCellEditingStopped: l(z)
+            }, null, 8, ["locale-text", "row-data", "column-defs", "grid-options", "onCellEditingStopped"]))
           ])
-        ], 2)) : n.value ? p("", !0) : (r(), c("div", {
+        ], 2)) : c.value ? g("", !0) : (n(), p("div", {
           key: 3,
-          class: m(["rounded-[14px] border border-dashed px-4 py-8 text-center text-sm", v.value])
-        }, " No detail lines were returned for this cell. ", 2))
+          class: x(["rounded-[14px] border border-dashed px-4 py-8 text-center text-sm", D.value])
+        }, u(l(i)("common.noDetailLines")), 3)),
+        s.value ? (n(), p("p", le, u(l(i)("common.invalidNumber")), 1)) : g("", !0)
       ]),
       _: 1
     }, 8, ["open", "title", "description"]));
   }
 });
 export {
-  W as default
+  me as default
 };

@@ -1,20 +1,6 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import type { CommunityMaterial, CommunityMaterialCluster } from './material-master-data.types';
 
-/** Preserves the backend message and never creates a local fallback catalog. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /**
  * Community material master-data read transport.
@@ -53,7 +39,7 @@ export class MaterialMasterDataCatalogService {
     try {
       return await this.httpClient.request<T[]>(path);
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 }

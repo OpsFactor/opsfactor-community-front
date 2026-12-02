@@ -112,7 +112,7 @@ function warningCardClass() {
   <div :class="['space-y-6 border-t pt-6', dividerClass]">
     <div v-if="!props.planningOperations" class="space-y-4">
       <div :class="['rounded-[12px] border px-4 py-4', endpointCardClass]">
-        <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', eyebrowClass]">Base API Endpoint</div>
+        <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', eyebrowClass]">{{ $t('dataOpsShared.apiEndpoint') }}</div>
         <code :class="['mt-3 block break-all text-sm', endpointCodeClass]">{{ apiBasePath }}</code>
       </div>
     </div>
@@ -122,7 +122,7 @@ function warningCardClass() {
         v-model="model"
         :operations="operations"
         :theme-mode="props.themeMode"
-        title="Operations"
+        :title="$t('dataOpsShared.operations')"
         description=""
       >
         <template #default />
@@ -132,36 +132,36 @@ function warningCardClass() {
         <slot name="filters" />
 
         <div v-if="props.showMissingRequiredFilters" :class="['rounded-[12px] border px-4 py-3 text-sm leading-6', missingFiltersClass]">
-          Complete the required filters before running this action.
+          {{ $t('dataOpsShared.requiredFilters') }}
         </div>
 
         <div v-if="props.planningOperations && props.downloadVisible" class="flex flex-wrap items-end justify-between gap-4 border-t pt-4" :class="dividerClass">
           <div class="w-full sm:w-[220px]">
             <OfxSelectField
               v-if="props.downloadPresentation !== 'server-file'"
-              label="Format"
+              :label="$t('dataOpsShared.format')"
               :show-placeholder-option="false"
               :model-value="props.downloadFormat ?? ''"
               :options="props.downloadOptions ?? []"
               :disabled="props.downloadDisabled"
               @update:model-value="emit('update:downloadFormat', String($event ?? ''))"
             />
-            <p v-else class="text-sm text-[color:var(--ofx-text-muted)]">Format XLSX</p>
+            <p v-else class="text-sm text-[color:var(--ofx-text-muted)]">{{ $t('dataOpsShared.formatXlsx') }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" class="rounded-[8px] border px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-text)]" :class="dividerClass" :disabled="props.downloadDisabled" @click="emit('download')">Download now</button>
-            <button type="button" class="rounded-[8px] bg-[color:var(--ofx-primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-primary-foreground)] disabled:opacity-50" :disabled="props.downloadDisabled" @click="emit('downloadBackground')">Generate in background</button>
+            <button type="button" class="rounded-[8px] border px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-text)]" :class="dividerClass" :disabled="props.downloadDisabled" @click="emit('download')">{{ $t('dataOpsShared.downloadNow') }}</button>
+            <button type="button" class="rounded-[8px] bg-[color:var(--ofx-primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-primary-foreground)] disabled:opacity-50" :disabled="props.downloadDisabled" @click="emit('downloadBackground')">{{ $t('dataOpsShared.generateBackground') }}</button>
           </div>
         </div>
 
         <div v-else-if="props.planningOperations && props.importVisible" class="space-y-4 border-t pt-4" :class="dividerClass">
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-dashed p-4" :class="dividerClass">
-            <p class="min-w-0 break-all text-sm text-[color:var(--ofx-text-muted)]">{{ props.selectedFileName || 'Select a file to import.' }}</p>
-            <button type="button" class="rounded-[8px] border px-3 py-2 text-sm text-[color:var(--ofx-text)]" :class="dividerClass" :disabled="props.importDisabled" @click="emit('selectFile')">Select file</button>
+            <p class="min-w-0 break-all text-sm text-[color:var(--ofx-text-muted)]">{{ props.selectedFileName || $t('dataOpsShared.selectFileHint') }}</p>
+            <button type="button" class="rounded-[8px] border px-3 py-2 text-sm text-[color:var(--ofx-text)]" :class="dividerClass" :disabled="props.importDisabled" @click="emit('selectFile')">{{ $t('dataOpsShared.selectFile') }}</button>
           </div>
           <div class="flex flex-wrap justify-end gap-2">
-            <button type="button" class="rounded-[8px] border px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-text)] disabled:opacity-50" :class="dividerClass" :disabled="props.importDisabled || !props.selectedFileName" @click="emit('import')">Import now</button>
-            <button type="button" class="rounded-[8px] bg-[color:var(--ofx-primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-primary-foreground)] disabled:opacity-50" :disabled="props.importDisabled || !props.selectedFileName" @click="emit('importBackground')">Import in background</button>
+            <button type="button" class="rounded-[8px] border px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-text)] disabled:opacity-50" :class="dividerClass" :disabled="props.importDisabled || !props.selectedFileName" @click="emit('import')">{{ $t('dataOpsShared.importNow') }}</button>
+            <button type="button" class="rounded-[8px] bg-[color:var(--ofx-primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ofx-primary-foreground)] disabled:opacity-50" :disabled="props.importDisabled || !props.selectedFileName" @click="emit('importBackground')">{{ $t('dataOpsShared.importBackground') }}</button>
           </div>
         </div>
 
@@ -172,7 +172,7 @@ function warningCardClass() {
             :disabled="props.downloadDisabled"
             :processing="props.downloadProcessing"
             :selector-visible="props.downloadPresentation !== 'server-file'"
-            :action-label="props.downloadPresentation === 'server-file' ? 'Download' : 'Download as'"
+            :action-label="props.downloadPresentation === 'server-file' ? $t('dataOpsShared.download') : $t('dataOpsShared.downloadAs')"
             :action-variant="resolvedDownloadActionVariant"
             @action="emit('download')"
             @update:model-value="emit('update:downloadFormat', $event)"
@@ -182,7 +182,7 @@ function warningCardClass() {
         <div v-else-if="props.importVisible" class="flex flex-wrap items-center gap-2">
           <button type="button" :class="importButtonClass" :disabled="props.importDisabled || props.importProcessing" @click="emit('import')">
             <OfxActionLabel
-              :label="props.importLabel ?? 'Import file'"
+              :label="props.importLabel ?? $t('dataOpsShared.importFile')"
               :processing="props.importProcessing"
             />
           </button>
@@ -190,7 +190,7 @@ function warningCardClass() {
 
         <template v-else-if="props.dangerVisible">
           <div :class="['rounded-[12px] border px-4 py-4', warningCardClass()]">
-            <div class="text-xs font-semibold uppercase tracking-[0.16em]">Warning</div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em]">{{ $t('dataOpsShared.warning') }}</div>
             <p class="mt-2 text-sm leading-6">{{ props.warningText }}</p>
           </div>
 
@@ -204,7 +204,7 @@ function warningCardClass() {
               <OfxActionLabel
                 :label="props.dangerLabel ?? ''"
                 :processing="props.dangerProcessing"
-                :processing-label="props.processingLabel ?? 'Processing…'"
+                :processing-label="props.processingLabel ?? $t('common.processing')"
               />
             </button>
           </div>

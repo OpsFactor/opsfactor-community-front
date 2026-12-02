@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { ApiRequestError, localizePlatformError, localizeTransportError, type HttpClient } from '@opsfactor/front-core';
 import { dataExportFileName, assertDataExportContentType, dataExportDescriptor, dataExportQuery, resolveDataExportPath } from '@opsfactor/front-core';
 import {
   buildCommunityDataEndpoint,
@@ -32,6 +32,8 @@ function toResponseMessage(response: unknown, fallback: string): string {
     return response.trim() || fallback;
   }
   if (response !== null && typeof response === 'object' && 'message' in response) {
+    const localized = localizePlatformError(response, typeof document === 'undefined' ? 'en' : document.documentElement.lang);
+    if (localized) return localized;
     const message = (response as { message?: unknown }).message;
     if (typeof message === 'string' && message.trim().length > 0) {
       return message.trim();
@@ -43,6 +45,10 @@ function toResponseMessage(response: unknown, fallback: string): string {
 /** Keeps server error details visible instead of replacing them with a generic browser failure. */
 function toBackendError(error: unknown, fallback: string): Error {
 
+  const locale = typeof document === 'undefined' ? 'en' : document.documentElement.lang;
+  const transport = localizeTransportError(error instanceof ApiRequestError ? error.status : undefined,
+    error instanceof ApiRequestError ? error.responseText : error, locale);
+  if (transport) return new Error(transport);
   if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
     return error instanceof Error ? error : new Error(fallback);
   }

@@ -4,6 +4,8 @@ import test from 'node:test';
 import { compileScript, parse } from '@vue/compiler-sfc';
 import ts from 'typescript';
 import { computed, defineComponent, ref } from 'vue';
+import { createI18n } from 'vue-i18n';
+import { demandPlanningBookMessages } from '../src/modules/demand-planning/demand-planning-book-messages.ts';
 
 /** Runs the actual page handlers with transport and shared conflict decisions injected. */
 function createPage() {
@@ -19,6 +21,8 @@ function createPage() {
   const key = (cell: any) => `${cell.keyFigure}:${cell.period}:${cell.materialDescriptionCols.materialId}`;
   const dependencies: Record<string, any> = {
     vue: { computed, ref, defineComponent, onMounted() {} },
+    'vue-i18n': { useI18n: () => createI18n({ legacy: false, locale: 'en', messages: demandPlanningBookMessages }).global },
+    './demand-planning-book-messages': { demandPlanningBookMessages },
     '@opsfactor/front-planning-book': {
       buildPlanningBookSelectedCellKey: key,
       createDemandPlanningBookConflictFinder: (book: any, edits: any[]) => (edit: any) => {

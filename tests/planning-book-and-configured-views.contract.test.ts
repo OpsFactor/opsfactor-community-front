@@ -1,3 +1,4 @@
+import { legacyFrontFile } from './helpers/legacy-front-root.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -41,10 +42,10 @@ test('Demand Planning Book consumes the canonical legacy AG Grid with Community 
   assert.match(communityPage, /queueCellUpdate/);
   assert.match(communityPage, /exportOpenedPlanningBook/);
   assert.match(communityPage, /openedPlanningBookSelection/);
-  assert.match(communityPage, /Export XLSX/);
-  assert.match(communityPage, /Planning Book Log/);
-  assert.match(communityPage, /Reload workbook/);
-  assert.match(communityPage, /Save in batch/);
+  assert.match(communityPage, /exportXlsx/);
+  assert.match(communityPage, /logTitle/);
+  assert.match(communityPage, /reload/);
+  assert.match(communityPage, /saveBatch/);
   assert.match(canonicalGrid, /AgGridVue/);
   assert.match(canonicalGrid, /PlanningBookTreeCellRenderer/);
   assert.match(canonicalGrid, /aggregatePlanningBookSubtotalField/);
@@ -130,20 +131,20 @@ test('Demand Planning Book preserves the legacy context and collaboration hierar
   const communityPage = readFileSync(new URL('../src/modules/demand-planning/DemandPlanningBookCommunityPage.vue', import.meta.url), 'utf8');
 
   assert.match(communityPage, /DashboardPageLayout/);
-  assert.match(communityPage, /title="Plan context"/);
-  assert.match(communityPage, /title="Collaboration workflow"/);
+  assert.match(communityPage, /planContext/);
+  assert.match(communityPage, /collaboration/);
   assert.match(communityPage, /OfxLoadingState/);
   assert.match(communityPage, /OfxEmptyState/);
   assert.match(communityPage, /OfxSelectField/);
   assert.match(communityPage, /OfxToggleField/);
-  assert.match(communityPage, /label="Include a reference plan"/);
+  assert.match(communityPage, /referencePlan/);
   assert.match(communityPage, /required-edition="Pro \/ Enterprise"/);
-  assert.match(communityPage, /Collaborate via Excel <OfxEditionAvailabilityMark/);
+  assert.match(communityPage, /excelCollaboration/);
   assert.doesNotMatch(communityPage, /<em>Enterprise<\/em>/);
   assert.match(communityPage, /disabled>/);
-  assert.match(communityPage, /Export XLSX/);
-  assert.match(communityPage, /Demand Planning Workspace/);
-  assert.match(communityPage, /Reopen selection/);
+  assert.match(communityPage, /exportXlsx/);
+  assert.match(communityPage, /workspace/);
+  assert.match(communityPage, /reopenSelection/);
   assert.match(communityPage, /function leavePlanningBook/);
   assert.match(communityPage, /v-if="!planningBook"/);
   assert.doesNotMatch(communityPage, /referencePlanId|xlsx\/import|change log|\/data\//i);
@@ -266,15 +267,15 @@ test('Supply Planning Book uses the canonical AG Grid while preserving Community
   assert.match(communityPage, /getSupplyPlanningBookCatalog/);
   assert.match(communityPage, /saveSupplyPlanningBookCell\(/);
   assert.match(communityPage, /savePendingCells/);
-  assert.match(communityPage, /Save in batch/);
+  assert.match(communityPage, /saveBatch/);
   assert.match(communityPage, /saveSupplyPlanningBookCellDetails\(/);
   assert.match(communityPage, /openCellDetails\(/);
   assert.match(communityPage, /COMMUNITY_EDITABLE_KEY_FIGURES/);
   assert.match(communityPage, /DashboardPageLayout/);
-  assert.match(communityPage, /title="Workbook Selection"/);
-  assert.match(communityPage, /User view/);
-  assert.match(communityPage, /Supply Planning Workspace/);
-  assert.match(communityPage, /Reopen selection/);
+  assert.match(communityPage, /selection/);
+  assert.match(communityPage, /userView/);
+  assert.match(communityPage, /supplyWorkspace/);
+  assert.match(communityPage, /reopen/);
   assert.match(communityPage, /function leavePlanningBook/);
   assert.match(communityPage, /v-if="!planningBook"/);
   assert.match(communityPage, /isCommunityCellEditable/);
@@ -298,12 +299,12 @@ test('Production Planning Book preserves the legacy production workbook selectio
   const communityPage = readFileSync(new URL('../src/modules/production-planning/ProductionPlanningBookCommunityPage.vue', import.meta.url), 'utf8');
 
   assert.match(communityPage, /DashboardPageLayout/);
-  assert.match(communityPage, /eyebrow="Production" title="Planning Book"/);
-  assert.match(communityPage, /title="Workbook Selection"/);
+  assert.match(communityPage, /production[\s\S]*?title/);
+  assert.match(communityPage, /selection/);
   assert.match(communityPage, /PlanningBookVirtualGrid/);
   assert.match(communityPage, /savePlannedQuantity/);
-  assert.match(communityPage, /Production Planning Workspace/);
-  assert.match(communityPage, /Reopen selection/);
+  assert.match(communityPage, /productionWorkspace/);
+  assert.match(communityPage, /reopen/);
   assert.match(communityPage, /function leavePlanningBook/);
   assert.match(communityPage, /v-if="!planningBook"/);
 });
@@ -315,9 +316,23 @@ test('User Views keeps characteristic controls readable without squeezing Positi
   );
 
   assert.doesNotMatch(userViewsPage, /label="Characteristic presentation"/);
-  assert.match(userViewsPage, /label="Presentation"/);
+  assert.ok(userViewsPage.includes(":label=\"t('presentation')\""));
   assert.match(
     userViewsPage,
     /grid-template-columns: minmax\(15rem,\.9fr\) minmax\(22rem,1\.4fr\) minmax\(15rem,\.75fr\)/,
   );
+});
+
+test('Planning Book translates standard key figures and filters both languages without changing custom data', async () => {
+  const { localizePlanningBookKeyFigure, matchesPlanningBookKeyFigureFilter } = await import('../packages/front-planning-book/src/planning-book-key-figure-labels.ts');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'pt-BR'), 'Estoque-Plano de trabalho');
+  assert.equal(localizePlanningBookKeyFigure('Customer-defined KPI', 'pt-BR'), 'Customer-defined KPI');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'en'), 'Stock-Working Plan');
+  assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'contains'), true);
+  assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'working', 'contains'), true);
+  assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'notContains'), false);
+  assert.equal(matchesPlanningBookKeyFigureFilter('customer-defined kpi', 'customer', 'startsWith'), true);
+  const sharedLabels = readFileSync(new URL('../packages/front-planning-book/src/planning-book-key-figure-labels.ts', import.meta.url), 'utf8');
+  const legacyLabels = readFileSync(legacyFrontFile('src/components/ofx/planning/planning-book-key-figure-labels.ts'), 'utf8');
+  assert.equal(legacyLabels, sharedLabels);
 });

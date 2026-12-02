@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { createI18n } from 'vue-i18n';
+import { inventoryOverviewMessages } from '../src/modules/inventory-overview/inventory-overview-messages.ts';
+import { localizeProductionPivotLabel, remapProductionPivotFilter } from '../packages/front-core/src/i18n/production-pivot.ts';
 import { buildInventoryOverviewRequest, type InventoryOverviewSelection } from '../src/modules/inventory-overview/inventory-overview.types.ts';
 
 for (const postHorizonPolicy of ['LIMIT_TO_PLANNING_HORIZON', 'AVERAGE_ALL_PERIODS'] as const) {
@@ -37,23 +40,33 @@ test('Inventory Overview opens one detailed snapshot then confines refinement to
   );
 
   assert.match(pageSource, /DashboardPageLayout/);
-  assert.match(pageSource, /Inventory and days of supply - Constrained/);
-  assert.match(pageSource, /Inventory and days of supply - Unconstrained/);
-  assert.match(pageSource, /eyebrow="Visibility"/);
-  assert.match(pageSource, /Inventory Overview unavailable/);
-  assert.match(pageSource, /Select the initial scope to open the report/);
-  assert.match(pageSource, /Open inventory overview/);
-  assert.match(pageSource, /Loaded selection/);
+  assert.match(pageSource, /constrainedTitle/);
+  assert.match(pageSource, /unconstrainedTitle/);
+  assert.match(pageSource, /visibility/);
+  assert.match(pageSource, /unavailable/);
+  assert.match(pageSource, /selectScope/);
+  assert.match(pageSource, /open/);
+  assert.match(pageSource, /loadedSelection/);
   assert.match(pageSource, /OfxContextSummary/);
-  assert.match(pageSource, /Change initial selection/);
-  assert.match(pageSource, /Location characteristics/);
-  assert.match(pageSource, /Material characteristics/);
+  assert.match(pageSource, /changeSelection/);
+  assert.match(pageSource, /locationCharacteristics/);
+  assert.match(pageSource, /materialCharacteristics/);
   assert.match(pageSource, /materialLocationDetails/);
-  assert.match(pageSource, /Detailed snapshot is unavailable/);
+  assert.match(pageSource, /snapshotUnavailable/);
   assert.match(pageSource, /OfxPivotTable/);
   assert.match(pageSource, /temporal-bucket-size="monthly"/);
-  assert.match(pageSource, /Refine only the material-location combinations already returned/);
+  assert.match(pageSource, /analysisHelp/);
   assert.doesNotMatch(pageSource, /required-edition="Pro \/ Enterprise"/);
   assert.match(pageSource, /<EChartAdapter :option="constrainedChartOption"/);
   assert.doesNotMatch(pageSource, /financialAxis/);
+});
+
+test('Inventory presentation follows the locale while preserving plan filter meaning', () => {
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: inventoryOverviewMessages });
+  assert.equal(i18n.global.t('projectedStock'), inventoryOverviewMessages['pt-BR'].projectedStock);
+  assert.equal(localizeProductionPivotLabel('Constrained', 'pt-BR'), 'Restrito');
+  assert.deepEqual(remapProductionPivotFilter('planVersion', '==', 'Constrained', 'pt-BR',
+    [{ planVersion: 'Restrito' }], 'en'), { operator: '==', value: 'Restrito' });
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('projectedStock'), 'Projected stock');
 });

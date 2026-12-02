@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useSlots, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxTextField from './OfxTextField.vue';
 import OfxButton from './OfxButton.vue';
 import type { RowClassRules } from 'ag-grid-community';
@@ -8,6 +9,8 @@ import OfxPrimeDataTableAdapter from './OfxPrimeDataTableAdapter.vue';
 import { OFX_TABLE_COMPACT_TEXT_SIZE } from './data-table.defaults.js';
 import type { OfxExportFormat } from './data-table.export.js';
 import type { OfxTableColumn } from './data-table.types.js';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -99,18 +102,18 @@ defineExpose({ exportData, sizeColumnsToFit, autoSizeColumns, clearSelection, ge
           :key="column.field"
           v-model="remoteFilterDraft[column.field]"
           :label="column.header"
-          placeholder="Contains…"
+          :placeholder="t('common.contains')"
           :disabled="props.remoteFiltersBusy"
         />
         <OfxButton type="submit" variant="secondary" :disabled="props.remoteFiltersBusy">
-          Filter report
+          {{ t('common.filterReport') }}
         </OfxButton>
       </div>
       <p class="mt-2 text-xs text-[color:var(--ofx-text-muted)]">
-        Search the entire report here. Column filters apply only to the loaded rows.
+        {{ t('common.reportFilterHelp') }}
       </p>
     </form>
-    <template v-if="props.rows.length === 0"><slot name="empty"><div class="px-4 py-8 text-center text-sm text-[color:var(--ofx-text-muted)]">No rows available.</div></slot></template>
+    <template v-if="props.rows.length === 0"><slot name="empty"><div class="px-4 py-8 text-center text-sm text-[color:var(--ofx-text-muted)]">{{ t('common.noRows') }}</div></slot></template>
     <OfxAgGridTableAdapter
       :key="remoteFilterKey"
       v-else-if="props.engine === 'ag-grid'" ref="agGridRef" :rows="props.rows" :columns="tableColumns" :row-key="props.rowKey"

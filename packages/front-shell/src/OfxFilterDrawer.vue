@@ -14,11 +14,7 @@ const props = withDefaults(
     cancelLabel?: string;
   }>(),
   {
-    title: 'Advanced filters',
     description: '',
-    applyLabel: 'Apply filters',
-    clearLabel: 'Clear',
-    cancelLabel: 'Close',
   },
 );
 
@@ -36,11 +32,11 @@ const emit = defineEmits<{
         <header class="border-b border-[color:var(--ofx-border)] px-6 py-5">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-lg font-semibold text-[color:var(--ofx-text)]">{{ props.title }}</h2>
+              <h2 class="text-lg font-semibold text-[color:var(--ofx-text)]">{{ props.title ?? $t('common.advancedFilters') }}</h2>
               <p v-if="props.description" class="mt-1 text-sm text-[color:var(--ofx-text-muted)]">{{ props.description }}</p>
             </div>
             <OfxButton size="compact" @click="emit('close')">
-              {{ props.cancelLabel }}
+              {{ props.cancelLabel ?? $t('common.close') }}
             </OfxButton>
           </div>
         </header>
@@ -50,10 +46,10 @@ const emit = defineEmits<{
           </div>
         </div>
         <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--ofx-border)] px-6 py-4">
-          <OfxButton size="compact" @click="emit('clear')">{{ props.clearLabel }}</OfxButton>
+          <OfxButton size="compact" @click="emit('clear')">{{ props.clearLabel ?? $t('common.clear') }}</OfxButton>
           <div class="flex gap-3">
-            <OfxButton size="compact" @click="emit('close')">{{ props.cancelLabel }}</OfxButton>
-            <OfxButton size="compact" variant="filter" @click="emit('apply')">{{ props.applyLabel }}</OfxButton>
+            <OfxButton size="compact" @click="emit('close')">{{ props.cancelLabel ?? $t('common.close') }}</OfxButton>
+            <OfxButton size="compact" variant="filter" @click="emit('apply')">{{ props.applyLabel ?? $t('common.applyFilters') }}</OfxButton>
           </div>
         </footer>
       </aside>

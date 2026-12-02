@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { workspaceHomeMessages, workspacePreviewKeys } from './workspace-home-messages';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { getModuleIconName } from './navigation-icons';
@@ -11,6 +13,16 @@ const props = defineProps<{
   modules: AppModuleSummary[];
   themeMode: 'light' | 'dark';
 }>();
+
+const { t } = useI18n({ useScope: 'local', messages: workspaceHomeMessages });
+function moduleDescription(key: string, fallback: string): string {
+  const descriptions: Readonly<Record<string, string>> = workspaceHomeMessages.en.moduleDescriptions;
+  return descriptions[key] === fallback ? t('moduleDescriptions.' + key) : fallback;
+}
+function previewLabel(value: string): string {
+  const key = workspacePreviewKeys[value];
+  return key ? t('previews.' + key) : value;
+}
 
 const planningModules = computed(() => props.modules.filter((module) => module.railGroup === 'planning'));
 const platformModules = computed(() => props.modules.filter((module) => module.railGroup === 'platform'));
@@ -72,10 +84,10 @@ function handleModuleNavigation(event: MouseEvent, module: AppModuleSummary) {
       >
         <div class="space-y-2">
           <div class="space-y-2">
-            <div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">Workspace Home</div>
-            <h1 class="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">Select a module</h1>
+            <div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">{{ t('home') }}</div>
+            <h1 class="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">{{ t('selectModule') }}</h1>
             <p class="max-w-3xl text-sm leading-7" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/52'">
-              Open a module overview to continue into planning, visibility, data, configuration, or administration.
+              {{ t('intro') }}
             </p>
           </div>
         </div>
@@ -85,8 +97,8 @@ function handleModuleNavigation(event: MouseEvent, module: AppModuleSummary) {
         <div class="space-y-5">
           <div class="flex items-center justify-between gap-4">
             <div>
-              <div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">Planning</div>
-              <h2 class="mt-2 text-2xl font-semibold tracking-[-0.03em]" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">Core workspaces</h2>
+              <div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">{{ t('planning') }}</div>
+              <h2 class="mt-2 text-2xl font-semibold tracking-[-0.03em]" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">{{ t('core') }}</h2>
             </div>
           </div>
 
@@ -106,19 +118,19 @@ function handleModuleNavigation(event: MouseEvent, module: AppModuleSummary) {
                 <div class="flex items-start gap-4"><div class="flex h-12 w-12 items-center justify-center rounded-2xl border" :style="iconSurface(module.accent)"><OpsFactorNavigationIcon :name="getModuleIconName(module.key)" :size="20" /></div></div>
                 <div class="space-y-3">
                   <h3 class="inline-flex items-center gap-2 text-2xl font-semibold tracking-[-0.03em]" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/96'">
-                    <span>{{ module.label }}</span>
+                    <span>{{ $t('navigation.' + module.key, module.label) }}</span>
                     <OfxEditionAvailabilityMark v-if="isUnavailable(module)" :edition-label="unavailableEditionLabel(module.key)" :theme-mode="props.themeMode" />
                   </h3>
-                  <p class="text-sm leading-7" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/56'">{{ module.description }}</p>
+                  <p class="text-sm leading-7" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/56'">{{ moduleDescription(module.key, module.description) }}</p>
                 </div>
-                <div class="mt-auto flex flex-wrap gap-2"><span v-for="preview in module.previewItems.slice(0, 3)" :key="preview" class="rounded-full border px-3 py-1.5 text-[11px]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]' : 'border-white/8 bg-white/[0.035] text-white/56'">{{ preview }}</span></div>
+                <div class="mt-auto flex flex-wrap gap-2"><span v-for="preview in module.previewItems.slice(0, 3)" :key="preview" class="rounded-full border px-3 py-1.5 text-[11px]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]' : 'border-white/8 bg-white/[0.035] text-white/56'">{{ previewLabel(preview) }}</span></div>
               </div>
             </RouterLink>
           </div>
         </div>
 
         <div class="space-y-5">
-          <div><div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">Platform</div><h2 class="mt-2 text-2xl font-semibold tracking-[-0.03em]" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">Support workspaces</h2></div>
+          <div><div class="text-[11px] font-medium uppercase tracking-[0.18em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/34'">{{ t('platform') }}</div><h2 class="mt-2 text-2xl font-semibold tracking-[-0.03em]" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">{{ t('support') }}</h2></div>
           <div class="space-y-4">
             <RouterLink
               v-for="module in platformModules"
@@ -134,11 +146,11 @@ function handleModuleNavigation(event: MouseEvent, module: AppModuleSummary) {
                 <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border" :style="iconSurface(module.accent)"><OpsFactorNavigationIcon :name="getModuleIconName(module.key)" :size="18" /></div>
                 <div class="min-w-0">
                   <div class="inline-flex items-center gap-2 text-lg font-semibold" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/94'">
-                    <span>{{ module.label }}</span>
+                    <span>{{ $t('navigation.' + module.key, module.label) }}</span>
                     <OfxEditionAvailabilityMark v-if="isUnavailable(module)" :edition-label="unavailableEditionLabel(module.key)" :theme-mode="props.themeMode" />
                   </div>
-                  <div class="mt-2 text-sm leading-6" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/54'">{{ module.description }}</div>
-                  <div class="mt-3 flex flex-wrap gap-2"><span v-for="preview in module.previewItems.slice(0, 2)" :key="preview" class="rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.12em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]' : 'border-white/8 bg-white/[0.035] text-white/48'">{{ preview }}</span></div>
+                  <div class="mt-2 text-sm leading-6" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/54'">{{ moduleDescription(module.key, module.description) }}</div>
+                  <div class="mt-3 flex flex-wrap gap-2"><span v-for="preview in module.previewItems.slice(0, 2)" :key="preview" class="rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.12em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]' : 'border-white/8 bg-white/[0.035] text-white/48'">{{ previewLabel(preview) }}</span></div>
                 </div>
               </div>
             </RouterLink>

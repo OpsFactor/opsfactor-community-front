@@ -1,5 +1,24 @@
 import type { OpsFactorEdition } from './runtime-info.types.js';
 
+/** Startup can fail before Vue mounts or the backend supplies its locale. */
+export function bootstrapFailureMessages(locale: string | null | undefined, edition: OpsFactorEdition) {
+
+  const product = edition === 'community' ? 'Community' : 'Enterprise';
+  if (locale?.toLowerCase().startsWith('en')) {
+    return {
+      heading: 'Unable to validate the selected backend',
+      description: 'The application stopped before sign in to avoid opening against an incompatible distribution.',
+      generic: `Unable to initialize the OpsFactor ${product} runtime.`,
+    };
+  }
+  return {
+    heading: 'Não foi possível validar o servidor selecionado',
+    description: 'A aplicação foi interrompida antes do acesso para evitar a abertura com uma distribuição incompatível.',
+    generic: `Não foi possível iniciar o ambiente OpsFactor ${product}.`,
+  };
+
+}
+
 /**
  * Renders a readable startup boundary when the host cannot validate its
  * backend before Vue mounts. Keeping this in the Community-owned core gives
@@ -10,9 +29,11 @@ export function renderBootstrapFailure(error: unknown, edition: OpsFactorEdition
   const applicationRoot = document.querySelector<HTMLElement>('#app');
   if (applicationRoot === null) return;
 
+  const messages = bootstrapFailureMessages(document.documentElement.lang, edition);
+
   const failureMessage = error instanceof Error
     ? error.message
-    : `Unable to initialize the OpsFactor ${edition === 'community' ? 'Community' : 'Enterprise'} runtime.`;
+    : messages.generic;
   const frame = document.createElement('main');
   const panel = document.createElement('section');
   const eyebrow = document.createElement('p');
@@ -23,8 +44,8 @@ export function renderBootstrapFailure(error: unknown, edition: OpsFactorEdition
   frame.setAttribute('role', 'alert');
   frame.setAttribute('aria-live', 'assertive');
   eyebrow.textContent = `OpsFactor ${edition === 'community' ? 'Community' : 'Enterprise'}`;
-  heading.textContent = 'Unable to validate the selected backend';
-  description.textContent = 'The application stopped before sign in to avoid opening against an incompatible distribution.';
+  heading.textContent = messages.heading;
+  description.textContent = messages.description;
   detail.textContent = failureMessage;
 
   // Inline presentation is deliberate: this boundary runs before Vue, PrimeVue

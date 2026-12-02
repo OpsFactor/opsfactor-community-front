@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
 import OfxSelectField from '../../components/ofx/forms/OfxSelectField.vue';
 import { httpClient } from '../../services/community-authentication.service';
@@ -14,6 +15,42 @@ import { LowLevelCodeInspectorService } from './low-level-code.service';
 import type { CommunityLowLevelCodeSnapshot } from './low-level-code.types';
 
 const lowLevelCodeInspectorService = new LowLevelCodeInspectorService(httpClient);
+const { t } = useI18n({ useScope: 'local', messages: {
+  en: {
+    eyebrow: 'Supply Planning', title: 'Low Level Code Inspector',
+    description: 'Inspect the supply dependency path for a material and Supply Network Version.',
+    diagnostic: 'Read-only diagnostic',
+    diagnosticHelp: 'The server resolves the selected material path. Nodes and directed edges are shown as returned.',
+    boundaryHelp: 'This view is limited to the selected material and version.',
+    path: 'Material path', pathHelp: 'Select a version and material to inspect.',
+    version: 'Supply Network Version', selectVersion: 'Select a Supply Network Version',
+    material: 'Material', selectMaterial: 'Select a material', loading: 'Loading…', load: 'Load material path',
+    loadError: 'Unable to load the material diagnostic.', optionsError: 'Unable to load the selectors.',
+    nodes: 'Nodes', nodesHelp: 'Node levels are calculated by the server.', noNodes: 'No nodes were returned for this material path.',
+    edges: 'Directed edges', edgesHelp: 'Edge direction and labels come from the server.', noEdges: 'No directed edges were returned for this material path.',
+    type: 'Type', id: 'ID', label: 'Label', level: 'Level', from: 'From', to: 'To',
+    nodeType: { material: 'Material', client: 'Client', location: 'Location', operation: 'Production routing operation', resource: 'Production resource', bill: 'Bill of materials' },
+  },
+  'pt-BR': {
+    eyebrow: 'Planejamento de suprimento', title: 'Inspeção do código de nível baixo',
+    description: 'Inspecione o caminho de dependências de suprimento de um produto e versão de rede.',
+    diagnostic: 'Diagnóstico somente para leitura',
+    diagnosticHelp: 'O servidor resolve o caminho do produto selecionado. Os nós e suas ligações direcionadas são exibidos conforme retornados.',
+    boundaryHelp: 'Esta visão é limitada ao produto e à versão selecionados.',
+    path: 'Caminho do produto', pathHelp: 'Selecione uma versão e um produto para inspecionar.',
+    version: 'Versão da rede de suprimento', selectVersion: 'Selecione uma versão da rede de suprimento',
+    material: 'Produto', selectMaterial: 'Selecione um produto', loading: 'Carregando…', load: 'Carregar caminho do produto',
+    loadError: 'Não foi possível carregar o diagnóstico do produto.', optionsError: 'Não foi possível carregar as opções.',
+    nodes: 'Nós', nodesHelp: 'Os níveis dos nós são calculados pelo servidor.', noNodes: 'Nenhum nó foi retornado para este caminho.',
+    edges: 'Ligações direcionadas', edgesHelp: 'A direção e os rótulos das ligações vêm do servidor.', noEdges: 'Nenhuma ligação direcionada foi retornada para este caminho.',
+    type: 'Tipo', id: 'ID', label: 'Rótulo', level: 'Nível', from: 'Origem', to: 'Destino',
+    nodeType: { material: 'Produto', client: 'Cliente', location: 'Localidade', operation: 'Operação do roteiro de produção', resource: 'Recurso de produção', bill: 'Lista técnica' },
+  },
+} });
+const nodeTypeKeys: Record<string, string> = {
+  Material: 'material', Client: 'client', Location: 'location', 'Production Routing Operation': 'operation',
+  'Production Resource': 'resource', 'Bill of Materials': 'bill',
+};
 const supplyNetworkVersionId = ref('');
 const materialId = ref('');
 const supplyNetworkVersions = ref<CommunityNamedOption[]>([]);
@@ -27,17 +64,25 @@ const canLoad = computed(() => supplyNetworkVersionId.value.trim().length > 0 &&
 const nodes = computed(() => lowLevelCodeSnapshot.value?.nodeDTOSet ?? []);
 const edges = computed(() => lowLevelCodeSnapshot.value?.edgeDTOSet ?? []);
 const supplyNetworkVersionOptions = computed(() => [
-  { label: 'Select a Supply Network Version', value: '' },
+  { label: t('selectVersion'), value: '' },
   ...supplyNetworkVersions.value.map((version) => ({ label: communityNamedOptionLabel(version), value: version.id })),
 ]);
 const materialOptions = computed(() => [
-  { label: 'Select a material', value: '' },
+  { label: t('selectMaterial'), value: '' },
   ...materials.value.map((material) => ({ label: communityNamedOptionLabel(material), value: material.id })),
 ]);
 
 function formatRawValue(value: string | number | null): string {
 
   return value === null || value === '' ? '—' : String(value);
+}
+
+/** Mantém tipos desconhecidos como recebidos, preservando IDs e rótulos do grafo. */
+function nodeTypeLabel(value: string | null): string {
+
+  return value && Object.prototype.hasOwnProperty.call(nodeTypeKeys, value)
+    ? t(`nodeType.${nodeTypeKeys[value]}`)
+    : formatRawValue(value);
 }
 
 /** Reads exactly one material graph only after both operational identities are explicitly informed. */
@@ -54,7 +99,7 @@ async function loadLowLevelCode(): Promise<void> {
       materialId.value,
     );
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the Low Level Code material diagnostic.';
+    errorMessage.value = error instanceof Error ? error.message : t('loadError');
   } finally {
     loading.value = false;
   }
@@ -69,7 +114,7 @@ onMounted(async () => {
       loadCommunityMaterials(),
     ]);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the Low Level Code selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('optionsError');
   } finally {
     loadingOptions.value = false;
   }
@@ -80,33 +125,33 @@ onMounted(async () => {
 <template>
   <TaskPageLayout class="low-level-code-page">
     <OfxPageHeader
-      eyebrow="Supply Planning"
-      title="Low Level Code Inspector"
-      description="Inspect the raw supply dependency path for one explicit material and Supply Network Version."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Read-only technical diagnostic">
-      <p>The backend resolves the selected material path from existing projections. The browser shows the returned nodes and directed edges as tables; it does not create a graph, calculate levels, or infer dependencies.</p>
-      <p>No full Low Level Code map, optimizer, Supply Network Flows, GIS, costs, freight, execution, scheduler, Data or mutation is available here.</p>
+    <OfxSectionCard class="boundary-card" :title="t('diagnostic')">
+      <p>{{ t('diagnosticHelp') }}</p>
+      <p>{{ t('boundaryHelp') }}</p>
     </OfxSectionCard>
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard class="selector-card" title="Material path" description="Explicit diagnostic.">
+    <OfxSectionCard class="selector-card" :title="t('path')" :description="t('pathHelp')">
       <div class="field-grid">
-        <OfxSelectField v-model="supplyNetworkVersionId" label="Supply Network Version" :options="supplyNetworkVersionOptions" :disabled="loading || loadingOptions" />
-        <OfxSelectField v-model="materialId" label="Material" :options="materialOptions" :disabled="loading || loadingOptions" />
+        <OfxSelectField v-model="supplyNetworkVersionId" :label="t('version')" :options="supplyNetworkVersionOptions" :disabled="loading || loadingOptions" />
+        <OfxSelectField v-model="materialId" :label="t('material')" :options="materialOptions" :disabled="loading || loadingOptions" />
       </div>
-      <div class="actions"><OfxButton variant="secondary" icon="open" type="button" :disabled="!canLoad || loading" @click="void loadLowLevelCode()">{{ loading ? 'Loading…' : 'Load material path' }}</OfxButton></div>
+      <div class="actions"><OfxButton variant="secondary" icon="open" type="button" :disabled="!canLoad || loading" @click="void loadLowLevelCode()">{{ loading ? t('loading') : t('load') }}</OfxButton></div>
     </OfxSectionCard>
 
     <template v-if="lowLevelCodeSnapshot">
-      <OfxSectionCard class="result-card" title="Nodes" description="Node level is calculated by the server and is displayed without browser-side recomputation.">
-        <p v-if="nodes.length === 0" class="empty-state">No nodes were returned for this material path.</p>
-        <div v-else class="table-scroll"><table><thead><tr><th>Type</th><th>ID</th><th>Label</th><th>Level</th></tr></thead><tbody><tr v-for="(node, index) in nodes" :key="`${node.id ?? 'node'}-${index}`"><td>{{ formatRawValue(node.tipo) }}</td><td>{{ formatRawValue(node.id) }}</td><td>{{ formatRawValue(node.label) }}</td><td>{{ formatRawValue(node.level) }}</td></tr></tbody></table></div>
+      <OfxSectionCard class="result-card" :title="t('nodes')" :description="t('nodesHelp')">
+        <p v-if="nodes.length === 0" class="empty-state">{{ t('noNodes') }}</p>
+        <div v-else class="table-scroll"><table><thead><tr><th>{{ t('type') }}</th><th>{{ t('id') }}</th><th>{{ t('label') }}</th><th>{{ t('level') }}</th></tr></thead><tbody><tr v-for="(node, index) in nodes" :key="`${node.id ?? 'node'}-${index}`"><td>{{ nodeTypeLabel(node.tipo) }}</td><td>{{ formatRawValue(node.id) }}</td><td>{{ formatRawValue(node.label) }}</td><td>{{ formatRawValue(node.level) }}</td></tr></tbody></table></div>
       </OfxSectionCard>
-      <OfxSectionCard class="result-card" title="Directed edges" description="Edge direction and labels remain exactly as returned by the diagnostic.">
-        <p v-if="edges.length === 0" class="empty-state">No directed edges were returned for this material path.</p>
-        <div v-else class="table-scroll"><table><thead><tr><th>From</th><th>To</th><th>Label</th></tr></thead><tbody><tr v-for="(edge, index) in edges" :key="`${edge.from ?? 'from'}-${edge.to ?? 'to'}-${index}`"><td>{{ formatRawValue(edge.from) }}</td><td>{{ formatRawValue(edge.to) }}</td><td>{{ formatRawValue(edge.label) }}</td></tr></tbody></table></div>
+      <OfxSectionCard class="result-card" :title="t('edges')" :description="t('edgesHelp')">
+        <p v-if="edges.length === 0" class="empty-state">{{ t('noEdges') }}</p>
+        <div v-else class="table-scroll"><table><thead><tr><th>{{ t('from') }}</th><th>{{ t('to') }}</th><th>{{ t('label') }}</th></tr></thead><tbody><tr v-for="(edge, index) in edges" :key="`${edge.from ?? 'from'}-${edge.to ?? 'to'}-${index}`"><td>{{ formatRawValue(edge.from) }}</td><td>{{ formatRawValue(edge.to) }}</td><td>{{ formatRawValue(edge.label) }}</td></tr></tbody></table></div>
       </OfxSectionCard>
     </template>
   </TaskPageLayout>

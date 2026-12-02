@@ -17,7 +17,6 @@ const props = withDefaults(
     themeMode?: 'light' | 'dark';
   }>(),
   {
-    title: 'Column Selection',
     description: '',
     themeMode: 'light',
   },
@@ -54,16 +53,16 @@ const iconButtonClass = computed(() => (
         <header class="border-b border-[color:var(--ofx-border)] px-6 py-5">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-lg font-semibold text-[color:var(--ofx-text)]">{{ props.title }}</h2>
+              <h2 class="text-lg font-semibold text-[color:var(--ofx-text)]">{{ props.title ?? $t('common.columnSelection') }}</h2>
               <p v-if="props.description" class="mt-1 text-sm text-[color:var(--ofx-text-muted)]">{{ props.description }}</p>
             </div>
-            <OfxButton type="button" @click="emit('close')" variant="secondary" icon="close" size="compact">Close</OfxButton>
+            <OfxButton type="button" @click="emit('close')" variant="secondary" icon="close" size="compact">{{ $t('common.close') }}</OfxButton>
           </div>
         </header>
 
         <div class="flex-1 overflow-y-auto px-6 py-5">
           <div class="mb-4 text-xs uppercase tracking-[0.16em] text-[color:var(--ofx-text-muted)]">
-            Visible {{ props.items.filter((item) => item.visible).length }}/{{ props.items.length }}
+            {{ $t('common.visible') }} {{ props.items.filter((item) => item.visible).length }}/{{ props.items.length }}
           </div>
 
           <div class="space-y-2">
@@ -87,7 +86,7 @@ const iconButtonClass = computed(() => (
                   type="button"
                   :class="['inline-flex h-8 w-8 items-center justify-center rounded-[10px] border transition disabled:opacity-35', iconButtonClass]"
                   :disabled="index === 0"
-                  aria-label="Move column up"
+                  :aria-label="$t('common.moveUp')"
                   @click="emit('move', item.columnId, 'up')"
                 >
                   <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -98,7 +97,7 @@ const iconButtonClass = computed(() => (
                   type="button"
                   :class="['inline-flex h-8 w-8 items-center justify-center rounded-[10px] border transition disabled:opacity-35', iconButtonClass]"
                   :disabled="index === props.items.length - 1"
-                  aria-label="Move column down"
+                  :aria-label="$t('common.moveDown')"
                   @click="emit('move', item.columnId, 'down')"
                 >
                   <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">

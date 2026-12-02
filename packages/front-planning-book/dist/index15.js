@@ -1,66 +1,83 @@
-import { defineComponent as p, openBlock as t, createElementBlock as l, createElementVNode as d, Fragment as u, renderList as g, normalizeClass as c, renderSlot as y, createTextVNode as f, toDisplayString as k, unref as b } from "vue";
-import { displayPlanningBookGridCellValue as m } from "./index11.js";
-const B = {
-  class: "planning-book-grid",
-  role: "region",
-  "aria-label": "Planning Book grid"
-}, C = { key: 0 }, v = { class: "planning-book-grid__empty" }, w = /* @__PURE__ */ p({
-  __name: "PlanningBookGrid",
-  props: {
-    rows: {},
-    columns: {},
-    rowKey: { type: Function, default: (r, s) => s },
-    emptyMessage: { default: "No Planning Book rows are available." }
-  },
-  setup(r) {
-    function s(a, o) {
-      var e;
-      return (e = o.getValue) == null ? void 0 : e.call(o, a);
+const r = {
+  Baseline: "Previsão base",
+  "New Products": "Novos produtos",
+  Uplift: "Acréscimo",
+  "Demand Adjustment": "Ajuste de demanda",
+  "Direct Demand": "Demanda direta",
+  "Direct Demand / Working Day": "Demanda direta / dia útil",
+  "Direct Demand - Demand Plan": "Demanda direta - plano de demanda",
+  "Direct Demand - Sales Orders": "Demanda direta - pedidos de venda",
+  "Comparison Plan": "Plano de comparação",
+  "Client Orders": "Pedidos de clientes",
+  "Historical Sales": "Vendas históricas",
+  "Gross Sales": "Vendas brutas",
+  "Net Sales": "Vendas líquidas",
+  "Gross Average Price": "Preço médio bruto",
+  "Net Average Price": "Preço médio líquido",
+  "Total Demand": "Demanda total",
+  "Indirect Demand": "Demanda indireta",
+  Stock: "Estoque",
+  "Stock in Days": "Estoque em dias",
+  "Safety Stock": "Estoque de segurança",
+  Writeoff: "Baixa",
+  "Planned Inbound": "Entrada planejada",
+  "Planned Production": "Produção planejada",
+  "Inbound Orders": "Ordens de entrada",
+  "Outbound Orders": "Ordens de saída",
+  "In Transit Inbound": "Entrada em trânsito",
+  "Initial Physical Stock": "Estoque físico inicial",
+  "Initial Free Stock": "Estoque livre inicial",
+  "Initial Blocked Stock": "Estoque bloqueado inicial",
+  "Stock Committed to Shipments": "Estoque empenhado para remessas",
+  "Projected Shipment Outbound": "Saída projetada de remessas",
+  "Blocked Stock": "Estoque bloqueado",
+  "Blocked Stock Release": "Liberação de estoque bloqueado",
+  "Production Orders": "Ordens de produção",
+  "Planned Outbound": "Saída planejada"
+}, m = {
+  "Constrained Plan": "Plano com restrições",
+  "Unconstrained Plan": "Plano sem restrições",
+  "Working Plan": "Plano de trabalho"
+};
+function P(e, o) {
+  if (o !== "pt-BR") return e;
+  if (r[e]) return r[e];
+  for (const [n, a] of Object.entries(m))
+    for (const [i, d] of [["-", ""], [" (", ")"]]) {
+      const t = i + n + d;
+      if (!e.endsWith(t)) continue;
+      const c = e.slice(0, -t.length);
+      if (r[c]) return r[c] + i + a + d;
     }
-    return (a, o) => (t(), l("div", B, [
-      r.rows.length > 0 ? (t(), l("table", C, [
-        d("thead", null, [
-          d("tr", null, [
-            (t(!0), l(u, null, g(r.columns, (e, i) => (t(), l("th", {
-              key: e.id,
-              scope: "col",
-              class: c(e.headerClass)
-            }, [
-              y(a.$slots, "header", {
-                column: e,
-                columnIndex: i
-              }, () => [
-                f(k(e.label), 1)
-              ], !0)
-            ], 2))), 128))
-          ])
-        ]),
-        d("tbody", null, [
-          (t(!0), l(u, null, g(r.rows, (e, i) => (t(), l("tr", {
-            key: r.rowKey(e, i)
-          }, [
-            (t(!0), l(u, null, g(r.columns, (n, h) => (t(), l("td", {
-              key: n.id,
-              class: c(n.cellClass)
-            }, [
-              y(a.$slots, "cell", {
-                row: e,
-                rowIndex: i,
-                column: n,
-                columnIndex: h,
-                value: s(e, n)
-              }, () => [
-                f(k(b(m)(s(e, n))), 1)
-              ], !0)
-            ], 2))), 128))
-          ]))), 128))
-        ])
-      ])) : y(a.$slots, "empty", { key: 1 }, () => [
-        d("p", v, k(r.emptyMessage), 1)
-      ], !0)
-    ]));
-  }
-});
+  return e;
+}
+const l = /* @__PURE__ */ new Map();
+for (const e of Object.keys(r)) {
+  l.set(e.toLocaleLowerCase("pt-BR"), r[e]);
+  for (const o of Object.keys(m))
+    for (const n of ["-" + o, " (" + o + ")"]) {
+      const a = e + n;
+      l.set(a.toLocaleLowerCase("pt-BR"), P(a, "pt-BR"));
+    }
+}
+function f(e, o, n) {
+  const a = (s) => s.toLocaleLowerCase("pt-BR"), i = a(e), d = [i, a(l.get(i) ?? e)], t = a(o), c = n === "notContains" ? "contains" : n === "notEqual" ? "equals" : n, u = d.some((s) => {
+    switch (c) {
+      case "contains":
+        return s.includes(t);
+      case "equals":
+        return s === t;
+      case "startsWith":
+        return s.startsWith(t);
+      case "endsWith":
+        return s.endsWith(t);
+      default:
+        throw new Error("Unsupported key-figure filter: " + n);
+    }
+  });
+  return n === "notContains" || n === "notEqual" ? !u : u;
+}
 export {
-  w as default
+  P as localizePlanningBookKeyFigure,
+  f as matchesPlanningBookKeyFigureFilter
 };

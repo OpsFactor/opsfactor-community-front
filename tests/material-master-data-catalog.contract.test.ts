@@ -1,3 +1,4 @@
+import { materialCatalogMessages } from '../src/modules/material-master-data/material-catalog-messages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MaterialMasterDataCatalogService } from '../src/modules/material-master-data/material-master-data.service.ts';
@@ -29,9 +30,10 @@ test('Material Master-Data Catalog page keeps all loads explicit and confines li
     'utf8',
   )).then((content) => content.toLowerCase());
 
-  assert.match(source, /selecting a tab never sends a request/);
+  assert.match(source, /t\('tabhelp'\)/);
+  assert.match(materialCatalogMessages.en.tabHelp, /Selecting a tab never sends a request/);
   assert.match(source, /selectedmaterialclustermembers\.value = null/);
-  assert.match(source, /load selected cluster members/);
+  assert.match(source, /t\('loadmembers'\)/);
   assert.match(source, /to="\/data"/);
   assert.equal(source.includes('onmounted'), false);
 });
@@ -45,4 +47,14 @@ test('Material Master-Data transport excludes writes, allocation and private rea
   for (const forbiddenFragment of ['post', 'put', 'delete', 'allocation', 'characteristic', 'pricing', 'succession', '/dfu']) {
     assert.equal(source.includes(forbiddenFragment), false, `Material transport must not use ${forbiddenFragment}`);
   }
+});
+
+test('Material catalog status labels translate known values and preserve unknown values', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { materialStatusLabel } = await import('../src/modules/material-statuses/material-status-label.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: materialCatalogMessages });
+  assert.equal(materialStatusLabel('Not Launched', i18n.global.t), 'Não lançado');
+  assert.equal(materialStatusLabel('CUSTOM', i18n.global.t), 'CUSTOM');
+  i18n.global.locale.value = 'en';
+  assert.equal(materialStatusLabel('Not Launched', i18n.global.t), 'Not Launched');
 });

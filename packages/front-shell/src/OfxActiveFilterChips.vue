@@ -25,12 +25,13 @@ const emit = defineEmits<{
     <button
       v-for="chip in props.chips"
       :key="chip.key"
+      :aria-label="$t('common.removeFilter', { name: chip.label })"
       class="inline-flex items-center gap-2 rounded-[var(--ofx-radius-pill)] border border-[color:var(--ofx-border-selected)] bg-[color:rgb(40_115_217_/_0.08)] px-3 py-1.5 text-sm text-[color:var(--ofx-text)]"
       @click="emit('remove', chip.key)"
     >
       <span>{{ chip.label }}</span>
       <span class="text-[color:var(--ofx-text-subtle)]">x</span>
     </button>
-    <OfxButton @click="emit('clear')" variant="filter" icon="close" size="compact">Clear all</OfxButton>
+    <OfxButton @click="emit('clear')" variant="filter" icon="close" size="compact">{{ $t('common.clearAll') }}</OfxButton>
   </div>
 </template>

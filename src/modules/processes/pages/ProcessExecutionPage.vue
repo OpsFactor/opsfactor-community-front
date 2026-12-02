@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { localizeProcessHierarchyText, localizeProcessOptions } from './process-hierarchy-messages';
+import { processExecutionFormMessages } from './process-execution-form-messages';
+import { useI18n } from 'vue-i18n';
 import { OfxButton } from '@opsfactor/front-shell';
 import { requireCalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
@@ -15,6 +18,11 @@ import {
   TaskPageLayout,
   type OfxSelectOption,
 } from '@opsfactor/front-shell';
+import {
+  SupplyPlanImportFields,
+  createSupplyPlanImportDraft,
+  type SupplyPlanImportFileType,
+} from '@opsfactor/front-processes';
 import { useNotificationsStore } from '@/stores/app/notifications.store';
 import { useThemeStore } from '@/stores/app/theme.store';
 import {
@@ -30,7 +38,10 @@ import {
   executePricingPlan,
   executeProfitAndLoss,
   executeSupplyPlan,
+  downloadSupplyPlanImportTemplate,
   fetchProcessExecutionCatalog,
+  fetchProcessSupplyPlans,
+  importSupplyPlanFromFiles,
   scheduleDeleteOrdersByFilterCron,
   updateGeographicDivision,
   updateEmbeddings,
@@ -46,6 +57,7 @@ type JobId =
   | 'update-demand-plan-price-lists'
   | 'autofit-forecast-models'
   | 'execute-supply-plan'
+  | 'import-supply-plan-files'
   | 'execute-constrained-plan'
   | 'reprocess-constraint-explanation'
   | 'generate-pl'
@@ -93,6 +105,10 @@ interface ReferenceFieldsState {
   hour: string;
 }
 
+const { locale, t } = useI18n({ useScope: 'local', messages: processExecutionFormMessages });
+const processText = (value: string) => localizeProcessHierarchyText(value, locale.value);
+const localizedOptions = <T extends { label: string }>(options: readonly T[]): T[] =>
+  localizeProcessOptions(options, locale.value);
 const notifications = useNotificationsStore();
 const themeStore = useThemeStore();
 const isLightTheme = computed(() => themeStore.mode === 'light');
@@ -156,6 +172,11 @@ const referenceProcessHierarchy: ProcessMacroSelection[] = [
             id: 'execute-supply-plan',
             title: 'Execute Supply Plan',
             description: 'Create a new supply plan or continue an existing one using the selected execution profile, demand plan, supply network version, bucket, and reference period.',
+          },
+          {
+            id: 'import-supply-plan-files',
+            title: 'Import Supply Plan from Files',
+            description: 'Create a Supply Plan with constrained and unconstrained quantities from XLSX files.',
           },
           {
             id: 'execute-constrained-plan',
@@ -273,7 +294,7 @@ const referenceProcessHierarchy: ProcessMacroSelection[] = [
 
 /**
  * The reference launcher defines the common page layout, while Community
- * publishes only the two synchronous planning jobs implemented by its backend.
+ * publishes the planning jobs implemented by its backend.
  */
 const communityJobIds = new Set<JobId>(['execute-demand-plan', 'execute-supply-plan']);
 const processHierarchy: ProcessMacroSelection[] = referenceProcessHierarchy
@@ -282,7 +303,7 @@ const processHierarchy: ProcessMacroSelection[] = referenceProcessHierarchy
     description: macro.id === 'demand-planning'
       ? 'Generate a demand plan with the manually configured statistical model.'
       : macro.id === 'supply-chain-planning'
-        ? 'Generate or rerun the heuristic Supply Plan available in the current edition.'
+        ? 'Generate, rerun, or import a Supply Plan.'
         : macro.description,
     subselections: macro.subselections
       .map((subselection) => ({
@@ -290,7 +311,7 @@ const processHierarchy: ProcessMacroSelection[] = referenceProcessHierarchy
         description: subselection.id === 'demand-plan-generation'
           ? 'Create a statistical demand plan from an execution profile and reference period.'
           : subselection.id === 'plan-generation'
-            ? 'Create a new Supply Plan or rerun an existing one.'
+            ? 'Create, rerun, or import a Supply Plan.'
             : subselection.description,
         jobs: subselection.jobs
           .filter((job) => communityJobIds.has(job.id))
@@ -298,7 +319,9 @@ const processHierarchy: ProcessMacroSelection[] = referenceProcessHierarchy
             ...job,
             description: job.id === 'execute-demand-plan'
               ? 'Create a statistical demand plan using an execution profile, description, and reference period.'
-              : 'Create a new Supply Plan or rerun an existing one with the configured heuristic profile.',
+              : job.id === 'execute-supply-plan'
+                ? 'Create a new Supply Plan or rerun an existing one with the configured heuristic profile.'
+                : job.description,
           })),
       }))
       .filter((subselection) => subselection.jobs.length > 0),
@@ -363,6 +386,9 @@ const supplyPlanForm = reactive({
   startingStockProjectionSupplyPlanId: '',
   reference: createReferenceFieldsState(),
 });
+
+const supplyPlanImportDraft = reactive(createSupplyPlanImportDraft(toDateInputValue(now)));
+const downloadingSupplyPlanImportTemplate = ref<SupplyPlanImportFileType | null>(null);
 
 const constrainedPlanForm = reactive({
   demandPlanId: '',
@@ -451,8 +477,9 @@ const demandPlanOptions = computed<OfxSelectOption[]>(() => (catalog.value?.dema
   ]),
 })));
 
-const supplyPlanOptions = computed<OfxSelectOption[]>(() => (catalog.value?.supplyPlans ?? []).map((plan) => ({
+const supplyPlanOptions = computed(() => (catalog.value?.supplyPlans ?? []).map((plan) => ({
   value: String(plan.supplyPlanId ?? ''),
+  importedFromFiles: plan.importedFromFiles === true,
   label: compactLabel([
     plan.supplyPlanId,
     plan.bucketSize,
@@ -461,6 +488,8 @@ const supplyPlanOptions = computed<OfxSelectOption[]>(() => (catalog.value?.supp
     plan.demandPlanDTO?.demandPlanId ? `Demand ${plan.demandPlanDTO.demandPlanId}` : undefined,
   ]),
 })));
+
+const rerunnableSupplyPlanOptions = computed(() => supplyPlanOptions.value.filter((plan) => !plan.importedFromFiles));
 
 const pricingPlanOptions = computed<OfxSelectOption[]>(() => (catalog.value?.pricingPlans ?? []).map((plan) => ({
   value: String(plan.pricingPlanId ?? ''),
@@ -483,7 +512,7 @@ const supplyExecutionProfileOptions = computed<OfxSelectOption[]>(() => (catalog
 })));
 
 const presetConstraintGroupOptions = computed<OfxSelectOption[]>(() => [
-  { value: '', label: 'No preset constraints' },
+  { value: '', label: processText('No preset constraints') },
   ...((catalog.value?.presetConstraintGroups ?? []).map((group) => ({
     value: group.id,
     label: compactLabel([group.id, group.description]),
@@ -540,7 +569,7 @@ function buildSupplyStartDateTime(): string {
   const calendar = requireCalendarProfile(catalog.value?.calendarProfiles ?? [], selectedSupplyExecutionProfile.value?.calendarProfileId);
   const bucket = calendar.firstPeriodBucketSize as BucketSize;
   const date = referenceStateToNormalizedDate(bucket, supplyPlanForm.reference);
-  if (!date) throw new Error('Select the first planning date.');
+  if (!date) throw new Error(t('selectFirstDate'));
   const hour = bucket === 'Hourly' || bucket === '8-hour turn' ? String(supplyPlanForm.reference.hour).padStart(2, '0') : '00';
   const startDate = bucket === 'Monthly' ? `${date.slice(0, 7)}-01` : date.slice(0, 10);
   return `${startDate}T${hour}:00:00`;
@@ -670,11 +699,11 @@ function cronTimeParts() {
   const parsedMinute = Number.parseInt(minute, 10);
 
   if (!Number.isInteger(parsedHour) || parsedHour < 0 || parsedHour > 23) {
-    throw new Error('Cron hour must be between 00 and 23.');
+    throw new Error(t('cronHourRange'));
   }
 
   if (!Number.isInteger(parsedMinute) || parsedMinute < 0 || parsedMinute > 59) {
-    throw new Error('Cron minute must be between 00 and 59.');
+    throw new Error(t('cronMinuteRange'));
   }
 
   return {
@@ -824,7 +853,7 @@ const fileInputClass = computed(() => (
 function ensureText(value: string | number | null | undefined, label: string) {
   const normalized = `${value ?? ''}`.trim();
   if (!normalized) {
-    throw new Error(`${label} is required.`);
+    throw new Error(t('requiredField', { label: processText(label) }));
   }
   return normalized;
 }
@@ -832,7 +861,7 @@ function ensureText(value: string | number | null | undefined, label: string) {
 function ensurePositiveInteger(value: string | number | null | undefined, label: string) {
   const normalized = Number.parseInt(`${value ?? ''}`.trim(), 10);
   if (!Number.isFinite(normalized) || normalized < 1) {
-    throw new Error(`${label} must be a positive integer.`);
+    throw new Error(t('positiveInteger', { label: processText(label) }));
   }
   return normalized;
 }
@@ -954,7 +983,7 @@ function handleDemandFileChange(event: Event) {
 }
 
 function formatProcessError(error: unknown) {
-  return error instanceof Error && error.message ? error.message : 'Unable to complete the selected process.';
+  return error instanceof Error && error.message ? error.message : t('processError');
 }
 
 async function loadCatalog() {
@@ -998,12 +1027,12 @@ async function submitDemandPlanJob() {
   }
 
   const executionProfile = selectedDemandExecutionProfile.value;
-  if (!executionProfile) throw new Error('Select a demand-planning execution profile before submitting.');
+  if (!executionProfile) throw new Error(t('selectDemandProfile'));
   requireCalendarProfile(catalog.value?.calendarProfiles ?? [], executionProfile.calendarProfileId);
 
   if (demandPlanForm.mode === 'file') {
     if (!demandPlanForm.file) {
-      throw new Error('Select a file before submitting.');
+      throw new Error(t('selectInputFile'));
     }
 
     const form = new FormData();
@@ -1062,6 +1091,39 @@ function submitSupplyPlanJob() {
   });
 }
 
+async function handleDownloadSupplyPlanImportTemplate(type: SupplyPlanImportFileType) {
+  downloadingSupplyPlanImportTemplate.value = type;
+
+  try {
+    await downloadSupplyPlanImportTemplate(type);
+  } catch (error) {
+    notifications.push({
+      title: t('templateDownloadError'),
+      description: formatProcessError(error),
+      tone: 'error',
+    });
+  } finally {
+    downloadingSupplyPlanImportTemplate.value = null;
+  }
+}
+
+async function submitSupplyPlanImportJob() {
+  const result = await importSupplyPlanFromFiles(supplyPlanImportDraft);
+  supplyPlanImportDraft.files = {};
+
+  void fetchProcessSupplyPlans().then((supplyPlans) => {
+    if (catalog.value) catalog.value.supplyPlans = supplyPlans;
+  }).catch((error: unknown) => {
+    notifications.push({
+      title: t('refreshSupplyError'),
+      description: formatProcessError(error),
+      tone: 'error',
+    });
+  });
+
+  return result;
+}
+
 function submitConstrainedPlanJob() {
   return executeConstrainedPlan(ensureText(constrainedPlanForm.demandPlanId, 'Demand plan'));
 }
@@ -1108,15 +1170,15 @@ function submitGeographicUpdateJob() {
   if (geographicUpdateForm.mode === 'latitudelongitude') return updateLocationLatLon();
   if (geographicUpdateForm.mode === 'geographicaldivision') {
     const division = selectedGeographicDivision();
-    if (!division) throw new Error('Select a geographic division before submitting.');
+    if (!division) throw new Error(t('selectDivision'));
     return updateGeographicDivision(division);
   }
   if (geographicUpdateForm.mode === 'routing') {
     const network = selectedRoutingSupplyNetwork();
-    if (!network) throw new Error('Select a supply network version before submitting.');
+    if (!network) throw new Error(t('selectNetwork'));
     return updateTransportationRouting(network);
   }
-  throw new Error('Select the geographical update mode before submitting.');
+  throw new Error(t('selectGeographyMode'));
 }
 
 function submitLogisticsCostCurvesJob() {
@@ -1151,7 +1213,7 @@ function buildDeleteOrdersDataFilter() {
 
 function submitDeleteOrdersJob() {
   if (dataCleansingOrdersForm.target !== 'orders') {
-    throw new Error('Select Orders before submitting.');
+    throw new Error(t('selectOrders'));
   }
 
   const payload = {
@@ -1170,13 +1232,14 @@ function submitDeleteOrdersJob() {
 }
 
 async function submitSelectedJob() {
-  if (!selectedJob.value) return;
+  const job = selectedJob.value;
+  if (!job || isSubmitting.value) return;
   isSubmitting.value = true;
 
   try {
     let processExecutionResult: ProcessExecutionResult | null = null;
 
-    switch (selectedJob.value.id) {
+    switch (job.id) {
       case 'execute-demand-plan':
         processExecutionResult = await submitDemandPlanJob();
         break;
@@ -1188,6 +1251,9 @@ async function submitSelectedJob() {
         break;
       case 'execute-supply-plan':
         processExecutionResult = await submitSupplyPlanJob();
+        break;
+      case 'import-supply-plan-files':
+        processExecutionResult = await submitSupplyPlanImportJob();
         break;
       case 'execute-constrained-plan':
         processExecutionResult = await submitConstrainedPlanJob();
@@ -1219,17 +1285,17 @@ async function submitSelectedJob() {
     }
 
     if (!processExecutionResult) {
-      throw new Error('The selected process did not return a completion result.');
+      throw new Error(t('missingProcessResult'));
     }
 
     notifications.push({
-      title: `${selectedJob.value.title} submitted`,
+      title: job.id === 'import-supply-plan-files' ? t('imported') : t('submitted', { job: processText(job.title) }),
       description: processExecutionResult.message,
       tone: 'success',
     });
   } catch (error) {
     notifications.push({
-      title: `Unable to run ${selectedJob.value.title}`,
+      title: job.id === 'import-supply-plan-files' ? t('importFailed') : t('runFailed', { job: processText(job.title) }),
       description: formatProcessError(error),
       tone: 'error',
     });
@@ -1253,12 +1319,12 @@ watch(
 
 <template>
   <TaskPageLayout>
-    <OfxPageHeader eyebrow="Processes" title="Process Execution" />
+    <OfxPageHeader :eyebrow="t('processes')" :title="t('processExecution')" />
 
-    <OfxSectionCard title="Execution launcher">
+    <OfxSectionCard :title="t('executionLauncher')">
       <div class="space-y-6">
         <section class="space-y-3">
-          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">Macro selection</div>
+          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">{{ t('macroSelection') }}</div>
           <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <button
               v-for="macro in processHierarchy"
@@ -1268,15 +1334,15 @@ watch(
               @click="syncSelection(macro.id)"
             >
               <div class="min-w-0">
-                <div :class="['text-sm font-semibold', selectionTitleClass]">{{ macro.title }}</div>
-                <p :class="['mt-2 text-xs leading-5', selectionDescriptionClass]">{{ macro.description }}</p>
+                <div :class="['text-sm font-semibold', selectionTitleClass]">{{ processText(macro.title) }}</div>
+                <p :class="['mt-2 text-xs leading-5', selectionDescriptionClass]">{{ processText(macro.description) }}</p>
               </div>
             </button>
           </div>
         </section>
 
         <section class="space-y-3">
-          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">Sub-selection</div>
+          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">{{ t('subSelection') }}</div>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="item in availableSubselections"
@@ -1285,14 +1351,14 @@ watch(
               :class="subselectionButtonClass(selectedSubselectionId === item.id)"
               @click="syncSelection(selectedMacroId, item.id)"
             >
-              {{ item.title }}
+              {{ processText(item.title) }}
             </button>
           </div>
-          <p v-if="selectedSubselection" :class="['text-sm leading-6', selectionHintClass]">{{ selectedSubselection.description }}</p>
+          <p v-if="selectedSubselection" :class="['text-sm leading-6', selectionHintClass]">{{ processText(selectedSubselection.description) }}</p>
         </section>
 
         <section class="space-y-4">
-          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">Jobs</div>
+          <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">{{ t('jobs') }}</div>
           <div class="grid gap-4 xl:grid-cols-2">
             <button
               v-for="job in availableJobs"
@@ -1302,8 +1368,8 @@ watch(
               @click="syncSelection(selectedMacroId, selectedSubselectionId, job.id)"
             >
               <div class="min-w-0">
-                <div :class="['text-base font-semibold', jobTitleClass]">{{ job.title }}</div>
-                <p :class="['mt-2 text-sm leading-6', jobDescriptionClass]">{{ job.description }}</p>
+                <div :class="['text-base font-semibold', jobTitleClass]">{{ processText(job.title) }}</div>
+                <p :class="['mt-2 text-sm leading-6', jobDescriptionClass]">{{ processText(job.description) }}</p>
               </div>
             </button>
           </div>
@@ -1311,12 +1377,12 @@ watch(
 
         <section v-if="selectedJob" ref="formSectionRef" :class="['space-y-4 border-t pt-6', formDividerClass]">
           <div class="space-y-1">
-            <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">Execution options</div>
-            <h2 :class="['text-lg font-semibold', formTitleClass]">{{ selectedJob.title }}</h2>
+            <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">{{ t('executionOptions') }}</div>
+            <h2 :class="['text-lg font-semibold', formTitleClass]">{{ processText(selectedJob.title) }}</h2>
           </div>
 
         <div v-if="catalogLoading" class="py-3">
-          <OfxLoadingState label="Loading process execution inputs..." />
+          <OfxLoadingState :label="t('loadingProcessExecutionInputs')" />
         </div>
 
         <div v-else-if="catalogError" class="space-y-4">
@@ -1328,81 +1394,81 @@ watch(
             type="button"
             @click="loadCatalog"
           >
-            Reload inputs
+            {{ t('reloadInputs') }}
           </OfxButton>
         </div>
 
         <form v-else class="space-y-5" @submit.prevent="submitSelectedJob">
         <template v-if="selectedJob.id === 'execute-demand-plan'">
           <div class="grid gap-4 lg:grid-cols-3">
-            <OfxSelectField v-model="demandPlanForm.mode" label="Execution mode" :options="demandModeOptions" :show-placeholder-option="false" />
-            <OfxTextField v-model="demandPlanForm.description" label="Description" placeholder="New Demand Plan" />
+            <OfxSelectField v-model="demandPlanForm.mode" :label="t('executionMode')" :options="localizedOptions(demandModeOptions)" :show-placeholder-option="false" />
+            <OfxTextField v-model="demandPlanForm.description" :label="t('description')" :placeholder="t('newDemandPlan')" />
             <OfxSelectField
               v-if="demandPlanForm.mode !== 'trend'"
               v-model="demandPlanForm.executionProfileId"
-              label="Demand-planning execution profile"
+              :label="t('demandPlanningExecutionProfile')"
               :options="demandExecutionProfileOptions"
-              placeholder-label="Select a demand-planning execution profile"
+              :placeholder-label="t('selectADemandPlanningExecutionProfile')"
             />
             <OfxSelectField
               v-else
               v-model="demandPlanForm.referenceDemandPlanId"
-              label="Reference demand plan"
+              :label="t('referenceDemandPlan')"
               :options="demandPlanOptions"
-              placeholder-label="Choose a demand plan"
+              :placeholder-label="t('chooseADemandPlan')"
             />
             <OfxSelectField
               v-if="demandPlanForm.mode === 'trend'"
               v-model="demandPlanForm.trendBucket"
-              label="Bucket size"
-              :options="shortBucketOptions"
+              :label="t('bucketSize')"
+              :options="localizedOptions(shortBucketOptions)"
               :show-placeholder-option="false"
             />
           </div>
 
           <div v-if="activeDemandBucket" :class="['rounded-[14px] border p-4', nestedPanelClass]">
-            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">Reference period</div>
-            <OfxPeriodPicker v-model="demandReferencePeriodModel" label="Reference period" :bucket-size="activeDemandBucket" />
+            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">{{ t('referencePeriod') }}</div>
+            <OfxPeriodPicker v-model="demandReferencePeriodModel" :label="t('referencePeriod')" :bucket-size="activeDemandBucket" />
           </div>
 
           <div v-if="demandPlanForm.mode === 'trend'" class="space-y-4">
             <div class="grid gap-4 lg:grid-cols-2">
-              <OfxTextField v-model="demandPlanForm.numberOfFuturePeriods" label="Number of future periods" type="number" />
+              <OfxTextField v-model="demandPlanForm.numberOfFuturePeriods" :label="t('numberOfFuturePeriods')" type="number" />
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
               <OfxToggleField
                 v-model="demandPlanForm.consolidateEndClientDemandInInternalLocations"
-                label="Consolidate client-level demand on internal locations"
+                :label="t('consolidateClientLevelDemandOnInternalLocations')"
               />
               <OfxToggleField
                 v-model="demandPlanForm.calculateTrendForPeriodsWithSelloutData"
-                label="Apply demand trend based on sellout"
+                :label="t('applyDemandTrendBasedOnSellout')"
               />
             </div>
 
             <div v-if="demandPlanForm.consolidateEndClientDemandInInternalLocations" class="grid gap-4 lg:grid-cols-2">
               <OfxSelectField
                 v-model="demandPlanForm.supplyNetworkVersionForDemandConsolidation"
-                label="Supply network version for demand consolidation"
+                :label="t('supplyNetworkVersionForDemandConsolidation')"
                 :options="supplyNetworkOptions"
-                placeholder-label="Choose a supply network version"
+                :placeholder-label="t('chooseASupplyNetworkVersion')"
               />
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
               <OfxEntityMultiSelect
                 v-model="demandPlanForm.temporalSplitCurveIds"
-                label="Temporal split curves"
+                :label="t('temporalSplitCurves')"
                 :options="temporalSplitCurveOptions"
-                placeholder="No temporal split curves selected"
+                :placeholder="t('noTemporalSplitCurvesSelected')"
               />
             </div>
           </div>
 
           <div v-if="demandPlanForm.mode === 'file'" class="grid gap-4 lg:grid-cols-2">
             <label class="flex flex-col gap-2">
-              <span :class="['text-[13px] font-medium', formTitleClass]">Input file</span>
+              <span :class="['text-[13px] font-medium', formTitleClass]">{{ t('inputFile') }}</span>
               <input
                 type="file"
                 :class="fileInputClass"
@@ -1417,56 +1483,56 @@ watch(
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="demandPlanPriceListUpdateForm.demandPlanId"
-              label="Demand plan"
+              :label="t('demandPlan')"
               :options="demandPlanOptions"
-              placeholder-label="Choose a demand plan"
+              :placeholder-label="t('chooseADemandPlan')"
             />
           </div>
 
           <div :class="['rounded-[14px] border p-4 text-sm leading-6', nestedPanelClass]">
-            Replace the saved price snapshots with the lists valid for the selected demand plan horizon, including removals from the source price lists.
+            {{ t('priceSnapshotHint') }}
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'autofit-forecast-models'">
           <div class="grid gap-4 lg:grid-cols-2">
-            <OfxTextField v-model="autoFitForm.description" label="Description" placeholder="New Forecast Model Autofit" />
+            <OfxTextField v-model="autoFitForm.description" :label="t('description')" :placeholder="t('newForecastModelAutofit')" />
             <OfxSelectField
               v-model="autoFitForm.executionProfileId"
-              label="Demand-planning execution profile"
+              :label="t('demandPlanningExecutionProfile')"
               :options="demandExecutionProfileOptions"
-              placeholder-label="Select a demand-planning execution profile"
+              :placeholder-label="t('selectADemandPlanningExecutionProfile')"
             />
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'execute-supply-plan'">
           <div class="grid gap-4 lg:grid-cols-3">
-            <OfxSelectField v-model="supplyPlanForm.action" label="Action" :options="supplyActionOptions" :show-placeholder-option="false" />
+            <OfxSelectField v-model="supplyPlanForm.action" :label="t('action')" :options="localizedOptions(supplyActionOptions)" :show-placeholder-option="false" />
 
             <template v-if="supplyPlanForm.action === 'new'">
-              <OfxSelectField v-model="supplyPlanForm.executionProfileId" label="Execution profile" :options="supplyExecutionProfileOptions" placeholder-label="Choose an execution profile" />
-              <OfxSelectField v-model="supplyPlanForm.supplyNetworkVersionId" label="Supply network version" :options="supplyNetworkOptions" placeholder-label="Choose a supply network version" />
-              <OfxSelectField v-if="showSupplyPresetConstraintGroup" v-model="supplyPlanForm.presetConstraintGroupId" label="Preset constraints group" :options="presetConstraintGroupOptions" :show-placeholder-option="false" />
-              <OfxSelectField v-model="supplyPlanForm.demandPlanId" label="Reference demand plan" :options="demandPlanOptions" placeholder-label="Choose a demand plan" />
-              <OfxTextField v-model="supplyPlanForm.description" label="Description" placeholder="New Supply Plan" />
-              <p>Calendar: {{ selectedSupplyCalendar?.id || 'Configure or migrate the execution profile calendar before running.' }}</p>
+              <OfxSelectField v-model="supplyPlanForm.executionProfileId" :label="t('executionProfile')" :options="supplyExecutionProfileOptions" :placeholder-label="t('chooseAnExecutionProfile')" />
+              <OfxSelectField v-model="supplyPlanForm.supplyNetworkVersionId" :label="t('supplyNetworkVersion')" :options="supplyNetworkOptions" :placeholder-label="t('chooseASupplyNetworkVersion')" />
+              <OfxSelectField v-if="showSupplyPresetConstraintGroup" v-model="supplyPlanForm.presetConstraintGroupId" :label="t('presetConstraintsGroup')" :options="presetConstraintGroupOptions" :show-placeholder-option="false" />
+              <OfxSelectField v-model="supplyPlanForm.demandPlanId" :label="t('referenceDemandPlan')" :options="demandPlanOptions" :placeholder-label="t('chooseADemandPlan')" />
+              <OfxTextField v-model="supplyPlanForm.description" :label="t('description')" :placeholder="t('newSupplyPlan')" />
+              <p>{{ t('calendar') }}: {{ selectedSupplyCalendar?.id || t('configureCalendar') }}</p>
             </template>
 
             <template v-else>
-              <OfxSelectField v-model="supplyPlanForm.existingSupplyPlanId" label="Reference supply plan" :options="supplyPlanOptions" placeholder-label="Choose a supply plan" />
+              <OfxSelectField v-model="supplyPlanForm.existingSupplyPlanId" :label="t('referenceSupplyPlan')" :options="rerunnableSupplyPlanOptions" :placeholder-label="t('chooseASupplyPlan')" />
             </template>
           </div>
 
           <div v-if="supplyPlanForm.action === 'new'" :class="['rounded-[14px] border p-4', nestedPanelClass]">
-            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">Reference period</div>
+            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">{{ t('referencePeriod') }}</div>
             <div class="flex flex-wrap items-end gap-4">
-              <OfxPeriodPicker v-model="supplyReferencePeriodModel" class="w-full sm:w-auto sm:min-w-[220px] sm:max-w-[460px]" label="Reference period" :bucket-size="activeSupplyBucket || ''" />
+              <OfxPeriodPicker v-model="supplyReferencePeriodModel" class="w-full sm:w-auto sm:min-w-[220px] sm:max-w-[460px]" :label="t('referencePeriod')" :bucket-size="activeSupplyBucket || ''" />
               <OfxTextField
                 v-if="activeSupplyBucket === '8-hour turn' || activeSupplyBucket === 'Hourly'"
                 v-model="supplyPlanForm.reference.hour"
                 class="w-full sm:w-[160px]"
-                :label="activeSupplyBucket === 'Hourly' ? 'Reference hour' : 'Reference turn'"
+                :label="activeSupplyBucket === 'Hourly' ? processText('Reference hour') : processText('Reference turn')"
                 type="number"
               />
             </div>
@@ -1475,16 +1541,29 @@ watch(
           <div v-if="supplyPlanForm.action === 'new'" class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="supplyPlanForm.startingStockProjectionSupplyPlanId"
-              label="Reference supply plan for initial stock projection"
-              :options="[{ value: '', label: 'No initial stock projection' }, ...supplyPlanOptions]"
+              :label="t('referenceSupplyPlanForInitialStockProjection')"
+              :options="[{ value: '', label: processText('No initial stock projection') }, ...supplyPlanOptions]"
               :show-placeholder-option="false"
             />
           </div>
         </template>
 
+        <SupplyPlanImportFields
+          v-else-if="selectedJob.id === 'import-supply-plan-files'"
+          :draft="supplyPlanImportDraft"
+          :supply-network-options="supplyNetworkOptions"
+          :demand-plan-options="demandPlanOptions"
+          :execution-profile-options="supplyExecutionProfileOptions"
+          :file-input-class="fileInputClass"
+          :supports-freight="false"
+          :submitting="isSubmitting"
+          :downloading-template="downloadingSupplyPlanImportTemplate"
+          @download-template="handleDownloadSupplyPlanImportTemplate"
+        />
+
         <template v-else-if="selectedJob.id === 'execute-constrained-plan'">
           <div class="grid gap-4 lg:grid-cols-2">
-            <OfxSelectField v-model="constrainedPlanForm.demandPlanId" label="Demand plan" :options="demandPlanOptions" placeholder-label="Choose a demand plan" />
+            <OfxSelectField v-model="constrainedPlanForm.demandPlanId" :label="t('demandPlan')" :options="demandPlanOptions" :placeholder-label="t('chooseADemandPlan')" />
           </div>
         </template>
 
@@ -1492,36 +1571,36 @@ watch(
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="constraintExplanationForm.supplyPlanId"
-              label="Supply plan"
+              :label="t('supplyPlan')"
               :options="supplyPlanOptions"
-              placeholder-label="Choose a supply plan"
+              :placeholder-label="t('chooseASupplyPlan')"
             />
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'generate-pl'">
           <div class="grid gap-4 lg:grid-cols-2">
-            <OfxSelectField v-model="profitAndLossForm.supplyPlanId" label="Supply plan" :options="supplyPlanOptions" placeholder-label="Choose a supply plan" />
+            <OfxSelectField v-model="profitAndLossForm.supplyPlanId" :label="t('supplyPlan')" :options="supplyPlanOptions" :placeholder-label="t('chooseASupplyPlan')" />
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'execute-pricing-plan'">
           <div class="grid gap-4 lg:grid-cols-3">
-            <OfxSelectField v-model="pricingPlanForm.action" label="Action" :options="pricingActionOptions" :show-placeholder-option="false" />
+            <OfxSelectField v-model="pricingPlanForm.action" :label="t('action')" :options="localizedOptions(pricingActionOptions)" :show-placeholder-option="false" />
 
             <template v-if="pricingPlanForm.action === 'new'">
-              <OfxTextField v-model="pricingPlanForm.description" label="Description" placeholder="New Pricing Plan" />
-              <OfxSelectField v-model="pricingPlanForm.bucket" label="Bucket size" :options="shortBucketOptions" :show-placeholder-option="false" />
+              <OfxTextField v-model="pricingPlanForm.description" :label="t('description')" :placeholder="t('newPricingPlan')" />
+              <OfxSelectField v-model="pricingPlanForm.bucket" :label="t('bucketSize')" :options="localizedOptions(shortBucketOptions)" :show-placeholder-option="false" />
             </template>
 
             <template v-else>
-              <OfxSelectField v-model="pricingPlanForm.existingPricingPlanId" label="Pricing plan" :options="pricingPlanOptions" placeholder-label="Choose a pricing plan" />
+              <OfxSelectField v-model="pricingPlanForm.existingPricingPlanId" :label="t('pricingPlan')" :options="pricingPlanOptions" :placeholder-label="t('chooseAPricingPlan')" />
             </template>
           </div>
 
           <div v-if="pricingPlanForm.action === 'new'" :class="['rounded-[14px] border p-4', nestedPanelClass]">
-            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">Reference period</div>
-            <OfxPeriodPicker v-model="pricingReferencePeriodModel" label="Reference period" :bucket-size="pricingPlanForm.bucket" />
+            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">{{ t('referencePeriod') }}</div>
+            <OfxPeriodPicker v-model="pricingReferencePeriodModel" :label="t('referencePeriod')" :bucket-size="pricingPlanForm.bucket" />
           </div>
         </template>
 
@@ -1529,27 +1608,27 @@ watch(
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="inventoryPolicyForm.inventoryOptimizationModelId"
-              label="Inventory policy optimization model"
+              :label="t('inventoryPolicyOptimizationModel')"
               :options="inventoryOptimizationModelOptions"
-              placeholder-label="Choose a model"
+              :placeholder-label="t('chooseAModel')"
             />
-            <OfxSelectField v-model="inventoryPolicyForm.bucket" label="Bucket size" :options="shortBucketOptions" :show-placeholder-option="false" />
-            <OfxTextField v-model="inventoryPolicyForm.numberOfSimulatedPeriods" label="Number of simulated periods" type="number" />
+            <OfxSelectField v-model="inventoryPolicyForm.bucket" :label="t('bucketSize')" :options="localizedOptions(shortBucketOptions)" :show-placeholder-option="false" />
+            <OfxTextField v-model="inventoryPolicyForm.numberOfSimulatedPeriods" :label="t('numberOfSimulatedPeriods')" type="number" />
           </div>
 
           <div class="grid gap-4 lg:grid-cols-2">
-            <OfxToggleField v-model="inventoryPolicyForm.executeInventoryPolicyOptimization" label="Execute inventory policy optimization" />
-            <OfxToggleField v-model="inventoryPolicyForm.updateWithDemandVariation" label="Update model with demand (sellout) variation" />
-            <OfxToggleField v-model="inventoryPolicyForm.removeExistingDemandVariationBeforeSaving" label="Remove current demand variation" />
-            <OfxToggleField v-model="inventoryPolicyForm.updateWithSupplyVariation" label="Update model with supply (production / inbound) variation" />
-            <OfxToggleField v-model="inventoryPolicyForm.removeExistingSupplyVariationBeforeSaving" label="Remove current supply variation" />
-            <OfxToggleField v-model="inventoryPolicyForm.updateWithProfitAndLossUnitContributions" label="Update model with operating margin unit contributions" />
-            <OfxToggleField v-model="inventoryPolicyForm.removeExistingProfitAndLossUnitContributionsBeforeSaving" label="Remove current operating margin unit contributions" />
+            <OfxToggleField v-model="inventoryPolicyForm.executeInventoryPolicyOptimization" :label="t('executeInventoryPolicyOptimization')" />
+            <OfxToggleField v-model="inventoryPolicyForm.updateWithDemandVariation" :label="t('updateModelWithDemandSelloutVariation')" />
+            <OfxToggleField v-model="inventoryPolicyForm.removeExistingDemandVariationBeforeSaving" :label="t('removeCurrentDemandVariation')" />
+            <OfxToggleField v-model="inventoryPolicyForm.updateWithSupplyVariation" :label="t('updateModelWithSupplyProductionInboundVariation')" />
+            <OfxToggleField v-model="inventoryPolicyForm.removeExistingSupplyVariationBeforeSaving" :label="t('removeCurrentSupplyVariation')" />
+            <OfxToggleField v-model="inventoryPolicyForm.updateWithProfitAndLossUnitContributions" :label="t('updateModelWithOperatingMarginUnitContributions')" />
+            <OfxToggleField v-model="inventoryPolicyForm.removeExistingProfitAndLossUnitContributionsBeforeSaving" :label="t('removeCurrentOperatingMarginUnitContributions')" />
           </div>
 
           <div :class="['rounded-[14px] border p-4', nestedPanelClass]">
-            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">Simulation start date</div>
-            <OfxPeriodPicker v-model="inventoryReferencePeriodModel" label="Simulation start date" :bucket-size="inventoryPolicyForm.bucket" />
+            <div :class="['mb-4 text-sm font-semibold', formTitleClass]">{{ t('simulationStartDate') }}</div>
+            <OfxPeriodPicker v-model="inventoryReferencePeriodModel" :label="t('simulationStartDate')" :bucket-size="inventoryPolicyForm.bucket" />
           </div>
         </template>
 
@@ -1557,23 +1636,23 @@ watch(
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="geographicUpdateForm.mode"
-              label="Geographical data selection"
-              :options="geographyModeOptions"
-              placeholder-label="Select data to be updated"
+              :label="t('geographicalDataSelection')"
+              :options="localizedOptions(geographyModeOptions)"
+              :placeholder-label="t('selectDataToBeUpdated')"
             />
             <OfxSelectField
               v-if="geographicUpdateForm.mode === 'geographicaldivision'"
               v-model="geographicUpdateForm.geographicDivisionKey"
-              label="Geographic division"
+              :label="t('geographicDivision')"
               :options="geographicDivisionOptions"
-              placeholder-label="Choose a geographic division"
+              :placeholder-label="t('chooseAGeographicDivision')"
             />
             <OfxSelectField
               v-if="geographicUpdateForm.mode === 'routing'"
               v-model="geographicUpdateForm.supplyNetworkVersionId"
-              label="Supply network version"
+              :label="t('supplyNetworkVersion')"
               :options="supplyNetworkOptions"
-              placeholder-label="Choose a supply network version"
+              :placeholder-label="t('chooseASupplyNetworkVersion')"
             />
           </div>
         </template>
@@ -1582,45 +1661,45 @@ watch(
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxSelectField
               v-model="logisticsCostCurvesForm.supplyNetworkVersionId"
-              label="Supply network version"
-              :options="[{ value: '', label: 'No specific supply network' }, ...supplyNetworkOptions]"
+              :label="t('supplyNetworkVersion')"
+              :options="[{ value: '', label: processText('No specific supply network') }, ...supplyNetworkOptions]"
               :show-placeholder-option="false"
             />
-            <OfxTextField v-model="logisticsCostCurvesForm.description" label="Description" placeholder="New Logistics Cost Curves" />
-            <OfxSelectField v-model="logisticsCostCurvesForm.freightCurveRegressionType" label="Freight curve regression type" :options="logisticsRegressionOptions" :show-placeholder-option="false" />
-            <OfxSelectField v-model="logisticsCostCurvesForm.locationCostTimeBucket" label="Location cost time bucket" :options="shortBucketOptions" :show-placeholder-option="false" />
-            <OfxSelectField v-model="logisticsCostCurvesForm.targetUomId" label="Target UOM" :options="uomOptions" placeholder-label="Select a UOM" />
-            <OfxTextField v-model="logisticsCostCurvesForm.startDate" label="Start date" type="text" placeholder="YYYY-MM-DD" />
-            <OfxTextField v-model="logisticsCostCurvesForm.endDate" label="End date" type="text" placeholder="YYYY-MM-DD" />
+            <OfxTextField v-model="logisticsCostCurvesForm.description" :label="t('description')" :placeholder="t('newLogisticsCostCurves')" />
+            <OfxSelectField v-model="logisticsCostCurvesForm.freightCurveRegressionType" :label="t('freightCurveRegressionType')" :options="localizedOptions(logisticsRegressionOptions)" :show-placeholder-option="false" />
+            <OfxSelectField v-model="logisticsCostCurvesForm.locationCostTimeBucket" :label="t('locationCostTimeBucket')" :options="localizedOptions(shortBucketOptions)" :show-placeholder-option="false" />
+            <OfxSelectField v-model="logisticsCostCurvesForm.targetUomId" :label="t('targetUOM')" :options="uomOptions" :placeholder-label="t('selectAUOM')" />
+            <OfxTextField v-model="logisticsCostCurvesForm.startDate" :label="t('startDate')" type="text" placeholder="YYYY-MM-DD" />
+            <OfxTextField v-model="logisticsCostCurvesForm.endDate" :label="t('endDate')" type="text" placeholder="YYYY-MM-DD" />
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'update-embeddings'">
           <div class="grid gap-4 lg:grid-cols-2">
-            <OfxSelectField v-model="embeddingsForm.bucketSize" label="Bucket size" :options="shortBucketOptions" :show-placeholder-option="false" />
-            <OfxTextField v-model="embeddingsForm.numberOfPastSelloutPeriods" :label="`Number of ${embeddingsForm.bucketSize} periods`" type="number" placeholder="Ex: 12" />
+            <OfxSelectField v-model="embeddingsForm.bucketSize" :label="t('bucketSize')" :options="localizedOptions(shortBucketOptions)" :show-placeholder-option="false" />
+            <OfxTextField v-model="embeddingsForm.numberOfPastSelloutPeriods" :label="t('pastPeriodsByBucket', { bucket: localizedOptions(shortBucketOptions).find((option) => option.value === embeddingsForm.bucketSize)?.label ?? embeddingsForm.bucketSize })" type="number" placeholder="Ex: 12" />
           </div>
         </template>
 
         <template v-else-if="selectedJob.id === 'delete-orders'">
           <div class="grid gap-4 lg:grid-cols-3">
-            <OfxSelectField v-model="dataCleansingOrdersForm.target" label="Data set" :options="dataCleansingTargetOptions" :show-placeholder-option="false" />
-            <OfxSelectField v-model="dataCleansingOrdersForm.executionMode" label="Execution mode" :options="dataCleansingExecutionModeOptions" :show-placeholder-option="false" />
-            <OfxTextField v-model="dataCleansingOrdersForm.description" label="Description" placeholder="Delete Orders by filter" />
+            <OfxSelectField v-model="dataCleansingOrdersForm.target" :label="t('dataSet')" :options="localizedOptions(dataCleansingTargetOptions)" :show-placeholder-option="false" />
+            <OfxSelectField v-model="dataCleansingOrdersForm.executionMode" :label="t('executionMode')" :options="localizedOptions(dataCleansingExecutionModeOptions)" :show-placeholder-option="false" />
+            <OfxTextField v-model="dataCleansingOrdersForm.description" :label="t('description')" :placeholder="t('deleteOrdersByFilter')" />
           </div>
 
           <div class="grid gap-4 lg:grid-cols-2">
             <OfxEntityMultiSelect
               v-model="originLocationTypeModel"
-              label="Origin location types"
-              :options="locationTypeOptions"
-              placeholder="All Locations"
+              :label="t('originLocationTypes')"
+              :options="localizedOptions(locationTypeOptions)"
+              :placeholder="t('allLocations')"
             />
             <OfxEntityMultiSelect
               v-model="destinationLocationTypeModel"
-              label="Destination location types"
-              :options="locationTypeOptions"
-              placeholder="All Locations"
+              :label="t('destinationLocationTypes')"
+              :options="localizedOptions(locationTypeOptions)"
+              :placeholder="t('allLocations')"
             />
           </div>
 
@@ -1628,25 +1707,25 @@ watch(
             v-if="fullOrdersDeletionSelected"
             class="rounded-[12px] border border-[color:rgb(208_69_95_/_0.34)] bg-[color:rgb(208_69_95_/_0.1)] px-4 py-4"
           >
-            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--ofx-text-danger)]">Warning</div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--ofx-text-danger)]">{{ t('warning') }}</div>
             <p class="mt-2 text-sm leading-6 text-[color:var(--ofx-text-danger)]">
-              This will delete Orders for every origin and destination location type.
+              {{ t('deleteAllWarning') }}
             </p>
           </div>
 
           <div v-if="dataCleansingOrdersForm.executionMode === 'cron'" :class="['space-y-4 rounded-[14px] border p-4', nestedPanelClass]">
             <div class="grid gap-4 lg:grid-cols-3">
-              <OfxSelectField v-model="dataCleansingOrdersForm.cronFrequency" label="Recurrence" :options="cronFrequencyOptions" :show-placeholder-option="false" />
+              <OfxSelectField v-model="dataCleansingOrdersForm.cronFrequency" :label="t('recurrence')" :options="localizedOptions(cronFrequencyOptions)" :show-placeholder-option="false" />
               <OfxTextField
                 v-if="dataCleansingOrdersForm.cronFrequency !== 'custom'"
                 v-model="dataCleansingOrdersForm.cronTime"
-                label="Time"
+                :label="t('time')"
                 placeholder="HH:mm"
               />
               <OfxTextField
                 v-if="dataCleansingOrdersForm.cronFrequency === 'monthly'"
                 v-model="dataCleansingOrdersForm.cronMonthDay"
-                label="Day of month"
+                :label="t('dayOfMonth')"
                 type="number"
               />
             </div>
@@ -1654,21 +1733,21 @@ watch(
             <OfxEntityMultiSelect
               v-if="dataCleansingOrdersForm.cronFrequency === 'weekly'"
               v-model="dataCleansingOrdersForm.cronWeekdays"
-              label="Weekdays"
-              :options="weekdayOptions"
-              placeholder="Choose weekdays"
+              :label="t('weekdays')"
+              :options="localizedOptions(weekdayOptions)"
+              :placeholder="t('chooseWeekdays')"
             />
 
             <OfxTextField
               v-if="dataCleansingOrdersForm.cronFrequency === 'custom'"
               v-model="dataCleansingOrdersForm.customCronExpression"
-              label="Cron expression"
+              :label="t('cronExpression')"
               placeholder="0 30 2 * * *"
             />
 
             <div :class="['rounded-[12px] border px-4 py-3', nestedSurfaceClass]">
-              <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">Generated cron</div>
-              <div :class="['mt-2 font-mono text-sm', formTitleClass]">{{ generatedOrdersCronExpression || 'Invalid cron inputs' }}</div>
+              <div :class="['text-xs font-semibold uppercase tracking-[0.16em]', selectionEyebrowClass]">{{ t('generatedCron') }}</div>
+              <div :class="['mt-2 font-mono text-sm', formTitleClass]">{{ generatedOrdersCronExpression || t('invalidCron') }}</div>
             </div>
           </div>
         </template>
@@ -1678,7 +1757,7 @@ watch(
               type="submit"
               :disabled="isSubmitting || catalogLoading"
             >
-              <OfxActionLabel label="Submit" :processing="isSubmitting" />
+              <OfxActionLabel :label="selectedJob.id === 'import-supply-plan-files' ? t('importPlan') : t('submit')" :processing="isSubmitting" />
             </OfxButton>
           </div>
         </form>

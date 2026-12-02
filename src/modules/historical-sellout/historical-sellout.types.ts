@@ -33,6 +33,17 @@ export function parseExplicitIdentifiers(value: string): string[] {
 
 }
 
+/** Identifies local date validation failures independently from translated messages. */
+export class HistoricalSelloutDateError extends Error {
+  readonly code: 'datesRequired' | 'datesOrder';
+
+  constructor(code: 'datesRequired' | 'datesOrder', message: string) {
+    super(message);
+    this.code = code;
+    this.name = 'HistoricalSelloutDateError';
+  }
+}
+
 /** Builds the only Community payload accepted by the historical sell-out report. */
 export function buildCommunityHistoricalSelloutReportRequest(input: {
   startDate: string;
@@ -44,10 +55,10 @@ export function buildCommunityHistoricalSelloutReportRequest(input: {
   const startDate = input.startDate.trim();
   const endDate = input.endDate.trim();
   if (startDate.length === 0 || endDate.length === 0) {
-    throw new Error('Initial and final dates are required.');
+    throw new HistoricalSelloutDateError('datesRequired', 'Initial and final dates are required.');
   }
   if (startDate > endDate) {
-    throw new Error('Initial date must be before or equal to final date.');
+    throw new HistoricalSelloutDateError('datesOrder', 'Initial date must be before or equal to final date.');
   }
 
   const materialIds = [...new Set(input.materialIds.map((identifier) => identifier.trim()).filter(Boolean))];

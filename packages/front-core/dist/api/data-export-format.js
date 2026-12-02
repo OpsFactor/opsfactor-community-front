@@ -54,12 +54,22 @@ export function dataExportFileName(fileName, format) {
     const safeName = leaf.replace(/[<>:"|?*\u0000-\u001f]/g, '_').replace(/\.(json|arrow|ipc|parquet|xlsx|xls|csv)$/i, '');
     return `${safeName}.${dataExportDescriptor(format).extension}`;
 }
+/** Signals a format mismatch separately from messages returned by the server. */
+export class DataExportContentTypeError extends Error {
+    requestedFormat;
+    constructor(format) {
+        const requestedFormat = dataExportDescriptor(format).format.toUpperCase();
+        super(`The server did not return the requested ${requestedFormat} format.`);
+        this.name = 'DataExportContentTypeError';
+        this.requestedFormat = requestedFormat;
+    }
+}
 /** Prevents an obsolete JSON matrix response from being saved as a corrupt workbook. */
 export function assertDataExportContentType(contentType, format) {
     const actual = contentType.split(';', 1)[0]?.trim().toLowerCase();
     const expected = dataExportDescriptor(format).mimeType;
     if (!actual || actual === expected || actual === 'application/octet-stream' || (expected === 'text/csv' && actual === 'application/csv'))
         return;
-    throw new Error(`The server did not return the requested ${dataExportDescriptor(format).format.toUpperCase()} format.`);
+    throw new DataExportContentTypeError(format);
 }
 //# sourceMappingURL=data-export-format.js.map

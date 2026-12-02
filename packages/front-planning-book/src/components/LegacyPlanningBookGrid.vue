@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useLocalizedGrid } from '../use-localized-grid';
+import { planningBookColumnMessageKeys, planningBookViewMessageKeys } from '../planning-book-labels';
+import { localizePlanningBookKeyFigure, matchesPlanningBookKeyFigureFilter } from '../planning-book-key-figure-labels';
+import { parseLocalizedNumber } from '@opsfactor/front-core';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
   AllCommunityModule,
@@ -78,7 +83,17 @@ const emit = defineEmits<{
 }>();
 
 const isLightTheme = computed(() => props.themeMode === 'light');
+const { locale, t } = useI18n();
+const numericInputError = ref(false);
 const gridApi = ref<GridApi<PlanningBookRow> | null>(null);
+const { gridLocale, localeText, initialState, restoringState, editingStopped, restored } = useLocalizedGrid(gridApi, locale);
+watch(locale, () => {
+  if (!gridApi.value?.getEditingCells().length) gridApi.value?.refreshCells({ force: true });
+});
+function handleNumericCellEditingStopped() {
+  nextTick(() => gridApi.value?.refreshCells({ force: true }));
+  editingStopped();
+}
 const rootElement = ref<HTMLDivElement | null>(null);
 const contextMenuElement = ref<HTMLDivElement | null>(null);
 const expandedState = reactive<Record<string, boolean>>({});
@@ -219,7 +234,7 @@ function formatNumericValue(value: unknown) {
   const number = typeof value === 'number' ? value : Number(value ?? Number.NaN);
   if (!Number.isFinite(number)) return '';
 
-  return number.toLocaleString('en-US', {
+  return number.toLocaleString(locale.value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -234,14 +249,8 @@ function formatPlanningBookCellValue(row: PlanningBookRow | undefined, field: st
   return formatNumericValue(value);
 }
 
-function parseEditableNumber(value: unknown) {
-  if (typeof value === 'number') return value;
-  if (typeof value !== 'string') return Number(value ?? Number.NaN);
-
-  const normalizedValue = value.trim().replace(/,/g, '');
-  if (normalizedValue.length === 0) return 0;
-
-  return Number(normalizedValue);
+function parseEditableNumber(value: unknown, previousValue?: unknown) {
+  return parseLocalizedNumber(value, gridLocale.value, previousValue);
 }
 
 function isEditableCell(row: PlanningBookRow, field: string, column: PlanningBookColumnDefDto) {
@@ -492,12 +501,20 @@ const columnDefs = computed<ColDef<PlanningBookRow>[]>(() => [
   ...orderedColumns.value.map((column) => ({
     colId: column.field,
     field: column.field,
-    headerName: column.name,
+    headerName: planningBookColumnMessageKeys[`${column.field}\u0000${column.name}`]
+      ? t(planningBookColumnMessageKeys[`${column.field}\u0000${column.name}`]) : column.name,
     minWidth: getColumnWidth(column),
     width: getColumnWidth(column),
     pinned: pinnedFieldSet.value.has(column.field) ? ('left' as const) : undefined,
     sortable: column.enableSorting !== false,
     filter: column.enableFiltering === false ? false : isNumberColumn(column) ? 'agNumberColumnFilter' : 'agTextColumnFilter',
+    // Match both stable backend identifiers and translated text after a locale change.
+    filterParams: column.field === 'keyFigure' ? {
+      textMatcher: ({ value, filterText, filterOption }: { value: unknown; filterText: string | null; filterOption: string | null | undefined }) =>
+        filterText !== null && filterOption != null
+          && matchesPlanningBookKeyFigureFilter(String(value ?? ''), filterText, filterOption),
+    } : undefined,
+    cellDataType: isNumberColumn(column) ? false : undefined,
     resizable: true,
     lockPinned: false,
     editable: (params: EditableCallbackParams<PlanningBookRow>) => {
@@ -511,7 +528,9 @@ const columnDefs = computed<ColDef<PlanningBookRow>[]>(() => [
         column.field,
         params.value,
       )
-      : undefined,
+      : column.field === 'keyFigure'
+        ? (params: ValueFormatterParams<PlanningBookRow>) => localizePlanningBookKeyFigure(String(params.value ?? ''), locale.value)
+        : undefined,
     cellStyle: (params: { node: { rowPinned?: string | null }; data?: PlanningBookRow }) => (params.node.rowPinned || !params.data
       ? undefined
       : getCellStyle(params.data, column.field, column)),
@@ -524,6 +543,7 @@ const columnDefs = computed<ColDef<PlanningBookRow>[]>(() => [
 ]);
 
 const gridOptions = computed<GridOptions<PlanningBookRow>>(() => ({
+  initialState: initialState.value,
   rowHeight: OFX_TABLE_COMPACT_ROW_HEIGHT,
   headerHeight: OFX_TABLE_COMPACT_HEADER_HEIGHT,
   enableCellTextSelection: true,
@@ -552,7 +572,8 @@ function handleGridReady(event: GridReadyEvent<PlanningBookRow>) {
 }
 
 function handleFirstDataRendered(_event: FirstDataRenderedEvent<PlanningBookRow>) {
-  autoSizeLeadingColumns();
+  if (!restoringState.value) autoSizeLeadingColumns();
+  restored();
   syncDisplayedRows();
 }
 
@@ -717,8 +738,9 @@ function handleCellValueChanged(event: {
   oldValue: unknown;
 }) {
   const field = String(event.colDef.field ?? '');
-  const oldValue = typeof event.oldValue === 'number' ? event.oldValue : parseEditableNumber(event.oldValue);
-  const newValue = parseEditableNumber(event.newValue);
+  const oldValue = typeof event.oldValue === 'number' ? event.oldValue
+    : typeof event.oldValue === 'string' && event.oldValue.trim() ? Number(event.oldValue.replace(/,/g, '')) : Number.NaN;
+  const newValue = parseEditableNumber(event.newValue, oldValue);
 
   // Grid APIs and stale editors must obey the same policy as keyboard and mouse entry.
   const column = props.planningBook.columnDefs.find((candidate) => candidate.field === field);
@@ -728,15 +750,17 @@ function handleCellValueChanged(event: {
     return;
   }
 
-  if (field.length === 0 || Number.isNaN(newValue) || oldValue === newValue) {
-    if (Number.isNaN(newValue)) {
-      event.data[field] = oldValue;
-      gridApi.value?.refreshCells({
-        columns: [field],
-        force: true,
-      });
-    }
-
+  if (Number.isNaN(newValue)) {
+    numericInputError.value = true;
+    event.data[field] = oldValue;
+    gridApi.value?.refreshCells({ columns: [field], force: true });
+    return;
+  }
+  numericInputError.value = false;
+  if (field.length === 0) return;
+  if (oldValue === newValue) {
+    event.data[field] = oldValue;
+    gridApi.value?.refreshCells({ columns: [field], force: true });
     return;
   }
 
@@ -745,6 +769,7 @@ function handleCellValueChanged(event: {
     // either accepts this proposal or confirms replacement of the previous edits.
     event.data[field] = oldValue;
   } else {
+    event.data[field] = newValue;
     event.data.updatedCells ??= {};
     event.data.updatedCells[field] = `Modified cell: from ${formatNumericValue(oldValue)} to ${formatNumericValue(newValue)}`;
   }
@@ -802,30 +827,31 @@ onBeforeUnmount(() => {
     :style="{ height: containerHeightStyle }"
     @contextmenu.prevent
   >
+    <p v-if="numericInputError" role="alert" class="px-3 py-2 text-sm text-red-600">{{ t('common.invalidNumber') }}</p>
     <div :class="['shrink-0 border-b px-3 py-2', headerClass]">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div :class="['flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em]', headerTextClass]">
           <slot name="header-leading" />
-          <span>{{ props.planningBook.viewType }}</span>
+          <span>{{ planningBookViewMessageKeys[props.planningBook.viewType] ? t(planningBookViewMessageKeys[props.planningBook.viewType]) : props.planningBook.viewType }}</span>
           <span :class="['h-1 w-1 rounded-full', headerDotClass]"></span>
-          <span>{{ displayedRows.length }} rows in view</span>
+          <span>{{ t('common.rowsInView', { count: displayedRows.length }) }}</span>
           <span :class="['h-1 w-1 rounded-full', headerDotClass]"></span>
-          <span>{{ props.planningBook.autoSubmitChanges ? 'Automatic save' : 'Save in batch' }}</span>
+          <span>{{ t(props.planningBook.autoSubmitChanges ? 'common.automaticSave' : 'common.saveInBatch') }}</span>
           <span v-if="props.pendingEditCount" :class="['h-1 w-1 rounded-full', headerDotClass]"></span>
-          <span v-if="props.pendingEditCount">{{ props.pendingEditCount }} pending edits</span>
+          <span v-if="props.pendingEditCount">{{ t('common.pendingEdits', { count: props.pendingEditCount }) }}</span>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
           <slot name="header-actions" />
 
           <label :class="['inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs', subtotalControlClass]">
-            <span :class="subtotalLabelClass">Subtotal</span>
+            <span :class="subtotalLabelClass">{{ t('common.subtotal') }}</span>
             <select
               v-model="subtotalKeyFigure"
               :class="subtotalSelectClass"
             >
               <option v-for="keyFigure in props.planningBook.keyFigures" :key="keyFigure" :value="keyFigure" :class="optionClass">
-                {{ keyFigure }}
+                {{ localizePlanningBookKeyFigure(keyFigure, locale) }}
               </option>
             </select>
           </label>
@@ -835,6 +861,8 @@ onBeforeUnmount(() => {
 
     <div class="ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1">
       <AgGridVue
+        :key="gridLocale"
+        :locale-text="localeText"
         class="h-full min-h-0 w-full"
         :row-data="visibleRows"
         :column-defs="columnDefs"
@@ -852,6 +880,7 @@ onBeforeUnmount(() => {
         @cell-key-down="handleCellKeyDown"
         @cell-context-menu="handleCellContextMenu"
         @cell-value-changed="handleCellValueChanged"
+        @cell-editing-stopped="handleNumericCellEditingStopped"
       />
     </div>
 
@@ -866,7 +895,7 @@ onBeforeUnmount(() => {
         :class="['flex w-full items-center px-3 py-2.5 text-left text-sm font-medium transition', contextMenuButtonClass]"
         @click="openDetailsFromContextMenu"
       >
-        <span>Show details</span>
+        <span>{{ t('common.showDetails') }}</span>
       </button>
     </div>
   </div>

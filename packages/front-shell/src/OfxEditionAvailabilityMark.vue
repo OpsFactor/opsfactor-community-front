@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = withDefaults(defineProps<{
   editionLabel: 'Enterprise' | 'Pro / Enterprise';
@@ -10,9 +11,11 @@ const props = withDefaults(defineProps<{
   size: 14,
 });
 
-const availabilityLabel = computed(() => (props.editionLabel === 'Enterprise'
-  ? 'Available in ENTERPRISE'
-  : 'Available in PRO'));
+const { t } = useI18n({ useScope: 'local', inheritLocale: true, messages: {
+  en: { enterprise: 'Available in ENTERPRISE', pro: 'Available in PRO' },
+  'pt-BR': { enterprise: 'Disponível no ENTERPRISE', pro: 'Disponível no PRO' },
+} });
+const availabilityLabel = computed(() => t(props.editionLabel === 'Enterprise' ? 'enterprise' : 'pro'));
 const badgeText = computed(() => (props.editionLabel === 'Enterprise' ? 'ENT' : 'PRO'));
 const isLightTheme = computed(() => props.themeMode === 'light');
 const markRef = ref<HTMLElement | null>(null);

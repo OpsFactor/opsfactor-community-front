@@ -16,16 +16,13 @@ test('Community preserves the canonical user-centric User Views flow', () => {
   assert.match(communityUserViewsPage, /createConfiguredView\(/);
   assert.match(communityUserViewsPage, /saveConfiguredView\(/);
   assert.match(communityUserViewsPage, /deleteConfiguredView\(/);
-  assert.match(communityUserViewsPage, />New View</);
-  assert.match(communityUserViewsPage, />Copy To User</);
-  assert.match(communityUserViewsPage, /Save View/);
-  assert.match(communityUserViewsPage, />Remove View</);
-  assert.match(communityUserViewsPage, /label="User"/);
-  assert.match(communityUserViewsPage, /label="View"/);
-  assert.match(communityUserViewsPage, /v-if="draft"\s+title="Workspace Summary"/);
+  for (const key of ['new', 'copy', 'save', 'remove', 'user', 'view', 'summary']) {
+    assert.ok(communityUserViewsPage.includes(`t('${key}')`));
+  }
+  assert.match(communityUserViewsPage, /v-if="draft"\s+:title="t\('summary'\)"/);
   assert.match(communityUserViewsPage, /workspace-grid/);
   assert.match(communityUserViewsPage, /metric\.detail/);
-  assert.match(communityUserViewsPage, /All DFUs/);
+  assert.ok(communityUserViewsPage.includes("t('allDfus')"));
   assert.match(communityUserViewsPage, /OfxButton variant="secondary"/);
   assert.match(communityUserViewsPage, /OfxButton variant="danger"/);
 });
@@ -44,20 +41,15 @@ test('Community User Views keeps private controls in place and visibly gated', (
     assert.equal(communityUserViewsPage.includes(enterpriseOnlyCapability), false, `${enterpriseOnlyCapability} must remain Enterprise-only.`);
   }
   assert.match(communityUserViewsPage, /OfxEditionAvailabilityMark/);
-  assert.match(communityUserViewsPage, /title="Material Aggregation and Filters"/);
-  assert.match(communityUserViewsPage, /title="Location Aggregation and Filters"/);
-  assert.match(communityUserViewsPage, /title="Product-Location \(DFU\) Filters"/);
-  assert.match(communityUserViewsPage, /material characteristics registered in Master Data/);
-  assert.match(communityUserViewsPage, /Material-location characteristic filters are available in Pro/);
+  for (const key of ['materialFilters', 'locationFilters', 'dfuFilters', 'materialFiltersHelp', 'dfuPro']) {
+    assert.ok(communityUserViewsPage.includes(`t('${key}')`));
+  }
   assert.doesNotMatch(communityUserViewsPage, /class="locked-control"/);
-  assert.match(communityUserViewsPage, /const communityWorkflowOptions = \[\{ label: 'None', value: '' \}\]/);
-  assert.match(communityUserViewsPage, /const communityDirectDemandOptions = \[\{ label: 'Demand Adjustment', value: 'Demand Adjustment' \}\]/);
-  assert.match(communityUserViewsPage, /<OfxSelectField\s+v-if="isDemandPlanningBook"\s+model-value=""\s+label="Workflow"\s+:options="communityWorkflowOptions"[\s\S]*?locked\s+locked-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /<OfxSelectField\s+v-if="isDemandPlanningBook"\s+model-value=""\s+label="Workflow Stage"\s+:options="communityWorkflowOptions"[\s\S]*?locked\s+locked-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /<OfxSelectField\s+v-if="isDemandPlanningBook"\s+model-value="Demand Adjustment"\s+label="Direct Demand Input Key Figure"\s+:options="communityDirectDemandOptions"[\s\S]*?locked\s+locked-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /<OfxToggleField\s+:model-value="false"\s+label="Allow input in frozen horizon"\s+locked\s+locked-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /label="Material-Level Detail"[\s\S]*?locked-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /label="Location-Level Detail"[\s\S]*?locked-label="Pro \/ Enterprise"/);
+  assert.match(communityUserViewsPage, /label: t\('none'\), value: ''/);
+  assert.match(communityUserViewsPage, /userViewValueLabel\('Demand Adjustment', locale\.value\), value: 'Demand Adjustment'/);
+  for (const key of ['workflow', 'workflowStage', 'directInput', 'frozen', 'materialLevel', 'locationLevel']) {
+    assert.match(communityUserViewsPage, new RegExp(`:label="t\\('${key}'\\)"[\\s\\S]*?locked-label="Pro / Enterprise"`));
+  }
   assert.doesNotMatch(communityUserViewsPage, /v-model="draft\.allowInputFrozenHorizon"/);
 });
 
@@ -66,9 +58,9 @@ test('Community User Views provides persisted material and location ID filters',
   assert.match(communityUserViewsPage, /loadCommunityLocations\(\)/);
   assert.match(communityUserViewsPage, /v-model="draft\.materialIdFilterList"/);
   assert.match(communityUserViewsPage, /v-model="draft\.locationIdFilterList"/);
-  assert.match(communityUserViewsPage, /label="Material IDs"/);
-  assert.match(communityUserViewsPage, /label="Location IDs"/);
-  assert.match(communityUserViewsPage, /title="Key Figure Selection"/);
+  for (const key of ['materialIds', 'locationIds', 'figures']) {
+    assert.ok(communityUserViewsPage.includes(`t('${key}')`));
+  }
   assert.match(communityUserViewsPage, /COMMUNITY_DEMAND_KEY_FIGURES/);
   assert.match(communityUserViewsPage, /getMaterialCharacteristics\(\)/);
   assert.match(communityUserViewsPage, /getLocationCharacteristics\(\)/);
@@ -81,8 +73,8 @@ test('Community User Views provides persisted material and location ID filters',
 
 test('Community User Views defaults auto-submit to false and gates key-figure configuration', () => {
   assert.match(communityUserViewsPage, /autoSubmitChanges: view\.autoSubmitChanges \?\? false/);
-  assert.match(communityUserViewsPage, /title="Key Figure Selection"[\s\S]*?OfxEditionAvailabilityMark edition-label="Pro \/ Enterprise"/);
-  assert.match(communityUserViewsPage, /label="Visible key figures"[\s\S]*?disabled/);
-  assert.match(communityUserViewsPage, /Position \{\{ keyFigure\.position/);
-  assert.match(communityUserViewsPage, /Baseline remains read-only/);
+  assert.match(communityUserViewsPage, /:title="t\('figures'\)"[\s\S]*?OfxEditionAvailabilityMark edition-label="Pro \/ Enterprise"/);
+  assert.match(communityUserViewsPage, /:label="t\('visibleFigures'\)"[\s\S]*?disabled/);
+  assert.ok(communityUserViewsPage.includes("t('positionNumber'"));
+  assert.ok(communityUserViewsPage.includes("t('baselineReadOnly')"));
 });

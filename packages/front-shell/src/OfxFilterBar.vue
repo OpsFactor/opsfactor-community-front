@@ -5,7 +5,6 @@ const props = withDefaults(
     description?: string;
   }>(),
   {
-    title: 'Filters',
     description: '',
   },
 );
@@ -15,7 +14,7 @@ const props = withDefaults(
   <section class="ofx-filter-bar flex flex-col gap-4 rounded-[12px] border px-5 py-4 shadow-[var(--ofx-shadow-md)]">
     <div class="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
       <div>
-        <h2 class="text-sm font-semibold uppercase tracking-[0.14em] text-[color:var(--ofx-text-subtle)]">{{ props.title }}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-[0.14em] text-[color:var(--ofx-text-subtle)]">{{ props.title ?? $t('common.filters') }}</h2>
         <p v-if="props.description" class="mt-1 text-sm text-[color:var(--ofx-text-muted)]">{{ props.description }}</p>
       </div>
       <div v-if="$slots.actions" class="ofx-filter-bar-actions"><slot name="actions" /></div>

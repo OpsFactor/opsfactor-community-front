@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import type {
   CommunityBillOfMaterials,
   CommunityBillOfMaterialsComponent,
@@ -9,20 +9,6 @@ import type {
   CommunityRoutingOperation,
 } from './production-master-data.types';
 
-/** Preserves the backend explanation for a read request without adding a local fallback dataset. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /**
  * Read-only Community production master-data transport.
@@ -74,7 +60,7 @@ export class ProductionMasterDataService {
         body: JSON.stringify(request),
       });
     } catch (error) {
-      throw toBackendError(error, 'Unable to save the production resource.');
+      throw readableApiError(error, 'Unable to save the production resource.');
     }
   }
 
@@ -88,7 +74,7 @@ export class ProductionMasterDataService {
     try {
       return await this.httpClient.request<T[]>(path);
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { uomConversionMessages } from '../uom-conversion-gaps/uom-conversion-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -12,6 +14,8 @@ import {
 } from '../../services/community-option-catalog.service';
 import { UomConversionDetailInspectorService } from './uom-conversion-detail.service';
 import type { UomConversionDetail } from '../uom-conversion-gaps/uom-conversion-gaps.types';
+
+const { t } = useI18n({ useScope: 'local', messages: uomConversionMessages });
 
 const uomConversionDetailInspectorService = new UomConversionDetailInspectorService(httpClient);
 const materialId = ref('');
@@ -29,15 +33,15 @@ const canInspect = computed(() => !loading.value
   && originUomId.value.length > 0
   && targetUomId.value.length > 0);
 const materialOptions = computed(() => [
-  { label: 'Select a material', value: '' },
+  { label: t('selectMaterial'), value: '' },
   ...materials.value.map((material) => ({ label: communityNamedOptionLabel(material), value: material.id })),
 ]);
 const originUomOptions = computed(() => [
-  { label: 'Select the origin UOM', value: '' },
+  { label: t('selectOrigin'), value: '' },
   ...unitOfMeasureIds.value.map((unitOfMeasure) => ({ label: unitOfMeasure, value: unitOfMeasure })),
 ]);
 const targetUomOptions = computed(() => [
-  { label: 'Select the target UOM', value: '' },
+  { label: t('selectTarget'), value: '' },
   ...unitOfMeasureIds.value.map((unitOfMeasure) => ({ label: unitOfMeasure, value: unitOfMeasure })),
 ]);
 
@@ -64,7 +68,7 @@ async function inspectConversion(): Promise<void> {
     });
   } catch (error) {
     conversionDetail.value = null;
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to inspect the material-specific UOM conversion.';
+    errorMessage.value = error instanceof Error ? error.message : t('inspectError');
   } finally {
     loading.value = false;
   }
@@ -80,7 +84,7 @@ onMounted(async () => {
       loadCommunityUnitOfMeasureIds(),
     ]);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load material and UOM selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('selectorsError');
   } finally {
     loadingOptions.value = false;
   }
@@ -91,34 +95,34 @@ onMounted(async () => {
 <template>
   <TaskPageLayout class="uom-conversion-detail-page">
     <OfxPageHeader
-      eyebrow="Configuration"
-      title="UOM Conversion Detail"
-      description="Inspect one existing material-specific conversion path from persisted catalogs."
+      :eyebrow="t('configuration')"
+      :title="t('detailTitle')"
+      :description="t('detailHelp')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Available information">
-      <p>This is an independent verification of one material and two UOMs. It does not run a Demand, Supply, or Deployment conversion-gap diagnosis.</p>
-      <p class="muted">Global conversion overload, Data operations and mutation are not included here. Missing-path diagnosis remains in UOM Conversion Gaps.</p>
+    <OfxSectionCard class="boundary-card" :title="t('available')">
+      <p>{{ t('detailInfo') }}</p>
+      <p class="muted">{{ t('detailLimits') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard class="inspection-card" title="Explicit conversion path" description="Canonical material-specific request.">
+    <OfxSectionCard class="inspection-card" :title="t('conversionPath')" :description="t('pathHelp')">
       <div class="input-grid">
-        <OfxSelectField v-model="materialId" label="Material" :options="materialOptions" :disabled="loading || loadingOptions" />
-        <OfxSelectField v-model="originUomId" label="Origin UOM" :options="originUomOptions" :disabled="loading || loadingOptions" />
-        <OfxSelectField v-model="targetUomId" label="Target UOM" :options="targetUomOptions" :disabled="loading || loadingOptions" />
+        <OfxSelectField v-model="materialId" :label="t('material')" :options="materialOptions" :disabled="loading || loadingOptions" />
+        <OfxSelectField v-model="originUomId" :label="t('originUom')" :options="originUomOptions" :disabled="loading || loadingOptions" />
+        <OfxSelectField v-model="targetUomId" :label="t('targetUom')" :options="targetUomOptions" :disabled="loading || loadingOptions" />
       </div>
-      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="!canInspect" type="button" @click="inspectConversion">{{ loading ? 'Inspecting conversion…' : 'Inspect conversion path' }}</OfxButton></div>
+      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="!canInspect" type="button" @click="inspectConversion">{{ loading ? t('inspecting') : t('inspect') }}</OfxButton></div>
     </OfxSectionCard>
 
-    <OfxSectionCard v-if="conversionDetail" class="result-card" title="Material-specific conversion" description="Raw server response.">
+    <OfxSectionCard v-if="conversionDetail" class="result-card" :title="t('materialConversion')" :description="t('rawResponse')">
       <dl class="detail-grid">
-        <div><dt>Material</dt><dd>{{ rawValue(conversionDetail.materialId) }}</dd></div>
-        <div><dt>Origin UOM</dt><dd>{{ rawValue(conversionDetail.originUomId) }}</dd></div>
-        <div><dt>Target UOM</dt><dd>{{ rawValue(conversionDetail.targetUomId) }}</dd></div>
-        <div><dt>Coefficient</dt><dd>{{ rawValue(conversionDetail.conversionCoefficient) }}</dd></div>
-        <div class="full"><dt>Step by step</dt><dd>{{ rawValue(conversionDetail.stepByStep) }}</dd></div>
+        <div><dt>{{ t('material') }}</dt><dd>{{ rawValue(conversionDetail.materialId) }}</dd></div>
+        <div><dt>{{ t('originUom') }}</dt><dd>{{ rawValue(conversionDetail.originUomId) }}</dd></div>
+        <div><dt>{{ t('targetUom') }}</dt><dd>{{ rawValue(conversionDetail.targetUomId) }}</dd></div>
+        <div><dt>{{ t('coefficient') }}</dt><dd>{{ rawValue(conversionDetail.conversionCoefficient) }}</dd></div>
+        <div class="full"><dt>{{ t('stepByStep') }}</dt><dd>{{ rawValue(conversionDetail.stepByStep) }}</dd></div>
       </dl>
     </OfxSectionCard>
   </TaskPageLayout>

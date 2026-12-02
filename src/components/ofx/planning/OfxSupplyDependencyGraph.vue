@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { supplyNetworkExplorerMessages } from '@/modules/supply-network/pages/supply-network-explorer-messages';
 import { computed, nextTick, watch } from 'vue';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
@@ -44,6 +46,7 @@ const EDGE_SELECTION_DETAIL_THRESHOLD = 220;
 const themeStore = useThemeStore();
 const { addSelectedNodes, findNode, fitView, removeSelectedElements, setCenter } = useVueFlow();
 
+const { t } = useI18n({ useScope: 'local', messages: supplyNetworkExplorerMessages });
 const isLightTheme = computed(() => themeStore.mode === 'light');
 const shouldRenderOnlyVisibleElements = computed(() => props.nodes.length > VISIBLE_RENDERING_THRESHOLD);
 const shouldShowEdgeSelectionDetail = computed(() => props.edges.length <= EDGE_SELECTION_DETAIL_THRESHOLD);
@@ -284,9 +287,9 @@ function collectFocusPath(
       v-if="!props.loading && props.nodes.length === 0"
       class="dependency-graph-empty"
     >
-      <div class="text-base font-semibold text-[color:var(--ofx-text)]">No dependency network generated yet</div>
+      <div class="text-base font-semibold text-[color:var(--ofx-text)]">{{ t('graphEmpty') }}</div>
       <p class="mt-3 max-w-xl text-center text-sm leading-6 text-[color:var(--ofx-text-muted)]">
-        Choose a supply network version and a location, then generate the structure to inspect BOM, production, and transportation relationships.
+        {{ t('graphEmptyHelp') }}
       </p>
     </div>
 

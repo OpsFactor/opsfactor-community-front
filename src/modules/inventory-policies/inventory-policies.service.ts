@@ -1,24 +1,10 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import {
   buildInventoryPolicyDetailEndpoint,
   type CommunityInventoryPolicySaveRequest,
   type CommunityInventoryPolicy,
 } from './inventory-policies.types';
 
-/** Preserves the concrete response returned by the Community backend. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Reads one explicitly identified operational inventory policy and nothing else. */
 export class InventoryPoliciesInspectorService {
@@ -36,7 +22,7 @@ export class InventoryPoliciesInspectorService {
         buildInventoryPolicyDetailEndpoint(inventoryPolicyId),
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load the inventory policy.');
+      throw readableApiError(error, 'Unable to load the inventory policy.');
     }
   }
 
@@ -53,7 +39,7 @@ export class InventoryPoliciesInspectorService {
         body: JSON.stringify(snapshot),
       });
     } catch (error) {
-      throw toBackendError(error, 'Unable to save the inventory policy.');
+      throw readableApiError(error, 'Unable to save the inventory policy.');
     }
   }
 }

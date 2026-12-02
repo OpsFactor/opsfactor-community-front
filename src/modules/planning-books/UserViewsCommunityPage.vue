@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { userViewValueLabel } from './user-view-value-labels';
+import { userViewsMessages } from './user-views-messages';
 import {
   OfxButton,
   OfxConfirmDialog,
@@ -40,6 +43,7 @@ import {
 } from './configured-views.service';
 
 const PLANNING_BOOK_VIEW_TYPES = ['Demand Planning Book', 'Supply Planning Book'] as const;
+const { locale, t } = useI18n({ useScope: 'local', messages: userViewsMessages });
 
 const selectedViewType = ref<ConfiguredView['viewType']>('Demand Planning Book');
 const selectedUserId = ref('');
@@ -61,25 +65,25 @@ const copyViewName = ref('');
 const loading = ref(false);
 const saving = ref(false);
 const errorMessage = ref<string | null>(null);
-const resultMessage = ref<string | null>(null);
+const resultMessage = ref<'created' | 'saved' | 'copied' | 'removed' | null>(null);
 
 const isBusy = computed(() => loading.value || saving.value);
-const planningBookOptions = PLANNING_BOOK_VIEW_TYPES.map((viewType) => ({ label: viewType, value: viewType }));
+const planningBookOptions = computed(() => PLANNING_BOOK_VIEW_TYPES.map((viewType) => ({ label: userViewValueLabel(viewType, locale.value), value: viewType })));
 const userOptions = computed(() => [
-  { label: 'Select a user', value: '' },
+  { label: t('selectUser'), value: '' },
   ...users.value.map((user) => ({ label: formatUserLabel(user), value: user.id })),
 ]);
 const viewOptions = computed(() => [
-  { label: 'Select a view', value: '' },
+  { label: t('selectView'), value: '' },
   ...(configuredViews.value ?? []).map((view) => ({ label: view.viewName, value: view.viewName })),
 ]);
 const unitOfMeasureOptions = computed(() => unitOfMeasureIds.value.map((unitOfMeasure) => ({ label: unitOfMeasure, value: unitOfMeasure })));
 const isDemandPlanningBook = computed(() => draft.value?.viewType === 'Demand Planning Book');
 const keyFigureSectionDescription = computed(() => isDemandPlanningBook.value
-  ? 'Community uses Direct Demand, Baseline, and Demand Adjustment in this order. Custom selection and ordering are available in Pro.'
-  : 'The current Supply Planning key figures remain visible. Custom selection and ordering are available in Pro.');
-const communityWorkflowOptions = [{ label: 'None', value: '' }];
-const communityDirectDemandOptions = [{ label: 'Demand Adjustment', value: 'Demand Adjustment' }];
+  ? t('demandFigures')
+  : t('supplyFigures'));
+const communityWorkflowOptions = computed(() => [{ label: t('none'), value: '' }]);
+const communityDirectDemandOptions = computed(() => [{ label: userViewValueLabel('Demand Adjustment', locale.value), value: 'Demand Adjustment' }]);
 const materialOptions = computed(() => materials.value.map((material) => ({
   label: communityNamedOptionLabel(material),
   value: material.id,
@@ -91,12 +95,12 @@ const locationOptions = computed(() => locations.value.map((location) => ({
 
 const currentUser = computed(() => users.value.find((user) => user.id === selectedUserId.value) ?? null);
 const lockedDemandKeyFigureIds = computed(() => (draft.value?.keyFigureList ?? []).map((keyFigure) => keyFigure.keyFigure));
-const lockedDemandKeyFigureOptions = COMMUNITY_DEMAND_KEY_FIGURES.map((keyFigure) => ({
-  label: keyFigure.keyFigure,
+const lockedDemandKeyFigureOptions = computed(() => COMMUNITY_DEMAND_KEY_FIGURES.map((keyFigure) => ({
+  label: userViewValueLabel(keyFigure.keyFigure, locale.value),
   value: keyFigure.keyFigure,
-}));
-const lockedAggregationOptions = [{ label: 'Do Not Group', value: 'Do Not Show Characteristic' }];
-const lockedPositionOptions = [{ label: 'Not ordered', value: '' }];
+})));
+const lockedAggregationOptions = computed(() => [{ label: t('noGroup'), value: 'Do Not Show Characteristic' }]);
+const lockedPositionOptions = computed(() => [{ label: t('notOrdered'), value: '' }]);
 const summaryMetrics = computed(() => {
   const materialFilterCount = (draft.value?.materialIdFilterList?.length ?? 0)
     + countSelectedCharacteristicFilters(draft.value?.materialCharacteristicDetailList);
@@ -106,26 +110,26 @@ const summaryMetrics = computed(() => {
 
   return [
   {
-    label: 'Planning Book',
-    value: selectedViewType.value,
+    label: t('planningBook'),
+    value: userViewValueLabel(selectedViewType.value, locale.value),
     detail: isDemandPlanningBook.value
-      ? 'Demand-specific display preferences and filters are active.'
-      : 'Supply-specific display preferences and filters are active.',
+      ? t('demandDetail')
+      : t('supplyDetail'),
   },
   {
-    label: 'User',
-    value: currentUser.value ? formatUserLabel(currentUser.value) : 'No user selected',
-    detail: `${savedViewCount} saved view${savedViewCount === 1 ? '' : 's'} available for this user.`,
+    label: t('user'),
+    value: currentUser.value ? formatUserLabel(currentUser.value) : t('noUserSelected'),
+    detail: t('savedViewCount', savedViewCount),
   },
   {
-    label: 'Current View',
-    value: draft.value?.viewName ?? 'No view selected',
-    detail: `${draft.value?.keyFigureList?.length ?? 0} predefined key figures in the current view.`,
+    label: t('currentView'),
+    value: draft.value?.viewName ?? t('noViewSelected'),
+    detail: t('figureCount', draft.value?.keyFigureList?.length ?? 0),
   },
   {
-    label: 'Filter Coverage',
-    value: `${formatFilterCoverage(materialFilterCount, 'material')} / ${formatFilterCoverage(locationFilterCount, 'location')} / All DFUs`,
-    detail: 'All means that no filter restricts that dimension.',
+    label: t('coverage'),
+    value: `${formatFilterCoverage(materialFilterCount, 'material')} / ${formatFilterCoverage(locationFilterCount, 'location')} / ${t('allDfus')}`,
+    detail: t('coverageHelp'),
   },
   ];
 });
@@ -138,15 +142,15 @@ function countSelectedCharacteristicFilters(filters: ConfiguredViewCharacteristi
 
 function formatFilterCoverage(count: number, dimension: 'material' | 'location'): string {
 
-  if (count === 0) return `All ${dimension}s`;
-  return `${count} ${dimension} filter${count === 1 ? '' : 's'}`;
+  if (count === 0) return t(dimension === 'material' ? 'allMaterialsShort' : 'allLocationsShort');
+  return t(dimension === 'material' ? 'materialCount' : 'locationCount', count);
 
 }
 
 function formatUserLabel(user: ConfiguredViewUser): string {
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
-  return `${user.id}${name.length > 0 ? ` — ${name}` : ''}${user.active === false ? ' (inactive)' : ''}`;
+  return `${user.id}${name.length > 0 ? ` — ${name}` : ''}${user.active === false ? ` (${t('inactive')})` : ''}`;
 
 }
 
@@ -241,7 +245,7 @@ async function bootstrapPage(): Promise<void> {
     selectedViewName.value = '';
     draft.value = null;
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load user views.');
+    errorMessage.value = toErrorMessage(error, t('loadFallback'));
   } finally {
     loading.value = false;
   }
@@ -266,7 +270,7 @@ async function loadConfiguredViews(preferredViewName = ''): Promise<void> {
     const nextName = configuredViews.value.some((view) => view.viewName === preferredViewName) ? preferredViewName : '';
     selectConfiguredView(nextName);
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load user views.');
+    errorMessage.value = toErrorMessage(error, t('loadFallback'));
   } finally {
     loading.value = false;
   }
@@ -288,7 +292,7 @@ function selectViewType(viewType: string): void {
   void getConfiguredViewUsers(viewType).then((loadedUsers) => {
     users.value = [...loadedUsers].sort((left, right) => formatUserLabel(left).localeCompare(formatUserLabel(right)));
   }).catch((error) => {
-    errorMessage.value = toErrorMessage(error, 'Unable to load users.');
+    errorMessage.value = toErrorMessage(error, t('usersFallback'));
   });
 
 }
@@ -332,9 +336,9 @@ async function createView(): Promise<void> {
     await createConfiguredView({ userId, viewName, viewType: selectedViewType.value });
     createDialogOpen.value = false;
     await loadConfiguredViews(viewName);
-    resultMessage.value = 'User view created successfully.';
+    resultMessage.value = 'created';
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to create the user view.');
+    errorMessage.value = toErrorMessage(error, t('createFallback'));
   } finally {
     saving.value = false;
   }
@@ -355,9 +359,9 @@ async function saveView(): Promise<void> {
     await saveConfiguredView(draft.value);
     const savedViewName = draft.value.viewName;
     await loadConfiguredViews(savedViewName);
-    resultMessage.value = 'User view saved successfully.';
+    resultMessage.value = 'saved';
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to save the user view.');
+    errorMessage.value = toErrorMessage(error, t('saveFallback'));
   } finally {
     saving.value = false;
   }
@@ -368,7 +372,7 @@ function openCopyDialog(): void {
 
   if (draft.value === null || isBusy.value) return;
   copyTargetUserId.value = '';
-  copyViewName.value = `Copy of ${draft.value.viewName}`;
+  copyViewName.value = t('copyName', { name: draft.value.viewName });
   copyDialogOpen.value = true;
 
 }
@@ -388,9 +392,9 @@ async function copyView(): Promise<void> {
     copyDialogOpen.value = false;
     selectedUserId.value = copiedView.userId;
     await loadConfiguredViews(copiedView.viewName);
-    resultMessage.value = 'User view copied successfully.';
+    resultMessage.value = 'copied';
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to copy the user view.');
+    errorMessage.value = toErrorMessage(error, t('copyFallback'));
   } finally {
     saving.value = false;
   }
@@ -420,9 +424,9 @@ async function deleteView(): Promise<void> {
     await deleteConfiguredView(selectedView);
     deleteDialogOpen.value = false;
     await loadConfiguredViews();
-    resultMessage.value = 'User view removed successfully.';
+    resultMessage.value = 'removed';
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to remove the user view.');
+    errorMessage.value = toErrorMessage(error, t('removeFallback'));
   } finally {
     saving.value = false;
   }
@@ -473,45 +477,45 @@ onMounted(() => {
 <template>
   <TaskPageLayout class="community-user-views-page">
     <OfxPageHeader
-      eyebrow="Admin"
-      title="User Views"
-      description="Configure reusable Demand and Supply Planning Book views for Community users."
+      :eyebrow="t('admin')"
+      :title="t('title')"
+      :description="t('description')"
     >
       <template #actions>
         <div class="header-actions">
-          <OfxButton variant="create" icon="new" :disabled="isBusy || !selectedUserId" @click="openCreateDialog">New View</OfxButton>
-          <OfxButton variant="copy" icon="copy" :disabled="isBusy || !draft" @click="openCopyDialog">Copy To User</OfxButton>
-          <OfxButton variant="primary" icon="save" :disabled="isBusy || !draft" @click="void saveView()">{{ saving ? 'Saving…' : 'Save View' }}</OfxButton>
-          <OfxButton variant="danger" icon="delete" :disabled="isBusy || !draft" @click="openDeleteDialog">Remove View</OfxButton>
+          <OfxButton variant="create" icon="new" :disabled="isBusy || !selectedUserId" @click="openCreateDialog">{{ t('new') }}</OfxButton>
+          <OfxButton variant="copy" icon="copy" :disabled="isBusy || !draft" @click="openCopyDialog">{{ t('copy') }}</OfxButton>
+          <OfxButton variant="primary" icon="save" :disabled="isBusy || !draft" @click="void saveView()">{{ saving ? t('saving') : t('save') }}</OfxButton>
+          <OfxButton variant="danger" icon="delete" :disabled="isBusy || !draft" @click="openDeleteDialog">{{ t('remove') }}</OfxButton>
         </div>
       </template>
     </OfxPageHeader>
 
-    <p v-if="resultMessage" class="success-message" role="status">{{ resultMessage }}</p>
+    <p v-if="resultMessage" class="success-message" role="status">{{ t(resultMessage) }}</p>
 
-    <OfxLoadingState v-if="loading && users.length === 0" title="Loading user views" description="Loading users and Planning Book configuration catalogs." />
-    <OfxEmptyState v-else-if="errorMessage && users.length === 0" title="User views could not be loaded" :description="errorMessage">
-      <OfxButton variant="secondary" icon="refresh" :disabled="loading" @click="void bootstrapPage()">Retry</OfxButton>
+    <OfxLoadingState v-if="loading && users.length === 0" :title="t('loading')" :description="t('loadingCatalogs')" />
+    <OfxEmptyState v-else-if="errorMessage && users.length === 0" :title="t('loadError')" :description="errorMessage">
+      <OfxButton variant="secondary" icon="refresh" :disabled="loading" @click="void bootstrapPage()">{{ t('retry') }}</OfxButton>
     </OfxEmptyState>
     <template v-else>
       <p v-if="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
 
       <div class="workspace-grid" :class="{ 'workspace-grid--single': !draft }">
         <OfxSectionCard
-          title="View Selection"
-          description="Select the Planning Book, target user, and one of that user's saved views."
+          :title="t('viewSelection')"
+          :description="t('viewSelectionHelp')"
         >
           <div class="selection-grid">
-            <OfxSelectField :model-value="selectedViewType" label="Planning Book" :options="planningBookOptions" :disabled="isBusy" @update:model-value="selectViewType" />
-            <OfxSelectField v-model="selectedUserId" label="User" :options="userOptions" :disabled="isBusy" help-text="All users returned by the Community administrative endpoint are selectable." />
-            <OfxSelectField :model-value="selectedViewName" label="View" :options="viewOptions" :disabled="isBusy || !selectedUserId" @update:model-value="selectConfiguredView" />
+            <OfxSelectField :model-value="selectedViewType" :label="t('planningBook')" :options="planningBookOptions" :disabled="isBusy" @update:model-value="selectViewType" />
+            <OfxSelectField v-model="selectedUserId" :label="t('user')" :options="userOptions" :disabled="isBusy" :help-text="t('userHelp')" />
+            <OfxSelectField :model-value="selectedViewName" :label="t('view')" :options="viewOptions" :disabled="isBusy || !selectedUserId" @update:model-value="selectConfiguredView" />
           </div>
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="draft"
-          title="Workspace Summary"
-          description="Selected scope, coverage, and current view density."
+          :title="t('summary')"
+          :description="t('summaryHelp')"
         >
           <div class="summary-grid">
             <article v-for="metric in summaryMetrics" :key="metric.label" class="summary-card">
@@ -525,90 +529,90 @@ onMounted(() => {
 
       <OfxEmptyState
         v-if="!selectedUserId"
-        title="Select a user to continue"
-        description="User Views is user-centric. Select the target user before creating or editing a saved view."
+        :title="t('selectUserContinue')"
+        :description="t('selectUserHelp')"
       />
-      <OfxLoadingState v-else-if="loading" title="Loading saved views" description="Loading the selected user's Planning Book views." />
+      <OfxLoadingState v-else-if="loading" :title="t('loadingSaved')" :description="t('loadingSavedHelp')" />
       <OfxEmptyState
         v-else-if="!draft"
-        title="No saved view selected"
-        description="Choose an existing view or create a new one for the selected user and Planning Book."
+        :title="t('noView')"
+        :description="t('noViewHelp')"
       >
-        <OfxButton variant="create" icon="new" @click="openCreateDialog">Create First View</OfxButton>
+        <OfxButton variant="create" icon="new" @click="openCreateDialog">{{ t('createFirst') }}</OfxButton>
       </OfxEmptyState>
 
       <template v-else>
-      <OfxSectionCard title="General Configuration Parameters" description="Core display and editing preferences preserved from the Planning Front contract.">
+      <OfxSectionCard :title="t('general')" :description="t('generalHelp')">
         <div class="editor-grid">
-          <OfxSelectField v-model="draft.unitOfMeasure" label="Unit of Measure" :options="unitOfMeasureOptions" :disabled="saving" />
+          <OfxSelectField v-model="draft.unitOfMeasure" :label="t('unit')" :options="unitOfMeasureOptions" :disabled="saving" />
           <OfxTextField
             v-if="isDemandPlanningBook"
             v-model.number="draft.numberHistoricalSalesPeriodsDemandPlanningBook"
             :disabled="saving"
-            label="Historical Sales Periods"
+            :label="t('historicalPeriods')"
             type="number"
             min="0"
-            help-text="Periods used by this Demand Planning Book view."
+            :help-text="t('historicalHelp')"
           />
-          <OfxToggleField v-model="draft.autoSubmitChanges" :disabled="saving" label="Auto-submit changes" description="Submit Planning Book changes immediately." />
+          <OfxToggleField v-model="draft.autoSubmitChanges" :disabled="saving" :label="t('autoSubmit')" :description="t('autoSubmitHelp')" />
           <OfxToggleField
             :model-value="false"
-            label="Allow input in frozen horizon"
+            :label="t('frozen')"
             locked
             locked-label="Pro / Enterprise"
           />
           <OfxSelectField
             v-if="isDemandPlanningBook"
             model-value=""
-            label="Workflow"
+            :label="t('workflow')"
             :options="communityWorkflowOptions"
             :show-placeholder-option="false"
             locked
             locked-label="Pro / Enterprise"
-            help-text="Community does not apply a collaboration workflow."
+            :help-text="t('workflowHelp')"
           />
           <OfxSelectField
             v-if="isDemandPlanningBook"
             model-value=""
-            label="Workflow Stage"
+            :label="t('workflowStage')"
             :options="communityWorkflowOptions"
             :show-placeholder-option="false"
             locked
             locked-label="Pro / Enterprise"
-            help-text="Community does not constrain demand input by workflow stage."
+            :help-text="t('workflowStageHelp')"
           />
           <OfxSelectField
             v-if="isDemandPlanningBook"
             model-value="Demand Adjustment"
-            label="Direct Demand Input Key Figure"
+            :label="t('directInput')"
             :options="communityDirectDemandOptions"
             :show-placeholder-option="false"
             locked
             locked-label="Pro / Enterprise"
-            help-text="Community uses Demand Adjustment for direct demand input."
+            :help-text="t('directInputHelp')"
           />
           <OfxToggleField
             :model-value="true"
-            label="Material-Level Detail"
+            :label="t('materialLevel')"
             locked
             locked-label="Pro / Enterprise"
-            description="Community always opens material rows; changing this hierarchy is available in Pro."
+            :description="t('materialLevelHelp')"
           />
           <OfxToggleField
             :model-value="true"
-            label="Location-Level Detail"
+            :label="t('locationLevel')"
             locked
             locked-label="Pro / Enterprise"
-            description="Community always opens location rows; changing this hierarchy is available in Pro."
+            :description="t('locationLevelHelp')"
           />
-          <OfxToggleField v-model="draft.showDiscontinuedMaterials" :disabled="saving" label="Show discontinued materials" description="Include discontinued materials in this view." />
-          <OfxToggleField v-if="isDemandPlanningBook" v-model="draft.showAverageHistoricalSales" :disabled="saving" label="Show average historical sales" description="Show the average historical sales measure." />
-          <OfxToggleField v-if="isDemandPlanningBook" v-model="draft.showDfusWithoutHistoricalSalesOverHistoricalPeriod" :disabled="saving" label="Show DFUs without historical sales" description="Keep DFUs without sales in the configured historical period." />
+          <OfxToggleField v-model="draft.showDiscontinuedMaterials" :disabled="saving" :label="t('discontinued')" :description="t('discontinuedHelp')" />
+          <OfxToggleField v-if="isDemandPlanningBook" v-model="draft.showAverageHistoricalSales" :disabled="saving" :label="t('average')" :description="t('averageHelp')" />
+          <OfxToggleField v-if="isDemandPlanningBook" v-model="draft.showDfusWithoutHistoricalSalesOverHistoricalPeriod" :disabled="saving" :label="t('noSales')" :description="t('noSalesHelp')" />
         </div>
       </OfxSectionCard>
 
       <OfxSectionCard
-        title="Key Figure Selection"
+        :title="t('figures')"
         :description="keyFigureSectionDescription"
       >
         <template #actions>
@@ -617,24 +621,24 @@ onMounted(() => {
         <div class="key-figure-editor">
           <OfxEntityMultiSelect
             :model-value="lockedDemandKeyFigureIds"
-            label="Visible key figures"
+            :label="t('visibleFigures')"
             :options="lockedDemandKeyFigureOptions"
-            placeholder="Select key figures"
+            :placeholder="t('selectFigures')"
             disabled
-            help-text="The Community edition keeps the standard key-figure selection and order."
+            :help-text="t('figuresHelp')"
           />
 
           <div class="key-figure-list">
             <article v-for="(keyFigure, index) in draft.keyFigureList ?? []" :key="keyFigure.keyFigure" class="key-figure-row">
               <div>
-                <span class="position-label">Position {{ keyFigure.position ?? index + 1 }}</span>
-                <strong>{{ keyFigure.keyFigure }}</strong>
-                <p>{{ keyFigure.keyFigure === 'Baseline' ? 'Baseline remains read-only.' : 'Values can be edited in the Planning Book.' }}</p>
+                <span class="position-label">{{ t('positionNumber', { number: keyFigure.position ?? index + 1 }) }}</span>
+                <strong>{{ userViewValueLabel(keyFigure.keyFigure, locale) }}</strong>
+                <p>{{ keyFigure.keyFigure === 'Baseline' ? t('baselineReadOnly') : t('editable') }}</p>
               </div>
               <OfxToggleField
                 :model-value="Boolean(keyFigure.allowChanges)"
                 disabled
-                label="Allow Changes"
+                :label="t('allowChanges')"
               />
             </article>
           </div>
@@ -642,23 +646,23 @@ onMounted(() => {
       </OfxSectionCard>
 
       <OfxSectionCard
-        title="Material Aggregation and Filters"
-        description="Filter by material ID or by the material characteristics registered in Master Data."
+        :title="t('materialFilters')"
+        :description="t('materialFiltersHelp')"
       >
         <div class="characteristic-list">
-          <OfxEntityMultiSelect v-model="draft.materialIdFilterList" label="Material IDs" :options="materialOptions" placeholder="All active materials" />
+          <OfxEntityMultiSelect v-model="draft.materialIdFilterList" :label="t('materialIds')" :options="materialOptions" :placeholder="t('allMaterials')" />
           <article v-for="item in draft.materialCharacteristicDetailList" :key="item.characteristicId" class="characteristic-row">
             <div class="characteristic-heading">
               <div>
                 <strong>{{ item.characteristicDescription || item.characteristicId }}</strong>
                 <span>{{ item.characteristicId }}</span>
               </div>
-              <span class="filter-count">{{ item.filteredValues?.length ?? 0 }} filtered value{{ (item.filteredValues?.length ?? 0) === 1 ? '' : 's' }}</span>
+              <span class="filter-count">{{ t('filteredValues', item.filteredValues?.length ?? 0) }}</span>
             </div>
             <div class="characteristic-fields">
               <OfxSelectField
                 model-value="Do Not Show Characteristic"
-                label="Presentation"
+                :label="t('presentation')"
                 :options="lockedAggregationOptions"
                 :show-placeholder-option="false"
                 locked
@@ -666,14 +670,14 @@ onMounted(() => {
               />
               <OfxEntityMultiSelect
                 :model-value="getCharacteristicFilterValues('material', item.characteristicId)"
-                label="Value filters"
+                :label="t('valueFilters')"
                 :options="characteristicValueOptions('material', item.characteristicId)"
-                placeholder="No filters applied"
+                :placeholder="t('noFilters')"
                 @update:model-value="setCharacteristicFilterValues('material', item.characteristicId, $event)"
               />
               <OfxSelectField
                 model-value=""
-                label="Position"
+                :label="t('position')"
                 :options="lockedPositionOptions"
                 :show-placeholder-option="false"
                 locked
@@ -685,23 +689,23 @@ onMounted(() => {
       </OfxSectionCard>
 
       <OfxSectionCard
-        title="Location Aggregation and Filters"
-        description="Filter by location ID or by the location characteristics registered in Master Data."
+        :title="t('locationFilters')"
+        :description="t('locationFiltersHelp')"
       >
         <div class="characteristic-list">
-          <OfxEntityMultiSelect v-model="draft.locationIdFilterList" label="Location IDs" :options="locationOptions" placeholder="All active locations" />
+          <OfxEntityMultiSelect v-model="draft.locationIdFilterList" :label="t('locationIds')" :options="locationOptions" :placeholder="t('allLocations')" />
           <article v-for="item in draft.locationCharacteristicDetailList" :key="item.characteristicId" class="characteristic-row">
             <div class="characteristic-heading">
               <div>
                 <strong>{{ item.characteristicDescription || item.characteristicId }}</strong>
                 <span>{{ item.characteristicId }}</span>
               </div>
-              <span class="filter-count">{{ item.filteredValues?.length ?? 0 }} filtered value{{ (item.filteredValues?.length ?? 0) === 1 ? '' : 's' }}</span>
+              <span class="filter-count">{{ t('filteredValues', item.filteredValues?.length ?? 0) }}</span>
             </div>
             <div class="characteristic-fields">
               <OfxSelectField
                 model-value="Do Not Show Characteristic"
-                label="Presentation"
+                :label="t('presentation')"
                 :options="lockedAggregationOptions"
                 :show-placeholder-option="false"
                 locked
@@ -709,14 +713,14 @@ onMounted(() => {
               />
               <OfxEntityMultiSelect
                 :model-value="getCharacteristicFilterValues('location', item.characteristicId)"
-                label="Value filters"
+                :label="t('valueFilters')"
                 :options="characteristicValueOptions('location', item.characteristicId)"
-                placeholder="No filters applied"
+                :placeholder="t('noFilters')"
                 @update:model-value="setCharacteristicFilterValues('location', item.characteristicId, $event)"
               />
               <OfxSelectField
                 model-value=""
-                label="Position"
+                :label="t('position')"
                 :options="lockedPositionOptions"
                 :show-placeholder-option="false"
                 locked
@@ -729,12 +733,12 @@ onMounted(() => {
 
       <OfxSectionCard
         v-if="isDemandPlanningBook"
-        title="Product-Location (DFU) Filters"
-        description="The canonical DFU-filter section is preserved, while material-location characteristic filters require Pro."
+        :title="t('dfuFilters')"
+        :description="t('dfuHelp')"
       >
         <div class="pro-capability">
           <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" :size="12" />
-          <span>Material-location characteristic filters are available in Pro.</span>
+          <span>{{ t('dfuPro') }}</span>
         </div>
       </OfxSectionCard>
       </template>
@@ -743,38 +747,38 @@ onMounted(() => {
     <OfxConfirmDialog
       :open="createDialogOpen"
       confirm-tone="create"
-      title="Create new View"
-      :description="`Create a ${selectedViewType} view for ${selectedUserId || 'the selected user'}.`"
-      confirm-label="Create view"
-      cancel-label="Cancel"
+      :title="t('createTitle')"
+      :description="t('createDescription', { viewType: userViewValueLabel(selectedViewType, locale), user: selectedUserId || t('selectedUser') })"
+      :confirm-label="t('create')"
+      :cancel-label="t('cancel')"
       @cancel="createDialogOpen = false"
       @confirm="void createView()"
     >
-      <OfxTextField v-model="newViewName" label="View name" placeholder="Example: Monthly planning" required />
+      <OfxTextField v-model="newViewName" :label="t('viewName')" :placeholder="t('viewExample')" required />
     </OfxConfirmDialog>
 
     <OfxConfirmDialog
       :open="copyDialogOpen"
       confirm-tone="copy"
-      title="Copy View To User"
-      :description="draft ? `Copy ${draft.viewName} without changing the original view.` : ''"
-      confirm-label="Copy view"
-      cancel-label="Cancel"
+      :title="t('copyTitle')"
+      :description="draft ? t('copyDescription', { name: draft.viewName }) : ''"
+      :confirm-label="t('copyView')"
+      :cancel-label="t('cancel')"
       @cancel="copyDialogOpen = false"
       @confirm="void copyView()"
     >
       <div class="dialog-grid">
-        <OfxSelectField v-model="copyTargetUserId" label="Target user" :options="userOptions" />
-        <OfxTextField v-model="copyViewName" label="Copied view name" placeholder="Example: Commercial forecast workspace" />
+        <OfxSelectField v-model="copyTargetUserId" :label="t('targetUser')" :options="userOptions" />
+        <OfxTextField v-model="copyViewName" :label="t('copiedName')" :placeholder="t('copyExample')" />
       </div>
     </OfxConfirmDialog>
 
     <OfxConfirmDialog
       :open="deleteDialogOpen"
-      title="Remove User View"
-      :description="`Remove ${draft?.viewName ?? 'this view'} from the selected Planning Book? This cannot be undone.`"
-      confirm-label="Remove view"
-      cancel-label="Cancel"
+      :title="t('removeTitle')"
+      :description="t('removeDescription', { name: draft?.viewName ?? t('thisView') })"
+      :confirm-label="t('removeView')"
+      :cancel-label="t('cancel')"
       @cancel="deleteDialogOpen = false"
       @confirm="void deleteView()"
     />

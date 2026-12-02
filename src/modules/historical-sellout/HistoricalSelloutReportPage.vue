@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { historicalSelloutMessages } from './historical-sellout-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { OfxDateField, OfxEntityMultiSelect, OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -12,8 +14,11 @@ import {
 import { HistoricalSelloutReportService } from './historical-sellout.service';
 import {
   buildCommunityHistoricalSelloutReportRequest,
+  HistoricalSelloutDateError,
   type CommunityHistoricalSelloutReport,
 } from './historical-sellout.types';
+
+const { t } = useI18n({ useScope: 'local', messages: historicalSelloutMessages });
 
 const historicalSelloutReportService = new HistoricalSelloutReportService(httpClient);
 const startDate = ref('');
@@ -53,7 +58,9 @@ async function loadReport(): Promise<void> {
     errorMessage.value = null;
     report.value = await historicalSelloutReportService.getReport(request);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the historical sell-out report.';
+    errorMessage.value = error instanceof HistoricalSelloutDateError
+      ? t(error.code)
+      : error instanceof Error ? error.message : t('loadError');
   } finally {
     loading.value = false;
   }
@@ -69,7 +76,7 @@ onMounted(async () => {
       loadCommunityLocations(),
     ]);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load sell-out filter catalogs.';
+    errorMessage.value = error instanceof Error ? error.message : t('catalogError');
   } finally {
     loadingOptions.value = false;
   }
@@ -80,32 +87,32 @@ onMounted(async () => {
 <template>
   <TaskPageLayout class="historical-sellout-page">
     <OfxPageHeader
-      eyebrow="Demand Planning"
-      title="Historical Sell-out Report"
-      description="Inspect raw sell-out documents for one explicit date interval."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Available information">
-      <p>Dates are mandatory. Material and Location are optional catalog filters; leave either selection empty to retain the server's full active scope for that dimension.</p>
-      <p class="muted">Characteristics, aggregation, demand-plan comparison, conversion, Data operations and mutation are not included here.</p>
+    <OfxSectionCard class="boundary-card" :title="t('available')">
+      <p>{{ t('scopeHelp') }}</p>
+      <p class="muted">{{ t('limitations') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard class="filter-card" title="Interval and optional explicit scope" description="Canonical report request.">
+    <OfxSectionCard class="filter-card" :title="t('interval')" :description="t('requestHelp')">
       <div class="filter-grid">
-        <OfxDateField v-model="startDate" label="Initial date" :disabled="loading" required />
-        <OfxDateField v-model="endDate" label="Final date" :disabled="loading" required />
-        <OfxEntityMultiSelect v-model="materialIds" label="Materials" :options="materialOptions" :disabled="loading || loadingOptions" placeholder="All materials" />
-        <OfxEntityMultiSelect v-model="locationIds" label="Locations" :options="locationOptions" :disabled="loading || loadingOptions" placeholder="All locations" />
+        <OfxDateField v-model="startDate" :label="t('initialDate')" :disabled="loading" required />
+        <OfxDateField v-model="endDate" :label="t('finalDate')" :disabled="loading" required />
+        <OfxEntityMultiSelect v-model="materialIds" :label="t('materials')" :options="materialOptions" :disabled="loading || loadingOptions" :placeholder="t('allMaterials')" />
+        <OfxEntityMultiSelect v-model="locationIds" :label="t('locations')" :options="locationOptions" :disabled="loading || loadingOptions" :placeholder="t('allLocations')" />
       </div>
-      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="loading" type="button" @click="loadReport">{{ loading ? 'Loading historical sell-out…' : 'Load historical sell-out' }}</OfxButton></div>
+      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="loading" type="button" @click="loadReport">{{ loading ? t('loading') : t('load') }}</OfxButton></div>
     </OfxSectionCard>
 
-    <OfxSectionCard v-if="report" class="results-card" title="Historical sell-out documents" description="The six columns below are returned exactly as reported. The browser does not aggregate or convert them.">
-      <div class="section-heading"><p class="eyebrow">Raw server snapshot</p><span>{{ report.data.length }} row{{ report.data.length === 1 ? '' : 's' }}</span></div>
-      <p v-if="report.data.length === 0" class="muted">No sell-out documents were returned for the selected interval and optional IDs.</p>
-      <div v-else class="table-wrap"><table><thead><tr><th>Document ID</th><th>Reference date</th><th>Origin location</th><th>Material</th><th>Document UOM</th><th>Quantity</th></tr></thead><tbody><tr v-for="(row, index) in report.data" :key="`${row.documentId ?? 'document'}-${row.referenceDate ?? 'date'}-${index}`"><td>{{ row.documentId ?? '—' }}</td><td>{{ row.referenceDate ?? '—' }}</td><td>{{ row.originLocationId ?? '—' }}</td><td>{{ row.materialId ?? '—' }}</td><td>{{ row.uomId ?? '—' }}</td><td>{{ row.quantity ?? '—' }}</td></tr></tbody></table></div>
+    <OfxSectionCard v-if="report" class="results-card" :title="t('documents')" :description="t('resultsHelp')">
+      <div class="section-heading"><p class="eyebrow">{{ t('snapshot') }}</p><span>{{ t(report.data.length === 1 ? 'oneRow' : 'manyRows', { count: report.data.length }) }}</span></div>
+      <p v-if="report.data.length === 0" class="muted">{{ t('noDocuments') }}</p>
+      <div v-else class="table-wrap"><table><thead><tr><th>{{ t('documentId') }}</th><th>{{ t('referenceDate') }}</th><th>{{ t('origin') }}</th><th>{{ t('material') }}</th><th>{{ t('documentUom') }}</th><th>{{ t('quantity') }}</th></tr></thead><tbody><tr v-for="(row, index) in report.data" :key="`${row.documentId ?? 'document'}-${row.referenceDate ?? 'date'}-${index}`"><td>{{ row.documentId ?? '—' }}</td><td>{{ row.referenceDate ?? '—' }}</td><td>{{ row.originLocationId ?? '—' }}</td><td>{{ row.materialId ?? '—' }}</td><td>{{ row.uomId ?? '—' }}</td><td>{{ row.quantity ?? '—' }}</td></tr></tbody></table></div>
     </OfxSectionCard>
   </TaskPageLayout>
 </template>

@@ -1,3 +1,4 @@
+import { locationCatalogMessages } from '../src/modules/location-master-data/location-catalog-messages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { locationMasterDataEndpoint } from '../src/modules/location-master-data/location-master-data.types.ts';
@@ -24,7 +25,8 @@ test('Location Master-Data Catalog stays an explicit read-only raw Community sna
 
   assert.match(source, /async function loadLocations/);
   assert.match(source, /locationMasterDataCatalogService\.getLocations\(\)/);
-  assert.match(source, /Creation, update, activation, deactivation, and import remain in Data Operations/);
+  assert.match(source, /t\('readOnly'\)/);
+  assert.match(locationCatalogMessages.en.readOnly, /Creation, update, activation, deactivation, and import remain in Data Operations/);
   assert.match(source, /location\.locationType/);
   assert.match(source, /location\.applyInboundConstraints/);
   assert.equal(source.includes('onMounted'), false);
@@ -38,4 +40,13 @@ test('Location Master-Data Catalog stays an explicit read-only raw Community sna
   assert.equal(source.includes("method: 'POST'"), false);
   assert.equal(source.includes("method: 'DELETE'"), false);
 
+});
+
+test('Location catalog counts and boolean labels follow the active language', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: locationCatalogMessages });
+  assert.equal(i18n.global.t('oneLocation', { count: 1 }), '1 localidade');
+  assert.equal(i18n.global.t('yes'), 'Sim');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('manyLocations', { count: 2 }), '2 locations');
 });

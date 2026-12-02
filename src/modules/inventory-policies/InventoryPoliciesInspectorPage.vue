@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { inventoryPolicyMessages } from './inventory-policy-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, OfxSelectField, TaskPageLayout } from '@opsfactor/front-shell';
@@ -19,6 +21,8 @@ import {
   type CommunityInventoryPolicyDraft,
   type CommunityInventoryPolicySaveRequest,
 } from './inventory-policies.types';
+
+const { t } = useI18n({ useScope: 'local', messages: inventoryPolicyMessages });
 
 const inventoryPoliciesInspectorService = new InventoryPoliciesInspectorService(httpClient);
 const inventoryPolicyId = ref('');
@@ -41,11 +45,11 @@ const hasSnapshot = computed(() => inventoryPolicy.value !== null);
 const isBusy = computed(() => loading.value || saving.value);
 const inventoryPolicyOptions = computed(() => inventoryPolicyIds.value.map((policyId) => ({ label: policyId, value: policyId })));
 const materialOptions = computed(() => [
-  { label: 'Select a material', value: '' },
+  { label: t('selectMaterial'), value: '' },
   ...materials.value.map((material) => ({ label: communityNamedOptionLabel(material), value: material.id })),
 ]);
 const locationOptions = computed(() => [
-  { label: 'Select a location', value: '' },
+  { label: t('selectLocation'), value: '' },
   ...locations.value.map((location) => ({ label: communityNamedOptionLabel(location), value: location.id })),
 ]);
 const replenishmentModelOptions = [
@@ -56,10 +60,10 @@ const operationalModelOptions = [
   { label: 'MTS', value: 'MTS' },
   { label: 'MTO', value: 'MTO' },
 ];
-const safetyStockCalculationOptions = [
-  { label: 'Days', value: 'DAYS' },
-  { label: 'Quantity', value: 'QUANTITY' },
-];
+const safetyStockCalculationOptions = computed(() => [
+  { label: t('days'), value: 'DAYS' },
+  { label: t('quantity'), value: 'QUANTITY' },
+]);
 
 function formatValue(value: string | number | null | undefined): string {
 
@@ -72,7 +76,7 @@ async function loadInventoryPolicy(): Promise<void> {
 
   const requestedInventoryPolicyId = inventoryPolicyId.value.trim();
   if (requestedInventoryPolicyId.length === 0) {
-    errorMessage.value = 'An inventory policy ID is required.';
+    errorMessage.value = t('idRequired');
     return;
   }
   if (isBusy.value || editing.value || capturedInventoryPolicyId.value === requestedInventoryPolicyId) {
@@ -89,7 +93,7 @@ async function loadInventoryPolicy(): Promise<void> {
     capturedInventoryPolicyId.value = loadedInventoryPolicy.id;
     inventoryPolicyId.value = loadedInventoryPolicy.id;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the inventory policy.';
+    errorMessage.value = error instanceof Error ? error.message : t('loadError');
   } finally {
     loading.value = false;
   }
@@ -159,7 +163,7 @@ function requestSaveConfirmation(): void {
     errorMessage.value = null;
     saveConfirmationOpen.value = true;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to prepare the inventory policy snapshot.';
+    errorMessage.value = error instanceof Error ? error.message : t('prepareError');
   }
 
 }
@@ -193,14 +197,14 @@ async function confirmSave(): Promise<void> {
   resultMessage.value = null;
   try {
     const response = await inventoryPoliciesInspectorService.savePolicy(snapshot);
-    resultMessage.value = response.trim() || 'Inventory policy saved.';
+    resultMessage.value = response.trim() || t('saved');
     editing.value = false;
     draft.value = null;
     pendingSaveSnapshot.value = null;
     saveConfirmationOpen.value = false;
     await reloadCapturedInventoryPolicy(snapshot.id);
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to save the inventory policy.';
+    errorMessage.value = error instanceof Error ? error.message : t('saveError');
   } finally {
     saving.value = false;
   }
@@ -217,7 +221,7 @@ async function reloadCapturedInventoryPolicy(policyId: string): Promise<void> {
     capturedInventoryPolicyId.value = loadedInventoryPolicy.id;
     inventoryPolicyId.value = loadedInventoryPolicy.id;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Policy was saved but could not be reloaded.';
+    errorMessage.value = error instanceof Error ? error.message : t('reloadError');
   } finally {
     loading.value = false;
   }
@@ -237,7 +241,7 @@ onMounted(async () => {
     materials.value = loadedMaterials;
     locations.value = loadedLocations;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load Inventory Policy selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('selectorsError');
   } finally {
     loadingOptions.value = false;
   }
@@ -247,25 +251,25 @@ onMounted(async () => {
 
 <template>
   <TaskPageLayout class="inventory-policies-page">
-    <OfxPageHeader eyebrow="Supply Planning" title="Inventory Policy Detail" description="Inspect and explicitly replace one operational safety-stock policy already associated with a Supply Execution Profile." />
+    <OfxPageHeader :eyebrow="t('eyebrow')" :title="t('title')" :description="t('description')" />
 
-    <OfxSectionCard class="boundary-card" title="Single-policy lookup">
-      <p>Select the policy shown by Supply Execution Profiles. This loads one complete policy snapshot.</p>
+    <OfxSectionCard class="boundary-card" :title="t('lookup')">
+      <p>{{ t('lookupHelp') }}</p>
       <form class="lookup-form" @submit.prevent="loadInventoryPolicy">
           <div class="lookup-controls">
             <OfxSelectField
               v-model="inventoryPolicyId"
-              label="Inventory policy"
+              :label="t('inventoryPolicy')"
               :options="inventoryPolicyOptions"
-              placeholder-label="Select an Inventory Policy"
+              :placeholder-label="t('selectPolicy')"
               :disabled="isBusy || editing || loadingOptions"
             />
           <OfxButton variant="secondary" icon="open" type="submit" :disabled="isBusy || editing || loadingOptions">
-            {{ loading ? 'Loading policy…' : 'Load Inventory Policy' }}
+            {{ loading ? t('loading') : t('load') }}
           </OfxButton>
         </div>
       </form>
-      <p class="boundary-note">Optimization, replenishment frequency, simulations and reorder analysis are not available in the current edition.</p>
+      <p class="boundary-note">{{ t('limits') }}</p>
     </OfxSectionCard>
 
     <p v-if="resultMessage" class="success-message" role="status">{{ resultMessage }}</p>
@@ -273,30 +277,30 @@ onMounted(async () => {
 
     <template v-if="hasSnapshot && inventoryPolicy">
       <div class="snapshot-heading">
-        <p class="captured-message" role="status">Policy {{ capturedInventoryPolicyId }} is the current server snapshot. Edit is available only for this loaded policy.</p>
-        <OfxButton variant="secondary" icon="edit" v-if="!editing" type="button" :disabled="isBusy" @click="startEditing">Edit policy</OfxButton>
+        <p class="captured-message" role="status">{{ t('snapshot', { id: capturedInventoryPolicyId }) }}</p>
+        <OfxButton variant="secondary" icon="edit" v-if="!editing" type="button" :disabled="isBusy" @click="startEditing">{{ t('editPolicy') }}</OfxButton>
       </div>
 
       <OfxSectionCard v-if="!editing" class="policy-header">
-        <h2>Policy header</h2>
+        <h2>{{ t('header') }}</h2>
         <dl>
           <div><dt>ID</dt><dd>{{ formatValue(inventoryPolicy.id) }}</dd></div>
-          <div><dt>Registered priority</dt><dd>{{ formatValue(inventoryPolicy.prioridade) }}</dd></div>
-          <div><dt>Effective from</dt><dd>{{ formatValue(inventoryPolicy.dataHorarioInicio) }}</dd></div>
-          <div><dt>Effective until</dt><dd>{{ formatValue(inventoryPolicy.dataHorarioFim) }}</dd></div>
+          <div><dt>{{ t('priority') }}</dt><dd>{{ formatValue(inventoryPolicy.prioridade) }}</dd></div>
+          <div><dt>{{ t('effectiveFrom') }}</dt><dd>{{ formatValue(inventoryPolicy.dataHorarioInicio) }}</dd></div>
+          <div><dt>{{ t('effectiveUntil') }}</dt><dd>{{ formatValue(inventoryPolicy.dataHorarioFim) }}</dd></div>
         </dl>
       </OfxSectionCard>
 
       <OfxSectionCard v-if="!editing" class="rules-card">
-        <h2>Material/location rules</h2>
-        <p>The values below are raw registered rules. The page does not resolve defaults, priority, effective policy or a DFU-period result.</p>
-        <div v-if="inventoryPolicy.materialLocationList.length === 0" class="empty-state">This policy has no material/location rules.</div>
+        <h2>{{ t('rules') }}</h2>
+        <p>{{ t('rulesHelp') }}</p>
+        <div v-if="inventoryPolicy.materialLocationList.length === 0" class="empty-state">{{ t('noRules') }}</div>
         <div v-else class="table-wrap">
           <table>
-            <thead><tr><th>Material</th><th>Location</th><th>Replenishment model</th><th>Operational model</th><th>Safety-stock calculation</th><th>Safety stock / Kanban target</th><th>DRP maximum stock</th></tr></thead>
+            <thead><tr><th>{{ t('material') }}</th><th>{{ t('location') }}</th><th>{{ t('replenishment') }}</th><th>{{ t('operational') }}</th><th>{{ t('calculation') }}</th><th>{{ t('stockTarget') }}</th><th>{{ t('maxStock') }}</th></tr></thead>
             <tbody>
               <tr v-for="rule in inventoryPolicy.materialLocationList" :key="`${rule.materialId ?? ''}-${rule.locationId ?? ''}`">
-                <td>{{ formatValue(rule.materialId) }}</td><td>{{ formatValue(rule.locationId) }}</td><td>{{ formatValue(rule.modeloReabastecimento) }}</td><td>{{ formatValue(rule.modeloOperacional) }}</td><td>{{ formatValue(rule.calculoSafetyStock) }}</td><td>{{ formatValue(rule.estoqueSegurancaDrpOuTargetKanban) }}</td><td>{{ formatValue(rule.estoqueMaximoDrp) }}</td>
+                <td>{{ formatValue(rule.materialId) }}</td><td>{{ formatValue(rule.locationId) }}</td><td>{{ formatValue(rule.modeloReabastecimento) }}</td><td>{{ formatValue(rule.modeloOperacional) }}</td><td>{{ safetyStockCalculationOptions.find((option) => option.value === rule.calculoSafetyStock)?.label ?? formatValue(rule.calculoSafetyStock) }}</td><td>{{ formatValue(rule.estoqueSegurancaDrpOuTargetKanban) }}</td><td>{{ formatValue(rule.estoqueMaximoDrp) }}</td>
               </tr>
             </tbody>
           </table>
@@ -306,58 +310,58 @@ onMounted(async () => {
       <OfxSectionCard v-if="editing && draft" class="editor-card" aria-labelledby="inventory-policy-editor-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Complete replacement snapshot</p>
-            <h2 id="inventory-policy-editor-title">Edit policy {{ draft.id }}</h2>
+            <p class="eyebrow">{{ t('replacement') }}</p>
+            <h2 id="inventory-policy-editor-title">{{ t('editPolicyId', { id: draft.id }) }}</h2>
           </div>
-          <p class="replacement-warning">Saving replaces every material/location rule in this policy. It does not merge only changed rows.</p>
+          <p class="replacement-warning">{{ t('replacementWarning') }}</p>
         </div>
         <div class="header-form">
-          <label>Policy ID <input :value="draft.id" disabled></label>
-          <label>Registered priority <input v-model="draft.prioridade" :disabled="isBusy || saveConfirmationOpen" type="number"></label>
-          <label>Effective from <input v-model="draft.dataHorarioInicio" :disabled="isBusy || saveConfirmationOpen" type="datetime-local"></label>
-          <label>Effective until <input v-model="draft.dataHorarioFim" :disabled="isBusy || saveConfirmationOpen" type="datetime-local"></label>
+          <label>{{ t('policyId') }} <input :value="draft.id" disabled></label>
+          <label>{{ t('priority') }} <input v-model="draft.prioridade" :disabled="isBusy || saveConfirmationOpen" type="number"></label>
+          <label>{{ t('effectiveFrom') }} <input v-model="draft.dataHorarioInicio" :disabled="isBusy || saveConfirmationOpen" type="datetime-local"></label>
+          <label>{{ t('effectiveUntil') }} <input v-model="draft.dataHorarioFim" :disabled="isBusy || saveConfirmationOpen" type="datetime-local"></label>
         </div>
 
         <div class="rules-editor-heading">
-          <div><h3>Material/location rules</h3><p>Choose Material, Location and the supported planning models from their catalogs.</p></div>
-          <OfxButton variant="create" icon="add" type="button" :disabled="isBusy || saveConfirmationOpen" @click="addRule">Add rule</OfxButton>
+          <div><h3>{{ t('rules') }}</h3><p>{{ t('chooseRules') }}</p></div>
+          <OfxButton variant="create" icon="add" type="button" :disabled="isBusy || saveConfirmationOpen" @click="addRule">{{ t('addRule') }}</OfxButton>
         </div>
-        <div v-if="draft.materialLocationList.length === 0" class="empty-state">No rules will remain after the confirmed replacement.</div>
+        <div v-if="draft.materialLocationList.length === 0" class="empty-state">{{ t('noRemainingRules') }}</div>
         <div v-else class="table-wrap">
           <table class="editor-table">
-            <thead><tr><th>Material ID</th><th>Location ID</th><th>Replenishment model</th><th>Operational model</th><th>Safety-stock calculation</th><th>Safety stock / Kanban target</th><th>DRP maximum stock</th><th><span class="sr-only">Remove</span></th></tr></thead>
+            <thead><tr><th>{{ t('materialId') }}</th><th>{{ t('locationId') }}</th><th>{{ t('replenishment') }}</th><th>{{ t('operational') }}</th><th>{{ t('calculation') }}</th><th>{{ t('stockTarget') }}</th><th>{{ t('maxStock') }}</th><th><span class="sr-only">{{ t('remove') }}</span></th></tr></thead>
             <tbody>
               <tr v-for="(rule, index) in draft.materialLocationList" :key="index">
-                <td><OfxSelectField v-model="rule.materialId" label="Material" :options="materialOptions" :disabled="isBusy || saveConfirmationOpen || loadingOptions" compact /></td>
-                <td><OfxSelectField v-model="rule.locationId" label="Location" :options="locationOptions" :disabled="isBusy || saveConfirmationOpen || loadingOptions" compact /></td>
-                <td><OfxSelectField v-model="rule.modeloReabastecimento" label="Replenishment model" :options="replenishmentModelOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
-                <td><OfxSelectField v-model="rule.modeloOperacional" label="Operational model" :options="operationalModelOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
-                <td><OfxSelectField v-model="rule.calculoSafetyStock" label="Safety-stock calculation" :options="safetyStockCalculationOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
+                <td><OfxSelectField v-model="rule.materialId" :label="t('material')" :options="materialOptions" :disabled="isBusy || saveConfirmationOpen || loadingOptions" compact /></td>
+                <td><OfxSelectField v-model="rule.locationId" :label="t('location')" :options="locationOptions" :disabled="isBusy || saveConfirmationOpen || loadingOptions" compact /></td>
+                <td><OfxSelectField v-model="rule.modeloReabastecimento" :label="t('replenishment')" :options="replenishmentModelOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
+                <td><OfxSelectField v-model="rule.modeloOperacional" :label="t('operational')" :options="operationalModelOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
+                <td><OfxSelectField v-model="rule.calculoSafetyStock" :label="t('calculation')" :options="safetyStockCalculationOptions" :disabled="isBusy || saveConfirmationOpen" :show-placeholder-option="false" compact /></td>
                 <td><input v-model="rule.estoqueSegurancaDrpOuTargetKanban" :disabled="isBusy || saveConfirmationOpen" step="any" type="number"></td>
                 <td><input v-model="rule.estoqueMaximoDrp" :disabled="isBusy || saveConfirmationOpen" step="any" type="number"></td>
-                <td><OfxButton variant="danger" icon="delete" size="table" type="button" :disabled="isBusy || saveConfirmationOpen" @click="removeRule(index)">Remove</OfxButton></td>
+                <td><OfxButton variant="danger" icon="delete" size="table" type="button" :disabled="isBusy || saveConfirmationOpen" @click="removeRule(index)">{{ t('remove') }}</OfxButton></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="editor-actions">
-          <OfxButton variant="secondary" icon="close" type="button" :disabled="isBusy || saveConfirmationOpen" @click="cancelEditing">Discard draft</OfxButton>
-          <OfxButton variant="primary" icon="save" type="button" :disabled="isBusy || saveConfirmationOpen" @click="requestSaveConfirmation">Review replacement</OfxButton>
+          <OfxButton variant="secondary" icon="close" type="button" :disabled="isBusy || saveConfirmationOpen" @click="cancelEditing">{{ t('discardDraft') }}</OfxButton>
+          <OfxButton variant="primary" icon="save" type="button" :disabled="isBusy || saveConfirmationOpen" @click="requestSaveConfirmation">{{ t('review') }}</OfxButton>
         </div>
       </OfxSectionCard>
     </template>
 
     <OfxSectionCard v-else-if="!loading" class="empty-state">
-      Select an Inventory Policy to inspect one operational policy.
+      {{ t('selectToInspect') }}
     </OfxSectionCard>
 
     <OfxSectionCard v-if="saveConfirmationOpen && pendingSaveSnapshot" class="confirmation" role="dialog" aria-modal="true" aria-labelledby="replace-inventory-policy-title">
-      <h2 id="replace-inventory-policy-title">Replace all policy rules?</h2>
-      <p>You are about to replace the complete snapshot of policy <strong>{{ pendingSaveSnapshot.id }}</strong>, including all {{ pendingSaveSnapshot.materialLocationList.length }} material/location rule{{ pendingSaveSnapshot.materialLocationList.length === 1 ? '' : 's' }}.</p>
-      <p class="replacement-warning">The backend removes existing rules and persists this confirmed list transactionally. This is not a partial row update.</p>
+      <h2 id="replace-inventory-policy-title">{{ t('replaceAll') }}</h2>
+      <p>{{ t('confirmReplacement', { id: pendingSaveSnapshot.id, count: pendingSaveSnapshot.materialLocationList.length }) }}</p>
+      <p class="replacement-warning">{{ t('confirmWarning') }}</p>
       <div class="editor-actions">
-        <OfxButton variant="secondary" icon="close" type="button" :disabled="saving" @click="cancelSaveConfirmation">Keep editing</OfxButton>
-        <OfxButton variant="danger" icon="save" type="button" :disabled="saving" @click="confirmSave">{{ saving ? 'Saving policy…' : 'Replace policy snapshot' }}</OfxButton>
+        <OfxButton variant="secondary" icon="close" type="button" :disabled="saving" @click="cancelSaveConfirmation">{{ t('keepEditing') }}</OfxButton>
+        <OfxButton variant="danger" icon="save" type="button" :disabled="saving" @click="confirmSave">{{ saving ? t('saving') : t('replaceSnapshot') }}</OfxButton>
       </div>
     </OfxSectionCard>
   </TaskPageLayout>

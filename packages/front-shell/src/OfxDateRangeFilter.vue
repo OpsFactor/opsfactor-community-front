@@ -10,9 +10,7 @@ const props = withDefaults(
     placeholder?: string;
   }>(),
   {
-    label: 'Date range',
     helpText: '',
-    placeholder: 'Choose start and end dates',
   },
 );
 </script>
@@ -20,8 +18,8 @@ const props = withDefaults(
 <template>
   <OfxDateRangePicker
     v-model="model"
-    :label="props.label"
+    :label="props.label ?? $t('common.dateRange')"
     :help-text="props.helpText"
-    :placeholder="props.placeholder"
+    :placeholder="props.placeholder ?? $t('common.chooseDateRange')"
   />
 </template>

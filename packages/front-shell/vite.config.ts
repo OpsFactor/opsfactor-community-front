@@ -15,7 +15,7 @@ export default defineConfig({
     rollupOptions: {
       // Host UI libraries remain peers of the shell. Keep roots and subpaths
       // external so both editions retain a single Vue/charting runtime.
-      external: (moduleId) => ['vue', 'vue-router', 'primevue', 'echarts', 'vue-echarts', 'xlsx', 'ag-grid-community', 'ag-grid-vue3'].includes(moduleId)
+      external: (moduleId) => ['vue', 'vue-i18n', 'vue-router', 'primevue', 'echarts', 'vue-echarts', 'xlsx', 'ag-grid-community', 'ag-grid-vue3', '@ag-grid-community/locale'].includes(moduleId)
         || moduleId.startsWith('primevue/')
         || moduleId.startsWith('echarts/'),
       output: {

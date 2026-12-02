@@ -49,6 +49,8 @@ const props = withDefaults(
     hideGrandTotals?: boolean;
     hideSingleMeasureHeader?: boolean;
     temporalBucketSize?: string | null;
+    mapFilterValue?: (field: string, operator: string, value: unknown, previousLocale: string | undefined, targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) => { field?: string; operator: string; value: unknown };
+    filterLocaleToken?: string;
     seriesAggregation?: PivotSeriesAggregation | null;
   }>(),
   {
@@ -133,6 +135,8 @@ const emit = defineEmits<{
       :hide-grand-totals="props.hideGrandTotals"
       :hide-single-measure-header="props.hideSingleMeasureHeader"
       :temporal-bucket-size="props.temporalBucketSize"
+      :map-filter-value="props.mapFilterValue"
+      :filter-locale-token="props.filterLocaleToken"
       @config-update="emit('config-update', $event)"
     />
   </div>

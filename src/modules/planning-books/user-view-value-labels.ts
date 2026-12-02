@@ -1,0 +1,57 @@
+/** Translate known planning concepts for display while preserving their API values. */
+const ptLabels: Record<string, string> = {
+  'Demand Planning Book': 'Livro de planejamento de demanda',
+  'Supply Planning Book': 'Livro de planejamento de suprimento',
+  'Direct Demand': 'Demanda direta',
+  'Baseline': 'Previsão base',
+  'New Products': 'Novos produtos',
+  'Uplift': 'Incremento',
+  'Demand Adjustment': 'Ajuste de demanda',
+  'Client Orders': 'Pedidos de clientes',
+  'Historical Sales': 'Vendas históricas',
+  'Direct Demand / Working Day': 'Demanda direta / dia útil',
+  'Gross Sales': 'Vendas brutas',
+  'Net Sales': 'Vendas líquidas',
+  'Gross Average Price': 'Preço médio bruto',
+  'Net Average Price': 'Preço médio líquido',
+  'Total Demand': 'Demanda total',
+  'Direct Demand - Demand Plan': 'Demanda direta - plano de demanda',
+  'Direct Demand - Sales Orders': 'Demanda direta - pedidos de venda',
+  'Indirect Demand': 'Demanda indireta',
+  'Safety Stock': 'Estoque de segurança',
+  'Stock': 'Estoque',
+  'Writeoff': 'Baixa de estoque',
+  'Production Orders': 'Ordens de produção',
+  'Planned Production': 'Produção planejada',
+  'Inbound Orders': 'Ordens de entrada',
+  'Outbound Orders': 'Ordens de saída',
+  'Planned Inbound': 'Entrada planejada',
+  'In Transit Inbound': 'Entrada em trânsito',
+  'Initial Physical Stock': 'Estoque físico inicial',
+  'Initial Free Stock': 'Estoque livre inicial',
+  'Initial Blocked Stock': 'Estoque bloqueado inicial',
+  'Stock Committed to Shipments': 'Estoque empenhado para remessas',
+  'Projected Shipment Outbound': 'Saída projetada de remessas',
+  'Blocked Stock': 'Estoque bloqueado',
+  'Blocked Stock Release': 'Liberação de estoque bloqueado',
+  'Unconstrained Plan': 'Plano sem restrições',
+  'Constrained Plan': 'Plano restrito',
+  'Working Plan': 'Plano de trabalho',
+  'Group by Characteristic': 'Agrupar por característica',
+  'Do Not Show Characteristic': 'Não exibir característica',
+};
+
+/** Translate only known codes, retaining custom server-provided labels unchanged. */
+export function userViewValueLabel(value: string, locale: string, defaultLabel = value): string {
+  if (locale !== 'pt-BR') return defaultLabel;
+  const direct = ptLabels[value];
+  if (direct) return direct;
+  for (const plan of ['Unconstrained Plan', 'Constrained Plan', 'Working Plan']) {
+    const suffix = `-${plan}`;
+    if (value.endsWith(suffix)) {
+      const figure = value.slice(0, -suffix.length);
+      if (ptLabels[figure]) return `${ptLabels[figure]} (${ptLabels[plan]})`;
+    }
+  }
+  return defaultLabel;
+}

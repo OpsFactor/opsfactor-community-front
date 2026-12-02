@@ -7,7 +7,7 @@
 export declare class ApiRequestError extends Error {
     readonly status: number;
     readonly responseText: string;
-    constructor(status: number, responseText: string);
+    constructor(status: number, responseText: string, locale?: string);
 }
 export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
     body?: BodyInit | null;

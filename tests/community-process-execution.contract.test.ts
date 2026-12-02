@@ -16,11 +16,14 @@ test('Community Process Execution exposes only backend-published synchronous pla
 
   assert.match(page, /new Set<JobId>\(\['execute-demand-plan', 'execute-supply-plan'\]\)/);
   assert.match(page, /jobs\.filter|\.filter\(\(job\) => communityJobIds\.has\(job\.id\)\)/);
+  assert.match(page, /v-model="supplyPlanForm\.existingSupplyPlanId"[^>]*:options="rerunnableSupplyPlanOptions"/);
+  assert.match(page, /supplyPlanOptions\.value\.filter\(\(plan\) => !plan\.importedFromFiles\)/);
   assert.match(page, /const demandModeOptions[\s\S]*Run statistical plan[\s\S]*?\];/);
   assert.doesNotMatch(page.match(/const demandModeOptions[\s\S]*?\];/)?.[0] ?? '', /trend|file/i);
 
   assert.match(catalogLoader, /planning\/demand\/demandplan/);
-  assert.match(catalogLoader, /planning\/supply/);
+  assert.match(catalogLoader, /fetchProcessSupplyPlans\(\)/);
+  assert.match(service, /export function fetchProcessSupplyPlans\(\) \{\s+return requestJson<SupplyPlanOptionDto\[\]>\('\/api\/secured\/planning\/supply'\)/);
   assert.match(catalogLoader, /supplynetwork\/version/);
   assert.match(catalogLoader, /demandplanexecutionprofile/);
   assert.match(catalogLoader, /supplyplanexecutionprofile/);

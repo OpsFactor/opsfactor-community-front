@@ -124,29 +124,43 @@ test('Supply Execution Profiles uses the canonical Planning Front composition wi
   }
 
   assert.ok(page.split('\n').length > 2_300, 'The canonical Planning Front form must not be replaced by a reduced inspector.');
-  assert.match(page, /title="Supply Chain Execution Profiles"/);
-  assert.match(page, /<OfxSectionCard v-if="!loadError" title="Profile selection">/);
-  assert.match(page, /<OfxEmptyState\s+v-if="loadError"\s+title="Unable to load execution profiles"/);
-  assert.match(page, /Close new profile' : 'New profile/);
-  assert.match(page, />\s*Copy profile\s*</);
-  assert.match(page, /Saving\.\.\.' : 'Save profile/);
-  assert.match(page, /<OfxSelectField[\s\S]*?label="Profile"/);
-  assert.match(page, /title="Identity and planning scope"/);
-  assert.match(page, /title="Execution engine"/);
-  assert.match(page, /title="Inventory policy and stock model"/);
-  assert.match(page, /title="Production Capacity Leveling"/);
-  assert.match(page, /title="Demand inputs and reconciliation"/);
+  assert.match(page, /pageTitle/);
+  assert.match(page, /<OfxSectionCard v-if="!loadError" :title="t\('profileSelection'\)">/);
+  assert.match(page, /closeNewProfile[\s\S]*?newProfile/);
+  assert.match(page, /copyAction/);
+  assert.match(page, /saving[\s\S]*?saveProfile/);
+  assert.match(page, /<OfxSelectField[\s\S]*?profile/);
+  assert.match(page, /identity/);
+  assert.match(page, /engine/);
+  assert.match(page, /inventoryPolicy/);
+  assert.match(page, /capacityLeveling/);
+  assert.match(page, /demandInputs/);
   assert.match(page, /id: 'unconstrained',[\s\S]*?requiredEdition: 'Pro \/ Enterprise'/);
   assert.match(page, /id: 'demand',[\s\S]*?requiredEdition: 'Pro \/ Enterprise'/);
   assert.match(page, /heuristicUnconstrainedPlanCapacityLeveling[\s\S]*?locked-label="Pro \/ Enterprise"/);
   assert.match(page, /current\.consolidateClientDemand[\s\S]*?locked-label="Pro \/ Enterprise"/);
-  assert.match(page, /title="Capacity and logistics constraints"/);
-  assert.match(page, /title="Production-resource exceptions"/);
-  assert.match(page, /title="Inventory starting point"/);
-  assert.match(page, /title="Location-level configuration"/);
+  assert.match(page, /constraints/);
+  assert.match(page, /resourceExceptions/);
+  assert.match(page, /startingInventory/);
+  assert.match(page, /locationConfig/);
   assert.match(page, /locked-label="Pro \/ Enterprise"/);
   assert.match(page, /requiredEdition: 'Pro \/ Enterprise'/);
   assert.doesNotMatch(page, /Refresh catalog/);
   assert.doesNotMatch(page, /Review save/);
 
+});
+
+test('Supply execution enum options translate labels and preserve backend values', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { supplyExecutionProfileMessages } = await import('../src/modules/supply-execution-profiles/supply-execution-profile-messages.ts');
+  const { supplyExecutionEnumOptions } = await import('../src/modules/supply-execution-profiles/supply-execution-profile-enums.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: supplyExecutionProfileMessages });
+  const codes = ['Heuristic', 'Client Orders over fixed Horizon', 'custom'];
+  assert.deepEqual(supplyExecutionEnumOptions(codes, i18n.global.t), [
+    { value: 'Heuristic', label: 'Heurística' },
+    { value: 'Client Orders over fixed Horizon', label: 'Pedidos de clientes em horizonte fixo' },
+    { value: 'custom', label: 'custom' },
+  ]);
+  i18n.global.locale.value = 'en';
+  assert.deepEqual(supplyExecutionEnumOptions(codes, i18n.global.t).map((option) => option.label), codes);
 });

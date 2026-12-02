@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="TRow extends PlanningBookVirtualGridRow">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { PlanningBookVirtualGridColumn, PlanningBookVirtualGridRow } from '../planning-book.virtual-grid';
 
 const ROW_HEIGHT = 42;
 const OVERSCAN_ROWS = 8;
-const props = withDefaults(defineProps<{ rows: readonly TRow[]; columns: readonly PlanningBookVirtualGridColumn<TRow>[]; emptyMessage?: string; busy?: boolean }>(), { emptyMessage: 'No Planning Book rows are available.', busy: false });
+const props = withDefaults(defineProps<{ rows: readonly TRow[]; columns: readonly PlanningBookVirtualGridColumn<TRow>[]; emptyMessage?: string; busy?: boolean }>(), { busy: false });
+const { t } = useI18n();
 defineSlots<{ cell?(properties: { row: TRow; column: PlanningBookVirtualGridColumn<TRow>; value: unknown }): unknown; empty?(): unknown; }>();
 const viewportElement = ref<HTMLElement | null>(null);
 const viewportHeight = ref(520);
@@ -37,10 +39,10 @@ onMounted(() => { updateViewportHeight(); resizeObserver = new ResizeObserver(up
 onBeforeUnmount(() => resizeObserver?.disconnect());
 </script>
 <template>
-  <section class="planning-book-virtual-grid" aria-label="Planning Book grid">
-    <header class="grid-toolbar"><span>{{ visibleRows.length }} rows in view</span><label>Filter visible book<input v-model="filterText" type="search" placeholder="Material, location or key figure" :disabled="busy"></label></header>
+  <section class="planning-book-virtual-grid" :aria-label="t('common.planningBookGrid')">
+    <header class="grid-toolbar"><span>{{ t('common.rowsInView', { count: visibleRows.length }) }}</span><label>{{ t('common.filterVisibleBook') }}<input v-model="filterText" type="search" :placeholder="t('common.planningBookFilterPlaceholder')" :disabled="busy"></label></header>
     <div v-if="visibleRows.length > 0" ref="viewportElement" class="grid-viewport" @scroll="onViewportScroll"><div class="grid-content" :style="{ height: `${(visibleRows.length + 1) * ROW_HEIGHT}px`, minWidth: 'max-content' }"><div class="grid-row grid-header" :style="{ gridTemplateColumns }"><div v-for="column in columns" :key="column.id" :class="column.headerClass">{{ column.label }}</div></div><div v-for="(row, rowIndex) in renderedRows" :key="row.rowKey" class="grid-row grid-data-row" :style="{ gridTemplateColumns, transform: `translateY(${ROW_HEIGHT + (firstVisibleRowIndex + rowIndex) * ROW_HEIGHT}px)` }"><div v-for="column in columns" :key="column.id" :class="[column.cellClass, { 'period-cell': isPeriodColumn(column), 'crosshatched-cell': row.additionalClasses[column.id.slice('period:'.length)]?.includes('crosshatch') }]"><template v-if="column.hierarchy"><div class="hierarchy-cell" :style="{ paddingInlineStart: `${row.hierarchyDepth * 1.35 + .35}rem` }"><button v-if="row.hierarchyExpandable" class="tree-toggle" type="button" :aria-expanded="expandedByRowKey[row.rowKey] !== false" @click="toggleHierarchy(row)">{{ expandedByRowKey[row.rowKey] === false ? '›' : '⌄' }}</button><span v-else class="tree-spacer" aria-hidden="true"></span><slot name="cell" :row="row" :column="column" :value="valueFor(row, column)">{{ valueFor(row, column) }}</slot></div></template><slot v-else name="cell" :row="row" :column="column" :value="valueFor(row, column)">{{ valueFor(row, column) }}</slot></div></div></div></div>
-    <slot v-else name="empty"><p class="grid-empty">{{ emptyMessage }}</p></slot>
+    <slot v-else name="empty"><p class="grid-empty">{{ emptyMessage ?? t('common.noPlanningBookRows') }}</p></slot>
   </section>
 </template>
 <style scoped>

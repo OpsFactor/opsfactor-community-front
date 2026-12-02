@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { planningBookCommunityMessages } from '../planning-books/planning-book-community-messages';
+import { i18n } from '@/app/i18n';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { PlanningBookVirtualGrid, type PlanningBookVirtualGridColumn } from '@opsfactor/front-planning-book';
@@ -21,6 +24,8 @@ import {
   type ProductionPlanningBookRichRow,
 } from './production-planning-book.types';
 
+const { t } = useI18n({ useScope: 'local', messages: planningBookCommunityMessages });
+
 const supplyPlans = ref<ProductionPlanningSupplyPlanOption[]>([]);
 const locations = ref<ProductionPlanningLocationOption[]>([]);
 const selectedSupplyPlanId = ref<number | null>(null);
@@ -34,19 +39,19 @@ const errorMessage = ref<string | null>(null);
 const canOpenPlanningBook = computed(() => selectedSupplyPlanId.value !== null && selectedLocationId.value.length > 0);
 const richRows = computed(() => planningBook.value === null ? [] : buildProductionPlanningBookRichRows(planningBook.value));
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a Supply Plan', value: '' },
+  { label: t('selectSupplyPlanCapital'), value: '' },
   ...supplyPlans.value.map((supplyPlan) => ({ label: supplyPlanLabel(supplyPlan), value: supplyPlan.supplyPlanId })),
 ]);
 const locationOptions = computed(() => [
-  { label: 'Select a production location', value: '' },
+  { label: t('selectProductionLocation'), value: '' },
   ...locations.value.map((location) => ({ label: locationLabel(location), value: location.id })),
 ]);
 const richColumns = computed<PlanningBookVirtualGridColumn<ProductionPlanningBookRichRow>[]>(() => [
   {
-    id: 'production-row', label: 'Resource / material', width: '22rem', hierarchy: true,
+    id: 'production-row', label: t('resourceMaterial'), width: '22rem', hierarchy: true,
     getValue: (row) => row.rowLabel,
   },
-  { id: 'uom', label: 'Unit', width: '6rem', getValue: (row) => row.unitOfMeasure },
+  { id: 'uom', label: t('unit'), width: '6rem', getValue: (row) => row.unitOfMeasure },
   ...(planningBook.value?.periodEndDates ?? []).map((periodEndDate) => ({
     id: `period:${periodEndDate}`, label: formatPeriod(periodEndDate), width: '8rem',
     getValue: (row: ProductionPlanningBookRichRow) => row.values[periodEndDate],
@@ -62,7 +67,7 @@ function supplyPlanLabel(supplyPlan: ProductionPlanningSupplyPlanOption): string
 
   return supplyPlan.description?.trim()
     ? `#${supplyPlan.supplyPlanId} — ${supplyPlan.description}`
-    : `Supply Plan #${supplyPlan.supplyPlanId}`;
+    : t('planNumber', { id: supplyPlan.supplyPlanId });
 }
 
 function locationLabel(location: ProductionPlanningLocationOption): string {
@@ -73,14 +78,14 @@ function locationLabel(location: ProductionPlanningLocationOption): string {
 function formatPeriod(value: string): string {
 
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium' }).format(date);
 }
 
 function formatNumber(value: number | null | undefined): string {
 
   return value === null || value === undefined || !Number.isFinite(value)
     ? '—'
-    : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+    : new Intl.NumberFormat(i18n.global.locale.value, { maximumFractionDigits: 2 }).format(value);
 }
 
 function isProductionPeriodColumn(column: PlanningBookVirtualGridColumn<ProductionPlanningBookRichRow>): boolean {
@@ -105,7 +110,7 @@ async function loadSelectors(): Promise<void> {
     selectedSupplyPlanId.value ??= selectors.supplyPlans[0]?.supplyPlanId ?? null;
     selectedLocationId.value ||= selectors.locations[0]?.id ?? '';
   } catch (error) {
-    errorMessage.value = errorText(error, 'Unable to load Production Planning Book selectors.');
+    errorMessage.value = errorText(error, t('productionSelectorsError'));
   } finally {
     isLoadingSelectors.value = false;
   }
@@ -122,7 +127,7 @@ async function openPlanningBook(): Promise<void> {
     planningBook.value = await getProductionPlanningBook(selectedLocationId.value, selectedSupplyPlanId.value);
   } catch (error) {
     planningBook.value = null;
-    errorMessage.value = errorText(error, 'Unable to load the Production Planning Book.');
+    errorMessage.value = errorText(error, t('productionLoadError'));
   } finally {
     isLoadingBook.value = false;
   }
@@ -141,7 +146,7 @@ async function savePlannedQuantity(
   const normalizedValue = rawValue.trim();
   const plannedQuantity = Number(normalizedValue);
   if (normalizedValue.length === 0 || !isValidPlannedQuantity(plannedQuantity)) {
-    errorMessage.value = 'Planned production must be a finite quantity greater than or equal to zero.';
+    errorMessage.value = t('invalidProductionQuantity');
     return;
   }
 
@@ -163,7 +168,7 @@ async function savePlannedQuantity(
       plannedQuantity,
     });
   } catch (error) {
-    errorMessage.value = errorText(error, 'Unable to save the planned production change.');
+    errorMessage.value = errorText(error, t('saveProductionError'));
   } finally {
     isSaving.value = false;
   }
@@ -180,30 +185,30 @@ onMounted(loadSelectors);
 
 <template>
   <DashboardPageLayout class="production-planning-book-page">
-    <OfxPageHeader v-if="!planningBook" eyebrow="Production" title="Planning Book" description="Aggregate resource capacity in hours and Working Plan planned production.">
-      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingSelectors || isSaving" @click="loadSelectors">Refresh selectors</OfxButton></template>
+    <OfxPageHeader v-if="!planningBook" :eyebrow="t('production')" :title="t('title')" :description="t('productionHelp')">
+      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingSelectors || isSaving" @click="loadSelectors">{{ t('refreshSelectors') }}</OfxButton></template>
     </OfxPageHeader>
 
     <p v-if="errorMessage" class="message message-error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard v-if="!planningBook" title="Workbook Selection" description="Select the Supply Plan and the enabled production location.">
+    <OfxSectionCard v-if="!planningBook" :title="t('selection')" :description="t('productionSelectionHelp')">
       <div class="selection-grid">
-      <OfxSelectField v-model.number="selectedSupplyPlanId" label="Supply Plan" :options="supplyPlanOptions" :disabled="isLoadingSelectors || isSaving" />
-      <OfxSelectField v-model="selectedLocationId" label="Production location" :options="locationOptions" :disabled="isLoadingSelectors || isSaving" />
-      <div class="selection-open"><OfxButton variant="secondary" icon="open" :disabled="!canOpenPlanningBook || isLoadingBook || isSaving" @click="openPlanningBook">{{ isLoadingBook ? 'Loading…' : 'Open Planning Book' }}</OfxButton></div>
+      <OfxSelectField v-model.number="selectedSupplyPlanId" :label="t('supplyPlan')" :options="supplyPlanOptions" :disabled="isLoadingSelectors || isSaving" />
+      <OfxSelectField v-model="selectedLocationId" :label="t('productionLocation')" :options="locationOptions" :disabled="isLoadingSelectors || isSaving" />
+      <div class="selection-open"><OfxButton variant="secondary" icon="open" :disabled="!canOpenPlanningBook || isLoadingBook || isSaving" @click="openPlanningBook">{{ isLoadingBook ? t('loading') : t('open') }}</OfxButton></div>
       </div>
     </OfxSectionCard>
 
-    <p v-if="!planningBook && !isLoadingSelectors && !locations.length" class="muted">No location is enabled for the Production Planning Book.</p>
+    <p v-if="!planningBook && !isLoadingSelectors && !locations.length" class="muted">{{ t('noProductionLocations') }}</p>
 
     <section v-if="planningBook" class="planning-book-workspace-header">
-      <div><div class="planning-book-workspace-eyebrow">Production Planning Workspace</div><div class="planning-book-workspace-meta">Supply Plan #{{ planningBook.supplyPlanId }} <span>•</span> {{ planningBook.locationId }}</div></div>
-      <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving" @click="leavePlanningBook">Reopen selection</OfxButton>
+      <div><div class="planning-book-workspace-eyebrow">{{ t('productionWorkspace') }}</div><div class="planning-book-workspace-meta">{{ t('planNumber', { id: planningBook.supplyPlanId }) }} <span>•</span> {{ planningBook.locationId }}</div></div>
+      <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving" @click="leavePlanningBook">{{ t('reopen') }}</OfxButton>
     </section>
 
-    <OfxSectionCard v-if="planningBook" class="mt-5" :title="`${planningBook.locationId} · Supply Plan #${planningBook.supplyPlanId}`" description="Capacity is always hours. Only planned production can be edited.">
+    <OfxSectionCard v-if="planningBook" class="mt-5" :title="t('locationPlanTitle', { location: planningBook.locationId, id: planningBook.supplyPlanId })" :description="t('capacityHelp')">
 
-      <p v-if="!planningBook.resources.length" class="muted">No active production resource is available for this location.</p>
+      <p v-if="!planningBook.resources.length" class="muted">{{ t('noResources') }}</p>
       <PlanningBookVirtualGrid v-else :rows="richRows" :columns="richColumns" :busy="isSaving">
         <template #cell="{ row, column, value }">
           <strong v-if="column.id === 'production-row' && row.rowType === 'resourceCapacity'">{{ value }}</strong>
@@ -216,7 +221,7 @@ onMounted(loadSelectors);
               min="0"
               step="any"
               :disabled="isSaving"
-              :aria-label="`Planned production for ${row.material.materialId} at ${productionPeriodEndDate(column)}`"
+              :aria-label="t('plannedProductionAria', { material: row.material.materialId, period: productionPeriodEndDate(column) })"
               @change="savePlannedQuantity(row.resource, row.material, productionPeriodEndDate(column), ($event.target as HTMLInputElement).value)"
             />
             <span v-else>{{ formatNumber(value as number | null | undefined) }}</span>
@@ -224,7 +229,7 @@ onMounted(loadSelectors);
           <span v-else>{{ value }}</span>
         </template>
       </PlanningBookVirtualGrid>
-      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingBook || isSaving" @click="openPlanningBook">Reload</OfxButton></template>
+      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingBook || isSaving" @click="openPlanningBook">{{ t('reload') }}</OfxButton></template>
     </OfxSectionCard>
   </DashboardPageLayout>
 </template>

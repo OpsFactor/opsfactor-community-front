@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import OfxButton from './OfxButton.vue';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxDateField from './OfxDateField.vue';
 
+const { locale, t } = useI18n();
 const model = defineModel<[Date | null, Date | null] | null>({ default: null });
 
 const props = withDefaults(
@@ -15,7 +17,6 @@ const props = withDefaults(
     themeMode?: 'light' | 'dark';
   }>(),
   {
-    placeholder: 'Choose start and end dates',
     helpText: '',
     inputId: undefined,
     themeMode: 'light',
@@ -51,18 +52,18 @@ const rangeLengthInDays = computed(() => {
 });
 const rangeSummary = computed(() => {
   if (hasCompleteRange.value) {
-    return `Window from ${formatDateLabel(selectedStartDate.value)} to ${formatDateLabel(selectedEndDate.value)}.`;
+    return t('common.windowFrom', { start: formatDateLabel(selectedStartDate.value), end: formatDateLabel(selectedEndDate.value) });
   }
 
   if (selectedStartDate.value) {
-    return `Start date selected: ${formatDateLabel(selectedStartDate.value)}. Choose an end date to complete the range.`;
+    return t('common.startSelected', { date: formatDateLabel(selectedStartDate.value) });
   }
 
   if (selectedEndDate.value) {
-    return `End date selected: ${formatDateLabel(selectedEndDate.value)}. Choose a start date to complete the range.`;
+    return t('common.endSelected', { date: formatDateLabel(selectedEndDate.value) });
   }
 
-  return props.placeholder;
+  return props.placeholder ?? t('common.chooseDateRange');
 });
 const labelClass = computed(() => (isLightTheme.value ? 'text-[color:var(--ofx-text)]' : 'text-white/86'));
 const connectorClass = computed(() => (
@@ -142,7 +143,7 @@ function toDateInputValue(date: Date | null) {
 function formatDateLabel(date: Date | null) {
   if (!date) return '';
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale.value, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -157,19 +158,19 @@ function formatDateLabel(date: Date | null) {
     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-end">
       <OfxDateField
         v-model="startValue"
-        label="Start date"
+        :label="t('common.startDate')"
         :input-id="props.inputId ? `${props.inputId}-start` : undefined"
       />
 
       <div class="hidden h-10 items-center justify-center md:flex">
         <span :class="['inline-flex items-center rounded-[10px] border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em]', connectorClass]">
-          to
+          {{ t('common.dateTo') }}
         </span>
       </div>
 
       <OfxDateField
         v-model="endValue"
-        label="End date"
+        :label="t('common.endDate')"
         :input-id="props.inputId ? `${props.inputId}-end` : undefined"
       />
     </div>
@@ -180,21 +181,21 @@ function formatDateLabel(date: Date | null) {
           v-if="selectedStartDate"
           :class="['inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]', dateBadgeClass]"
         >
-          Start {{ formatDateLabel(selectedStartDate) }}
+          {{ t('common.start') }} {{ formatDateLabel(selectedStartDate) }}
         </span>
 
         <span
           v-if="selectedEndDate"
           :class="['inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]', dateBadgeClass]"
         >
-          End {{ formatDateLabel(selectedEndDate) }}
+          {{ t('common.end') }} {{ formatDateLabel(selectedEndDate) }}
         </span>
 
         <span
           v-if="rangeLengthInDays"
           :class="['inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]', rangeLengthBadgeClass]"
         >
-          {{ rangeLengthInDays }} days
+          {{ t('common.days', rangeLengthInDays) }}
         </span>
       </div>
 
@@ -207,7 +208,7 @@ function formatDateLabel(date: Date | null) {
       <span v-if="props.helpText" :class="['text-xs', helpTextClass]">{{ props.helpText }}</span>
 
       <OfxButton v-if="hasAnyDate" type="button" @click="clearRange" variant="filter" icon="close" size="compact">
-        Clear range
+        {{ t('common.clearRange') }}
       </OfxButton>
     </div>
   </div>

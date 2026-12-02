@@ -17,6 +17,7 @@ import { bootstrapSession } from './boot/bootstrap-session';
 import { useSessionStore } from '@/stores/app/session.store';
 import { ROUTE_NAMES } from '@/router/route-names';
 import { APPLICATION_EDITION } from '@/app/edition';
+import { bootstrapLocale, installI18n } from '@/app/i18n';
 import '@/styles/tokens.css';
 import '@/styles/theme-light.css';
 import '@/styles/theme-dark.css';
@@ -24,6 +25,7 @@ import '@/styles/primevue-overrides.css';
 import '@/styles/ag-grid-overrides.css';
 import '@/styles/filepond-overrides.css';
 import '@/styles/perspective-overrides.css';
+import '@/styles/perspective-localization.css';
 import '@/styles/tailwind.css';
 
 void bootstrapFrontendApplication({
@@ -31,6 +33,8 @@ void bootstrapFrontendApplication({
   createPinia: createAppPinia,
   createRouter: createAppRouter,
   installPrimeVue,
+  installI18n,
+  bootstrapLocale,
   bootstrapTheme,
   bootstrapRuntimeInfo: () => bootstrapRuntimeInfo(APPLICATION_EDITION),
   // The analytical pivot is optional and must not make the sign-in page

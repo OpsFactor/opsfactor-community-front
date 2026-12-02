@@ -40,6 +40,7 @@ const pageComponents = {
   'configuration-clustering': () => import('@/modules/cluster-scope/ClusterScopeInspectorPage.vue'),
   'admin-users': () => import('@/modules/user-administration/CommunityUserAdministrationPage.vue'),
   'admin-user-views': () => import('@/modules/planning-books/UserViewsCommunityPage.vue'),
+  'admin-user-settings': () => import('@/modules/user-administration/CommunityLanguagePage.vue'),
 };
 
 const navigation = createLegacyNavigation({

@@ -3,10 +3,10 @@ import type { OfxTableColumn, OfxTableDataType } from './data-table.types.js';
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const DEFAULT_EMPTY_VALUE_LABEL = '—';
 
-function getNumberFormatter(minimumFractionDigits: number, maximumFractionDigits: number) {
-  const key = `${minimumFractionDigits}-${maximumFractionDigits}`;
+function getNumberFormatter(minimumFractionDigits: number, maximumFractionDigits: number, locale: string) {
+  const key = `${locale}-${minimumFractionDigits}-${maximumFractionDigits}`;
   if (!numberFormatters.has(key)) {
-    numberFormatters.set(key, new Intl.NumberFormat('en-US', { minimumFractionDigits, maximumFractionDigits }));
+    numberFormatters.set(key, new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits }));
   }
 
   return numberFormatters.get(key)!;
@@ -30,29 +30,29 @@ export function normalizeDate(value: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function formatNumeric(value: unknown, digits: number, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL) {
+function formatNumeric(value: unknown, digits: number, emptyValueLabel: string, locale: string) {
   const normalized = normalizeNumber(value);
   if (normalized == null) return emptyValueLabel;
   const whole = Number.isInteger(normalized);
-  return getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits).format(normalized);
+  return getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits, locale).format(normalized);
 }
 
-function formatPercent(value: unknown, digits: number, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL) {
+function formatPercent(value: unknown, digits: number, emptyValueLabel: string, locale: string) {
   const normalized = normalizeNumber(value);
   if (normalized == null) return emptyValueLabel;
   const whole = Number.isInteger(normalized);
-  return `${getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits).format(normalized)}%`;
+  return `${getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits, locale).format(normalized)}%`;
 }
 
-function formatFractionPercent(value: unknown, digits: number, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL) {
+function formatFractionPercent(value: unknown, digits: number, emptyValueLabel: string, locale: string) {
   const normalized = normalizeNumber(value);
   if (normalized == null) return emptyValueLabel;
   const percentValue = normalized * 100;
   const whole = Number.isInteger(percentValue);
-  return `${getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits).format(percentValue)}%`;
+  return `${getNumberFormatter(whole ? 0 : digits, whole ? 0 : digits, locale).format(percentValue)}%`;
 }
 
-function formatDate(value: unknown, includeTime: boolean, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL) {
+function formatDate(value: unknown, includeTime: boolean, emptyValueLabel: string, locale: string) {
   const date = normalizeDate(value);
   if (!date) return emptyValueLabel;
   const options: Intl.DateTimeFormatOptions = includeTime
@@ -64,7 +64,24 @@ function formatDate(value: unknown, includeTime: boolean, emptyValueLabel = DEFA
   if (!includeTime && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     options.timeZone = 'UTC';
   }
-  return new Intl.DateTimeFormat('en-GB', options).format(date).replace(',', '');
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(date).replace(',', '');
+}
+
+const booleanFilterAliases: Record<string, readonly string[]> = {
+  checked: ['checked', 'marcado'],
+  unchecked: ['unchecked', 'desmarcado'],
+  empty: ['empty', 'vazio'],
+};
+
+/** Match canonical English and Portuguese boolean terms without changing saved filter values. */
+export function matchBooleanFilterText(params: { filterOption: string | null | undefined; value: unknown; filterText: string | null | undefined }): boolean {
+  if (params.value == null || params.filterText == null) return false;
+  const canonicalValue = String(params.value).toLowerCase();
+  const filterText = params.filterText.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const aliases = booleanFilterAliases[canonicalValue] ?? [canonicalValue];
+  if (params.filterOption === 'equals') return aliases.some((alias) => alias === filterText);
+  if (params.filterOption === 'contains') return aliases.some((alias) => alias.includes(filterText));
+  return false;
 }
 
 export function formatBooleanNullable(value: unknown) {
@@ -73,21 +90,21 @@ export function formatBooleanNullable(value: unknown) {
   return 'Empty';
 }
 
-export function formatDisplayValue(dataType: OfxTableDataType | undefined, value: unknown, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL) {
+export function formatDisplayValue(dataType: OfxTableDataType | undefined, value: unknown, emptyValueLabel = DEFAULT_EMPTY_VALUE_LABEL, locale = 'en') {
   switch (dataType) {
-    case 'currency-2': return formatNumeric(value, 2, emptyValueLabel);
-    case 'currency-0': return formatNumeric(value, 0, emptyValueLabel);
-    case 'number-2': return formatNumeric(value, 2, emptyValueLabel);
-    case 'number-1': return formatNumeric(value, 1, emptyValueLabel);
-    case 'number-0': return formatNumeric(value, 0, emptyValueLabel);
-    case 'percent-2': return formatPercent(value, 2, emptyValueLabel);
-    case 'percent-1': return formatPercent(value, 1, emptyValueLabel);
-    case 'percent-0': return formatPercent(value, 0, emptyValueLabel);
-    case 'fraction-percent-2': return formatFractionPercent(value, 2, emptyValueLabel);
-    case 'fraction-percent-1': return formatFractionPercent(value, 1, emptyValueLabel);
-    case 'fraction-percent-0': return formatFractionPercent(value, 0, emptyValueLabel);
-    case 'date': return formatDate(value, false, emptyValueLabel);
-    case 'datetime': return formatDate(value, true, emptyValueLabel);
+    case 'currency-2': return formatNumeric(value, 2, emptyValueLabel, locale);
+    case 'currency-0': return formatNumeric(value, 0, emptyValueLabel, locale);
+    case 'number-2': return formatNumeric(value, 2, emptyValueLabel, locale);
+    case 'number-1': return formatNumeric(value, 1, emptyValueLabel, locale);
+    case 'number-0': return formatNumeric(value, 0, emptyValueLabel, locale);
+    case 'percent-2': return formatPercent(value, 2, emptyValueLabel, locale);
+    case 'percent-1': return formatPercent(value, 1, emptyValueLabel, locale);
+    case 'percent-0': return formatPercent(value, 0, emptyValueLabel, locale);
+    case 'fraction-percent-2': return formatFractionPercent(value, 2, emptyValueLabel, locale);
+    case 'fraction-percent-1': return formatFractionPercent(value, 1, emptyValueLabel, locale);
+    case 'fraction-percent-0': return formatFractionPercent(value, 0, emptyValueLabel, locale);
+    case 'date': return formatDate(value, false, emptyValueLabel, locale);
+    case 'datetime': return formatDate(value, true, emptyValueLabel, locale);
     case 'boolean-nullable': return value === true ? '☑' : value === false ? '☐' : emptyValueLabel;
     case 'text':
     default: return value == null || value === '' ? emptyValueLabel : String(value);

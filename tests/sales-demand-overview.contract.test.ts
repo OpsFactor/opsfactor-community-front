@@ -33,10 +33,10 @@ test('Community Sales/Demand Overview exposes public scope filters without reque
 
   assert.match(pageSource, /type MetricId = 'quantity'/);
   assert.match(pageSource, /The June Community boundary admits only the Sell-out transactional family/);
-  assert.match(pageSource, /label="Sales document type"/);
-  assert.match(pageSource, /Only show historical sales/);
+  assert.match(pageSource, /:label="t\('salesDocument'\)"/);
+  assert.match(pageSource, /t\('historicalOnlyOption'\)/);
   assert.match(pageSource, /selectedHistoricalSalesType/);
-  assert.match(pageSource, /label="Detail level"/);
+  assert.match(pageSource, /:label="t\('detail'\)"/);
   assert.match(pageSource, /MaterialLocationScopeFilters/);
   assert.match(pageSource, /loadCommunityMaterialLocationFilterCatalog/);
   assert.doesNotMatch(pageSource, /Not available in the current edition/);
@@ -61,6 +61,6 @@ test('Community Sales/Demand Overview reuses the canonical local-filter layout f
   assert.match(pageSource, /OfxMaterialCharacteristicsFilter/);
   assert.match(pageSource, /OfxLocationCharacteristicsFilter/);
   assert.match(pageSource, /<OfxButton variant="filter" icon="close" size="compact" :disabled="!hasActiveLocalFilters" @click="clearLocalFilters">/);
-  assert.match(pageSource, /Clear filters/);
+  assert.match(pageSource, /t\('clear'\)/);
   assert.doesNotMatch(pageSource, /Clear local filters/);
 });

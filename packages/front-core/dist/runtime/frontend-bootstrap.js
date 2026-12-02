@@ -12,9 +12,11 @@ export async function bootstrapFrontendApplication(dependencies) {
     const router = dependencies.createRouter();
     application.use(pinia);
     dependencies.installPrimeVue(application);
+    dependencies.installI18n?.(application);
     application.use(router);
     // Apply host appearance before the first application frame.
     dependencies.bootstrapTheme();
+    await dependencies.bootstrapLocale?.();
     await dependencies.bootstrapRuntimeInfo();
     await dependencies.ensurePerspectiveViewerRuntime();
     await router.isReady();

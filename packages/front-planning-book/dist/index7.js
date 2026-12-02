@@ -1,8 +1,16 @@
-import { defineComponent as G, ref as H, reactive as K, computed as r, watch as j, openBlock as I, createElementBlock as O, normalizeStyle as q, normalizeClass as d, createElementVNode as l, toDisplayString as U, renderSlot as J, createVNode as Q, unref as X, nextTick as Y } from "vue";
-import { AgGridVue as Z } from "ag-grid-vue3";
-import { ModuleRegistry as ee, AllCommunityModule as te } from "ag-grid-community";
-import ne from "./index6.js";
-const re = { class: "flex flex-wrap items-center justify-between gap-3" }, ie = { class: "flex flex-wrap items-center justify-end gap-2" }, le = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, ue = /* @__PURE__ */ G({
+import { defineComponent as ie, ref as E, watch as F, reactive as oe, computed as r, openBlock as _, createElementBlock as L, normalizeStyle as ne, normalizeClass as h, toDisplayString as v, unref as c, createCommentVNode as se, createElementVNode as i, renderSlot as ue, createBlock as de, nextTick as $ } from "vue";
+import { useI18n as ce } from "vue-i18n";
+import { useLocalizedGrid as fe } from "./index27.js";
+import { productionColumnMessageKeys as z } from "./index28.js";
+import { parseLocalizedNumber as me } from "@opsfactor/front-core";
+import { AgGridVue as he } from "ag-grid-vue3";
+import { ModuleRegistry as ge, AllCommunityModule as pe } from "ag-grid-community";
+import be from "./index6.js";
+const ve = {
+  key: 0,
+  role: "alert",
+  class: "px-3 py-2 text-sm text-red-600"
+}, xe = { class: "flex flex-wrap items-center justify-between gap-3" }, ye = { class: "flex flex-wrap items-center justify-end gap-2" }, Ce = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, Ee = /* @__PURE__ */ ie({
   __name: "ProductionPlanningBookGrid",
   props: {
     workbook: {},
@@ -11,84 +19,93 @@ const re = { class: "flex flex-wrap items-center justify-between gap-3" }, ie = 
     themeMode: { default: "light" }
   },
   emits: ["edit"],
-  setup(_, { emit: N }) {
-    ee.registerModules([te]);
-    const a = _, S = N, m = H(null), o = K({}), h = ["resource", "sku", "description", "line"], u = r(() => a.themeMode === "light"), R = r(() => [
+  setup(T, { emit: B }) {
+    ge.registerModules([pe]);
+    const n = T, M = B, { locale: g, t: f } = ce(), x = E(!1), o = E(null), { gridLocale: k, localeText: P, initialState: G, restoringState: I, editingStopped: K, restored: W } = fe(o, g);
+    F(g, () => {
+      var e, t;
+      (e = o.value) != null && e.getEditingCells().length || (t = o.value) == null || t.refreshCells({ force: !0 });
+    });
+    function H() {
+      $(() => {
+        var e;
+        return (e = o.value) == null ? void 0 : e.refreshCells({ force: !0 });
+      }), K();
+    }
+    const s = oe({}), y = ["resource", "sku", "description", "line"], p = r(() => n.themeMode === "light"), j = r(() => [
       "flex min-h-0 flex-col overflow-hidden",
-      u.value ? "bg-[color:var(--ofx-surface)]" : "bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"
-    ]), D = r(() => [
+      p.value ? "bg-[color:var(--ofx-surface)]" : "bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"
+    ]), A = r(() => [
       "shrink-0 px-3 py-2",
-      u.value ? "border-b border-[color:var(--ofx-border)]" : "border-b border-white/6"
-    ]), V = r(() => [
+      p.value ? "border-b border-[color:var(--ofx-border)]" : "border-b border-white/6"
+    ]), O = r(() => [
       "flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em]",
-      u.value ? "text-[color:var(--ofx-text-soft)]" : "text-white/42"
-    ]), p = r(() => [
+      p.value ? "text-[color:var(--ofx-text-soft)]" : "text-white/42"
+    ]), w = r(() => [
       "h-1 w-1 rounded-full",
-      u.value ? "bg-[color:var(--ofx-border-strong)]" : "bg-white/18"
-    ]), b = r(() => {
-      const e = a.workbook.dados;
-      return e.map((n, i) => {
-        var k;
-        const c = Number(n.$$treeLevel ?? 0), w = [];
-        for (let f = i - 1; f >= 0; f -= 1) {
-          const C = e[f], g = Number(C.$$treeLevel ?? 0);
-          if (g < c && w.unshift(String(C.key ?? `${f}`)), g === 0 && g < c) break;
+      p.value ? "bg-[color:var(--ofx-border-strong)]" : "bg-white/18"
+    ]), S = r(() => {
+      const e = n.workbook.dados;
+      return e.map((l, a) => {
+        var V;
+        const d = Number(l.$$treeLevel ?? 0), m = [];
+        for (let b = a - 1; b >= 0; b -= 1) {
+          const D = e[b], C = Number(D.$$treeLevel ?? 0);
+          if (C < d && m.unshift(String(D.key ?? `${b}`)), C === 0 && C < d) break;
         }
-        const A = Number(((k = e[i + 1]) == null ? void 0 : k.$$treeLevel) ?? -1);
+        const ae = Number(((V = e[a + 1]) == null ? void 0 : V.$$treeLevel) ?? -1);
         return {
-          ...n,
-          rowKey: String(n.key ?? `${i}`),
-          treeDepth: c,
-          ancestorKeys: w,
-          hasChildren: A > c,
-          baseVisible: n.showLine !== !1,
-          isEditable: n.isEditable === !0,
-          line: typeof n.line == "string" ? n.line : void 0
+          ...l,
+          rowKey: String(l.key ?? `${a}`),
+          treeDepth: d,
+          ancestorKeys: m,
+          hasChildren: ae > d,
+          baseVisible: l.showLine !== !1,
+          isEditable: l.isEditable === !0,
+          line: typeof l.line == "string" ? l.line : void 0
         };
       });
     });
-    j(
-      b,
+    F(
+      S,
       (e) => {
-        Object.keys(o).forEach((t) => {
-          delete o[t];
+        Object.keys(s).forEach((t) => {
+          delete s[t];
         }), e.forEach((t) => {
-          t.hasChildren && (o[t.rowKey] = !0);
+          t.hasChildren && (s[t.rowKey] = !0);
         });
       },
       { immediate: !0 }
     );
-    const v = r(
-      () => b.value.filter((e) => e.baseVisible && e.ancestorKeys.every((t) => o[t] !== !1))
-    ), s = r(
-      () => a.workbook.columnDefs.map((e) => e.name).filter((e) => !["level", ...h].includes(e))
-    ), F = r(() => v.value.length), $ = r(() => a.height == null ? "100%" : typeof a.height == "number" ? `${a.height}px` : a.height);
-    function E(e) {
-      o[e] = !o[e];
+    const N = r(
+      () => S.value.filter((e) => e.baseVisible && e.ancestorKeys.every((t) => s[t] !== !1))
+    ), u = r(
+      () => n.workbook.columnDefs.map((e) => e.name).filter((e) => !["level", ...y].includes(e))
+    ), q = r(() => N.value.length), J = r(() => n.height == null ? "100%" : typeof n.height == "number" ? `${n.height}px` : n.height);
+    function Q(e) {
+      s[e] = !s[e];
     }
-    function z(e, t) {
-      const n = typeof e == "number" ? e : Number(e ?? Number.NaN);
-      return Number.isFinite(n) ? (t == null ? void 0 : t.line) === "% capacity" ? `${(n * 100).toFixed(1)}%` : n.toLocaleString("en-US", {
+    function U(e, t) {
+      const l = typeof e == "number" ? e : Number(e ?? Number.NaN);
+      return Number.isFinite(l) ? (t == null ? void 0 : t.line) === "% capacity" ? `${(l * 100).toLocaleString(g.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : l.toLocaleString(g.value, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       }) : "";
     }
-    function x(e) {
-      if (typeof e == "number") return e;
-      const t = Number(String(e ?? "").replace(/,/g, ""));
-      return Number.isFinite(t) ? t : Number.NaN;
+    function X(e, t) {
+      return me(e, k.value, t);
     }
-    function L() {
-      if (m.value)
+    function Y() {
+      if (o.value)
         try {
-          m.value.autoSizeColumns(["__hierarchy__", ...h], !0);
+          o.value.autoSizeColumns(["__hierarchy__", ...y], !0);
         } catch {
         }
     }
-    function y(e) {
-      return s.value.includes(e) ? 124 : e === "description" ? 220 : e === "line" ? 168 : e === "resource" ? 128 : e === "sku" ? 124 : 120;
+    function R(e) {
+      return u.value.includes(e) ? 124 : e === "description" ? 220 : e === "line" ? 168 : e === "resource" ? 128 : e === "sku" ? 124 : 120;
     }
-    const P = r(() => [
+    const Z = r(() => [
       {
         colId: "__hierarchy__",
         field: "rowKey",
@@ -106,32 +123,34 @@ const re = { class: "flex flex-wrap items-center justify-between gap-3" }, ie = 
         headerClass: ["ofx-ag-grid-header-cell", "ofx-planning-book-hierarchy-header"],
         cellClass: ["ofx-ag-grid-body-cell", "is-center", "ofx-planning-book-hierarchy-column"]
       },
-      ...a.workbook.columnDefs.filter((e) => e.name !== "level").map((e) => ({
+      ...n.workbook.columnDefs.filter((e) => e.name !== "level").map((e) => ({
         colId: e.name,
         field: e.name,
-        headerName: s.value.includes(e.name) ? e.name.slice(0, 10) : e.name,
-        width: y(e.name),
-        minWidth: y(e.name),
-        pinned: h.includes(e.name) ? "left" : void 0,
+        headerName: u.value.includes(e.name) ? e.name.slice(0, 10) : z[e.name] ? f(z[e.name]) : e.name,
+        width: R(e.name),
+        minWidth: R(e.name),
+        pinned: y.includes(e.name) ? "left" : void 0,
         sortable: !1,
         filter: !1,
+        cellDataType: u.value.includes(e.name) ? !1 : void 0,
         resizable: !0,
         editable: (t) => {
-          var n;
-          return !!((n = t.data) != null && n.isEditable) && s.value.includes(e.name) && e.enableCellEdit !== !1;
+          var l;
+          return !!((l = t.data) != null && l.isEditable) && u.value.includes(e.name) && e.enableCellEdit !== !1;
         },
-        valueFormatter: s.value.includes(e.name) ? (t) => z(t.value, t.data) : void 0,
-        headerClass: s.value.includes(e.name) ? ["ofx-ag-grid-header-cell", "is-right"] : ["ofx-ag-grid-header-cell"],
+        valueFormatter: u.value.includes(e.name) ? (t) => U(t.value, t.data) : void 0,
+        headerClass: u.value.includes(e.name) ? ["ofx-ag-grid-header-cell", "is-right"] : ["ofx-ag-grid-header-cell"],
         cellClass: (t) => {
-          var n;
+          var l;
           return [
             "ofx-ag-grid-body-cell",
-            s.value.includes(e.name) ? "is-right" : "is-left",
-            ((n = t.data) == null ? void 0 : n.line) === "% capacity" ? "ofx-planning-book-secondary-key-figure" : ""
+            u.value.includes(e.name) ? "is-right" : "is-left",
+            ((l = t.data) == null ? void 0 : l.line) === "% capacity" ? "ofx-planning-book-secondary-key-figure" : ""
           ];
         }
       }))
-    ]), B = r(() => ({
+    ]), ee = r(() => ({
+      initialState: G.value,
       rowHeight: 30,
       headerHeight: 32,
       enableCellTextSelection: !0,
@@ -141,68 +160,87 @@ const re = { class: "flex flex-wrap items-center justify-between gap-3" }, ie = 
       stopEditingWhenCellsLoseFocus: !0,
       alwaysShowHorizontalScroll: !0,
       context: {
-        toggleRow: E,
-        isRowExpanded: (e) => e ? o[e] !== !1 : !0
+        toggleRow: Q,
+        isRowExpanded: (e) => e ? s[e] !== !1 : !0
       }
     }));
-    function T(e) {
-      m.value = e.api;
+    function te(e) {
+      o.value = e.api;
     }
-    function M(e) {
-      Y(() => {
-        L();
+    function le(e) {
+      if (I.value) {
+        W();
+        return;
+      }
+      $(() => {
+        Y();
       });
     }
-    function W(e) {
-      const t = String(e.colDef.field ?? ""), n = typeof e.oldValue == "number" ? e.oldValue : x(e.oldValue), i = x(e.newValue);
-      t.length === 0 || Number.isNaN(i) || i === n || S("edit", { row: e.data, field: t, oldValue: n, newValue: i });
+    function re(e) {
+      var d, m;
+      const t = String(e.colDef.field ?? ""), l = typeof e.oldValue == "number" ? e.oldValue : typeof e.oldValue == "string" && e.oldValue.trim() ? Number(e.oldValue.replace(/,/g, "")) : Number.NaN, a = X(e.newValue, l);
+      if (t.length !== 0) {
+        if (Number.isNaN(a)) {
+          x.value = !0, e.data[t] = e.oldValue, (d = o.value) == null || d.refreshCells({ columns: [t], force: !0 });
+          return;
+        }
+        if (x.value = !1, a === l) {
+          e.data[t] = l, (m = o.value) == null || m.refreshCells({ columns: [t], force: !0 });
+          return;
+        }
+        e.data[t] = a, M("edit", { row: e.data, field: t, oldValue: l, newValue: a });
+      }
     }
-    return (e, t) => (I(), O("div", {
-      class: d(R.value),
-      style: q({ height: $.value })
+    return (e, t) => (_(), L("div", {
+      class: h(j.value),
+      style: ne({ height: J.value })
     }, [
-      l("div", {
-        class: d(D.value)
+      x.value ? (_(), L("p", ve, v(c(f)("common.invalidNumber")), 1)) : se("", !0),
+      i("div", {
+        class: h(A.value)
       }, [
-        l("div", re, [
-          l("div", {
-            class: d(V.value)
+        i("div", xe, [
+          i("div", {
+            class: h(O.value)
           }, [
-            t[0] || (t[0] = l("span", null, "Production Planning Book", -1)),
-            l("span", {
-              class: d(p.value)
+            i("span", null, v(c(f)("common.productionPlanningBook")), 1),
+            i("span", {
+              class: h(w.value)
             }, null, 2),
-            l("span", null, U(F.value) + " rows in view", 1),
-            l("span", {
-              class: d(p.value)
+            i("span", null, v(c(f)("common.rowsInView", { count: q.value })), 1),
+            i("span", {
+              class: h(w.value)
             }, null, 2),
-            t[1] || (t[1] = l("span", null, "Automatic save", -1))
+            i("span", null, v(c(f)("common.automaticSave")), 1)
           ], 2),
-          l("div", ie, [
-            J(e.$slots, "header-actions")
+          i("div", ye, [
+            ue(e.$slots, "header-actions")
           ])
         ])
       ], 2),
-      l("div", le, [
-        Q(X(Z), {
+      i("div", Ce, [
+        (_(), de(c(he), {
+          key: c(k),
+          "locale-text": c(P),
           class: "h-full min-h-0 w-full",
-          "row-data": v.value,
-          "column-defs": P.value,
-          components: { productionPlanningTreeCellRenderer: ne },
-          "grid-options": B.value,
-          "get-row-id": (n) => {
-            var i;
-            return String(((i = n.data) == null ? void 0 : i.rowKey) ?? "");
+          "row-data": N.value,
+          "column-defs": Z.value,
+          components: { productionPlanningTreeCellRenderer: be },
+          "grid-options": ee.value,
+          "get-row-id": (l) => {
+            var a;
+            return String(((a = l.data) == null ? void 0 : a.rowKey) ?? "");
           },
           theme: "legacy",
-          onGridReady: T,
-          onFirstDataRendered: M,
-          onCellValueChanged: W
-        }, null, 8, ["row-data", "column-defs", "components", "grid-options", "get-row-id"])
+          onGridReady: te,
+          onFirstDataRendered: le,
+          onCellValueChanged: re,
+          onCellEditingStopped: H
+        }, null, 8, ["locale-text", "row-data", "column-defs", "components", "grid-options", "get-row-id"]))
       ])
     ], 6));
   }
 });
 export {
-  ue as default
+  Ee as default
 };

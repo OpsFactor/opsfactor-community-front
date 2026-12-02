@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { materialCatalogMessages } from './material-catalog-messages';
+import { materialStatusLabel } from '../material-statuses/material-status-label';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -10,6 +13,8 @@ import type {
   CommunityMaterialCluster,
   MaterialMasterDataCatalogTab,
 } from './material-master-data.types';
+
+const { t } = useI18n({ useScope: 'local', messages: materialCatalogMessages });
 
 const materialMasterDataCatalogService = new MaterialMasterDataCatalogService(httpClient);
 const activeTab = ref<MaterialMasterDataCatalogTab>('materials');
@@ -33,7 +38,7 @@ function toErrorMessage(error: unknown, fallback: string): string {
 function formatValue(value: unknown): string {
 
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return t(value ? 'yes' : 'no');
   return String(value);
 }
 
@@ -53,7 +58,7 @@ async function loadMaterials(): Promise<void> {
   try {
     materials.value = await materialMasterDataCatalogService.getMaterials();
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load materials.');
+    errorMessage.value = toErrorMessage(error, t('materialsError'));
   } finally {
     loadingScope.value = null;
   }
@@ -69,7 +74,7 @@ async function loadMaterialClusters(): Promise<void> {
   try {
     materialClusters.value = await materialMasterDataCatalogService.getMaterialClusters();
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load material clusters.');
+    errorMessage.value = toErrorMessage(error, t('clustersError'));
   } finally {
     loadingScope.value = null;
   }
@@ -96,7 +101,7 @@ async function loadSelectedMaterialClusterMembers(): Promise<void> {
   try {
     selectedMaterialClusterMembers.value = await materialMasterDataCatalogService.getMaterialClusterMembers(cluster.id);
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load material-cluster members.');
+    errorMessage.value = toErrorMessage(error, t('membersError'));
   } finally {
     loadingScope.value = null;
   }
@@ -105,20 +110,20 @@ async function loadSelectedMaterialClusterMembers(): Promise<void> {
 
 <template>
   <TaskPageLayout class="material-master-data-catalog-page">
-    <OfxPageHeader eyebrow="Master data" title="Material Master-Data Catalog" description="Read materials and material-cluster membership without duplicating the Data lifecycle.">
-      <template #actions><RouterLink class="link-button" to="/data">Open Data Operations</RouterLink></template>
+    <OfxPageHeader :eyebrow="t('eyebrow')" :title="t('title')" :description="t('description')">
+      <template #actions><RouterLink class="link-button" to="/data">{{ t('openData') }}</RouterLink></template>
     </OfxPageHeader>
-    <OfxSectionCard class="boundary-card" title="Available information"><p>This catalog is read-only. Creation, update, activation, import and deletion stay in Data Operations.</p><p>It does not load filters, characteristics, Pricing, material succession, global allocation or DFU combinations.</p></OfxSectionCard>
+    <OfxSectionCard class="boundary-card" :title="t('available')"><p>{{ t('readOnly') }}</p><p>{{ t('limitations') }}</p></OfxSectionCard>
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
     <OfxSectionCard class="catalog-card" aria-labelledby="material-master-data-title">
-      <div class="section-heading"><div><p class="eyebrow">Catalog</p><h2 id="material-master-data-title">{{ activeTab === 'materials' ? 'Materials' : 'Material clusters' }}</h2></div><div class="actions"><OfxButton variant="secondary" icon="refresh" v-if="activeTab === 'materials'" type="button" :disabled="loadingScope !== null" @click="void loadMaterials()">{{ isLoadingMaterials ? 'Loading…' : materials === null ? 'Load materials' : 'Reload materials' }}</OfxButton><OfxButton variant="secondary" icon="refresh" v-else type="button" :disabled="loadingScope !== null" @click="void loadMaterialClusters()">{{ isLoadingClusters ? 'Loading…' : materialClusters === null ? 'Load material clusters' : 'Reload material clusters' }}</OfxButton></div></div>
-      <div class="tabs" role="tablist" aria-label="Material master-data catalogs"><button class="tab-button" :class="{ active: activeTab === 'materials' }" type="button" role="tab" :aria-selected="activeTab === 'materials'" :disabled="loadingScope !== null" @click="selectTab('materials')">Materials</button><button class="tab-button" :class="{ active: activeTab === 'clusters' }" type="button" role="tab" :aria-selected="activeTab === 'clusters'" :disabled="loadingScope !== null" @click="selectTab('clusters')">Material clusters</button></div>
-      <p class="muted">Selecting a tab never sends a request. Each catalog stays unloaded until its explicit action is used.</p>
+      <div class="section-heading"><div><p class="eyebrow">{{ t('catalog') }}</p><h2 id="material-master-data-title">{{ activeTab === 'materials' ? t('materials') : t('clusters') }}</h2></div><div class="actions"><OfxButton variant="secondary" icon="refresh" v-if="activeTab === 'materials'" type="button" :disabled="loadingScope !== null" @click="void loadMaterials()">{{ isLoadingMaterials ? t('loading') : materials === null ? t('loadMaterials') : t('reloadMaterials') }}</OfxButton><OfxButton variant="secondary" icon="refresh" v-else type="button" :disabled="loadingScope !== null" @click="void loadMaterialClusters()">{{ isLoadingClusters ? t('loading') : materialClusters === null ? t('loadClusters') : t('reloadClusters') }}</OfxButton></div></div>
+      <div class="tabs" role="tablist" :aria-label="t('catalogAria')"><button class="tab-button" :class="{ active: activeTab === 'materials' }" type="button" role="tab" :aria-selected="activeTab === 'materials'" :disabled="loadingScope !== null" @click="selectTab('materials')">{{ t('materials') }}</button><button class="tab-button" :class="{ active: activeTab === 'clusters' }" type="button" role="tab" :aria-selected="activeTab === 'clusters'" :disabled="loadingScope !== null" @click="selectTab('clusters')">{{ t('clusters') }}</button></div>
+      <p class="muted">{{ t('tabHelp') }}</p>
 
-      <template v-if="activeTab === 'materials'"><div v-if="materials !== null" class="table-scroll"><p v-if="materials.length === 0" class="empty-state">No materials were returned.</p><table v-else><thead><tr><th>Material</th><th>Description</th><th>Status</th><th>Active</th></tr></thead><tbody><tr v-for="material in materials" :key="material.id"><td>{{ formatValue(material.id) }}</td><td>{{ formatValue(material.description) }}</td><td>{{ formatValue(material.materialStatus) }}</td><td>{{ formatValue(material.active) }}</td></tr></tbody></table></div><p v-else class="empty-state">Load materials to retrieve the complete catalog.</p></template>
+      <template v-if="activeTab === 'materials'"><div v-if="materials !== null" class="table-scroll"><p v-if="materials.length === 0" class="empty-state">{{ t('noMaterials') }}</p><table v-else><thead><tr><th>{{ t('material') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('status') }}</th><th>{{ t('active') }}</th></tr></thead><tbody><tr v-for="material in materials" :key="material.id"><td>{{ formatValue(material.id) }}</td><td>{{ formatValue(material.description) }}</td><td>{{ material.materialStatus ? materialStatusLabel(material.materialStatus, t) : formatValue(material.materialStatus) }}</td><td>{{ formatValue(material.active) }}</td></tr></tbody></table></div><p v-else class="empty-state">{{ t('loadMaterialsHelp') }}</p></template>
 
-      <template v-else><div v-if="materialClusters !== null" class="cluster-layout"><div class="table-scroll"><p v-if="materialClusters.length === 0" class="empty-state">No material clusters were returned.</p><table v-else><thead><tr><th>Cluster</th><th>Description</th><th>Process</th><th>Priority</th></tr></thead><tbody><tr v-for="cluster in materialClusters" :key="cluster.id" :class="{ selected: selectedMaterialClusterId === cluster.id }"><td>{{ formatValue(cluster.id) }}</td><td>{{ formatValue(cluster.description) }}</td><td>{{ formatValue(cluster.process) }}</td><td>{{ formatValue(cluster.priority) }}</td><td><button class="secondary-button" type="button" :disabled="loadingScope !== null" @click="selectMaterialCluster(cluster.id)">{{ selectedMaterialClusterId === cluster.id ? 'Selected' : 'Select' }}</button></td></tr></tbody></table></div><aside class="member-panel"><p class="eyebrow">One selected cluster</p><h3>{{ selectedMaterialCluster ? formatValue(selectedMaterialCluster.description) : 'No cluster selected' }}</h3><p>Select one loaded cluster, then explicitly request its members. No member list is preloaded or inferred.</p><OfxButton variant="secondary" icon="open" type="button" :disabled="selectedMaterialCluster === null || loadingScope !== null" @click="void loadSelectedMaterialClusterMembers()">{{ isLoadingMembers ? 'Loading…' : 'Load selected cluster members' }}</OfxButton><template v-if="selectedMaterialClusterMembers !== null"><p v-if="selectedMaterialClusterMembers.length === 0" class="empty-state">No members were returned for the selected cluster.</p><div v-else class="table-scroll member-table"><table><thead><tr><th>Material</th><th>Description</th><th>Status</th></tr></thead><tbody><tr v-for="material in selectedMaterialClusterMembers" :key="material.id"><td>{{ formatValue(material.id) }}</td><td>{{ formatValue(material.description) }}</td><td>{{ formatValue(material.materialStatus) }}</td></tr></tbody></table></div></template><p v-else class="empty-state">No member snapshot has been requested.</p></aside></div><p v-else class="empty-state">Load material clusters before selecting one cluster.</p></template>
+      <template v-else><div v-if="materialClusters !== null" class="cluster-layout"><div class="table-scroll"><p v-if="materialClusters.length === 0" class="empty-state">{{ t('noClusters') }}</p><table v-else><thead><tr><th>{{ t('cluster') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('process') }}</th><th>{{ t('priority') }}</th></tr></thead><tbody><tr v-for="cluster in materialClusters" :key="cluster.id" :class="{ selected: selectedMaterialClusterId === cluster.id }"><td>{{ formatValue(cluster.id) }}</td><td>{{ formatValue(cluster.description) }}</td><td>{{ formatValue(cluster.process) }}</td><td>{{ formatValue(cluster.priority) }}</td><td><button class="secondary-button" type="button" :disabled="loadingScope !== null" @click="selectMaterialCluster(cluster.id)">{{ selectedMaterialClusterId === cluster.id ? t('selected') : t('select') }}</button></td></tr></tbody></table></div><aside class="member-panel"><p class="eyebrow">{{ t('oneCluster') }}</p><h3>{{ selectedMaterialCluster ? formatValue(selectedMaterialCluster.description) : t('noCluster') }}</h3><p>{{ t('membersHelp') }}</p><OfxButton variant="secondary" icon="open" type="button" :disabled="selectedMaterialCluster === null || loadingScope !== null" @click="void loadSelectedMaterialClusterMembers()">{{ isLoadingMembers ? t('loading') : t('loadMembers') }}</OfxButton><template v-if="selectedMaterialClusterMembers !== null"><p v-if="selectedMaterialClusterMembers.length === 0" class="empty-state">{{ t('noMembers') }}</p><div v-else class="table-scroll member-table"><table><thead><tr><th>{{ t('material') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('status') }}</th></tr></thead><tbody><tr v-for="material in selectedMaterialClusterMembers" :key="material.id"><td>{{ formatValue(material.id) }}</td><td>{{ formatValue(material.description) }}</td><td>{{ material.materialStatus ? materialStatusLabel(material.materialStatus, t) : formatValue(material.materialStatus) }}</td></tr></tbody></table></div></template><p v-else class="empty-state">{{ t('membersUnloaded') }}</p></aside></div><p v-else class="empty-state">{{ t('loadClustersHelp') }}</p></template>
     </OfxSectionCard>
   </TaskPageLayout>
 </template>

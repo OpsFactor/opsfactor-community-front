@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { materialStatusMessages } from './material-status-messages';
+import { materialStatusLabel } from './material-status-label';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -6,10 +9,13 @@ import { httpClient } from '../../services/community-authentication.service';
 import { MaterialStatusesInspectorService } from './material-statuses.service';
 import type { CommunityMaterialStatus } from './material-statuses.types';
 
+const { t, locale } = useI18n({ useScope: 'local', messages: materialStatusMessages });
+
 const materialStatusesInspectorService = new MaterialStatusesInspectorService(httpClient);
 const statuses = ref<CommunityMaterialStatus[] | null>(null);
 const loading = ref(false);
 const errorMessage = ref<string | null>(null);
+
 
 const hasSnapshot = computed(() => statuses.value !== null);
 
@@ -30,7 +36,7 @@ async function loadStatuses(): Promise<void> {
   try {
     statuses.value = await materialStatusesInspectorService.getStatuses();
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load the Material Status catalog.');
+    errorMessage.value = toErrorMessage(error, t('loadError'));
   } finally {
     loading.value = false;
   }
@@ -40,29 +46,29 @@ async function loadStatuses(): Promise<void> {
 <template>
   <TaskPageLayout class="material-statuses-inspector-page">
     <OfxPageHeader
-      eyebrow="Configuration"
-      title="Material Status Catalog"
-      description="Inspect the raw status names accepted by the service."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Allowed values, not effective lifecycle">
-      <p>This explicit GET returns only the allowed status names. It does not load materials, resolve a lifecycle status or expose a material list.</p>
-      <OfxButton variant="secondary" icon="open" v-if="!hasSnapshot" type="button" :disabled="loading" @click="loadStatuses">{{ loading ? 'Loading catalog…' : 'Load Material Status Catalog' }}</OfxButton>
-      <p v-else class="captured-message" role="status">Catalog captured. Refresh is intentionally unavailable on this page.</p>
+    <OfxSectionCard class="boundary-card" :title="t('allowed')">
+      <p>{{ t('allowedHelp') }}</p>
+      <OfxButton variant="secondary" icon="open" v-if="!hasSnapshot" type="button" :disabled="loading" @click="loadStatuses">{{ loading ? t('loading') : t('load') }}</OfxButton>
+      <p v-else class="captured-message" role="status">{{ t('captured') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard v-if="statuses" class="catalog-card" title="Published statuses">
+    <OfxSectionCard v-if="statuses" class="catalog-card" :title="t('published')">
       <div>
-        <p class="eyebrow">Raw server enum</p>
+        <p class="eyebrow">{{ t('rawEnum') }}</p>
       </div>
       <ul v-if="statuses.length > 0" class="status-list">
-        <li v-for="status in statuses" :key="status">{{ status }}</li>
+        <li v-for="status in statuses" :key="status">{{ materialStatusLabel(status, t) }}<span v-if="locale === 'pt-BR' && materialStatusLabel(status, t) !== status"> ({{ status }})</span></li>
       </ul>
-      <p v-else class="muted">The server published an empty Material Status catalog.</p>
+      <p v-else class="muted">{{ t('empty') }}</p>
     </OfxSectionCard>
-    <OfxSectionCard v-else-if="!loading" class="empty-state">Load the catalog to inspect the raw status enum.</OfxSectionCard>
+    <OfxSectionCard v-else-if="!loading" class="empty-state">{{ t('loadHint') }}</OfxSectionCard>
   </TaskPageLayout>
 </template>
 

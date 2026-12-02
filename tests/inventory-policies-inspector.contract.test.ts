@@ -1,3 +1,4 @@
+import { inventoryPolicyMessages } from '../src/modules/inventory-policies/inventory-policy-messages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -74,7 +75,7 @@ test('Inventory Policy editor uses one explicit detail GET and one complete-snap
   assert.match(service, /httpClient\.request<string>\('\/api\/secured\/configs\/inventorypolicy'/);
   assert.match(service, /method: 'POST'/);
   assert.match(service, /JSON\.stringify\(snapshot\)/);
-  assert.match(page, /Replace all policy rules/);
+  assert.match(page, /t\('replaceAll'\)/);
   assert.match(page, /reloadCapturedInventoryPolicy/);
   assert.match(page, /pendingSaveSnapshot/);
   assert.doesNotMatch(page, /setInterval|setTimeout/);
@@ -96,4 +97,13 @@ test('Inventory Policy editor requires a nonblank explicit ID', () => {
     () => buildInventoryPolicyDetailEndpoint('   '),
     /inventory policy ID is required/i,
   );
+});
+
+test('Inventory policy labels and replacement confirmation follow locale', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: inventoryPolicyMessages });
+  assert.equal(i18n.global.t('days'), 'Dias');
+  assert.ok(i18n.global.t('confirmReplacement', { id: 'P1', count: 2 }).includes('P1'));
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('days'), 'Days');
 });

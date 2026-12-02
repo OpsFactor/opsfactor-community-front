@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { calendarBucketLabel } from '@opsfactor/front-core';
+import { demandProfileMessages } from './demand-profile-messages';
 import {
   OfxConfirmDialog,
   OfxEditionAvailabilityMark,
@@ -23,10 +26,20 @@ import {
 } from './demand-execution-profiles.types';
 
 const demandExecutionProfilesInspectorService = new DemandExecutionProfilesInspectorService(httpClient);
+const { t } = useI18n({ messages: demandProfileMessages, useScope: 'local', inheritLocale: true });
 import { fetchCalendarProfiles, requireCalendarProfile, type CalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 
 const calendars = ref<CalendarProfile[]>([]);
-const calendarOptions = computed(() => calendars.value.map((calendar) => ({ value: calendar.id, label: `${calendar.id} — ${calendar.baseBucketSize} · ${calendar.numberOfBasePeriods} periods` })));
+/** Format the calendar horizon without changing the server's stored value. */
+function calendarPeriods(count: number | string | null | undefined): string {
+  if (count == null || String(count).trim() === '') return t('notConfigured');
+  const numericCount = Number(count);
+  return Number.isFinite(numericCount) ? t('common.calendarPeriods', numericCount) : `${count} ${t('common.periods')}`;
+}
+const calendarOptions = computed(() => calendars.value.map((calendar) => ({
+  value: calendar.id,
+  label: `${calendar.id} — ${calendarBucketLabel(calendar.baseBucketSize, t)} · ${calendarPeriods(calendar.numberOfBasePeriods)}`,
+})));
 const newCalendarProfileId = ref('');
 const selectedCalendar = computed(() => calendars.value.find((calendar) => calendar.id === draft.value?.calendarProfileId));
 const profiles = ref<CommunityDemandExecutionProfile[]>([]);
@@ -49,7 +62,7 @@ const isBusy = computed(() => loading.value || saving.value || copying.value);
 const profileOptions = computed(() => [
   {
     value: '',
-    label: profiles.value.length === 0 ? 'No profiles available yet' : 'Select execution profile',
+    label: profiles.value.length === 0 ? t('noProfiles') : t('selectProfile'),
   },
   ...profiles.value.map((profile) => ({
     value: profile.id,
@@ -57,7 +70,7 @@ const profileOptions = computed(() => [
   })),
 ]);
 const unitOfMeasureOptions = computed(() => [
-  { value: '', label: 'No default UOM' },
+  { value: '', label: t('noUom') },
   ...unitOfMeasureIds.value.map((unitOfMeasureId) => ({
     value: unitOfMeasureId,
     label: unitOfMeasureId,
@@ -97,7 +110,7 @@ async function loadProfiles(preferredProfileId = ''): Promise<void> {
     profiles.value = [];
     selectedProfileId.value = '';
     draft.value = null;
-    errorMessage.value = toErrorMessage(error, 'Unable to load Demand Planning execution profiles.');
+    errorMessage.value = toErrorMessage(error, t('loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -131,9 +144,9 @@ async function saveProfile(): Promise<void> {
     const snapshot = buildCommunityDemandExecutionProfileSaveRequest(draft.value);
     const response = await demandExecutionProfilesInspectorService.saveProfile(snapshot);
     await loadProfiles(snapshot.id);
-    resultMessage.value = response.trim() || `${snapshot.id} was saved successfully.`;
+    resultMessage.value = response.trim() || t('saved', { id: snapshot.id });
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to save Demand Planning execution profile.');
+    errorMessage.value = toErrorMessage(error, t('saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -165,11 +178,11 @@ async function createProfile(): Promise<void> {
 
   const id = newProfileId.value.trim();
   if (id.length === 0) {
-    errorMessage.value = 'Demand Planning execution profile ID is required.';
+    errorMessage.value = t('requiredId');
     return;
   }
   if (profiles.value.some((profile) => profile.id === id)) {
-    errorMessage.value = `Demand Planning execution profile ${id} already exists.`;
+    errorMessage.value = t('exists', { id });
     return;
   }
 
@@ -190,9 +203,9 @@ async function createProfile(): Promise<void> {
     await demandExecutionProfilesInspectorService.saveProfile(snapshot);
     closeCreateDialog();
     await loadProfiles(id);
-    resultMessage.value = `${id} was created successfully.`;
+    resultMessage.value = t('created', { id });
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to create Demand Planning execution profile.');
+    errorMessage.value = toErrorMessage(error, t('createFailed'));
   } finally {
     saving.value = false;
   }
@@ -207,7 +220,7 @@ function openCopyDialog(): void {
   }
 
   copiedProfileId.value = `${draft.value.id}_COPY`;
-  copiedProfileDescription.value = `Copy of ${draft.value.description || draft.value.id}`;
+  copiedProfileDescription.value = t('copyOf', { name: draft.value.description || draft.value.id });
   copyDialogOpen.value = true;
 
 }
@@ -230,11 +243,11 @@ async function copyProfile(): Promise<void> {
 
   const id = copiedProfileId.value.trim();
   if (id.length === 0) {
-    errorMessage.value = 'A new Demand Planning execution profile ID is required.';
+    errorMessage.value = t('requiredNewId');
     return;
   }
   if (profiles.value.some((profile) => profile.id === id)) {
-    errorMessage.value = `Demand Planning execution profile ${id} already exists.`;
+    errorMessage.value = t('exists', { id });
     return;
   }
 
@@ -251,9 +264,9 @@ async function copyProfile(): Promise<void> {
     await demandExecutionProfilesInspectorService.saveProfile(snapshot);
     closeCopyDialog();
     await loadProfiles(id);
-    resultMessage.value = `${id} was copied successfully.`;
+    resultMessage.value = t('copied', { id });
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to copy Demand Planning execution profile.');
+    errorMessage.value = toErrorMessage(error, t('copyFailed'));
   } finally {
     copying.value = false;
   }
@@ -270,20 +283,20 @@ onMounted(async () => {
 <template>
   <TaskPageLayout>
     <OfxPageHeader
-      eyebrow="Demand Planning"
-      title="Demand Execution Profiles"
-      description="Configure profile identity, planning calendar, and the default unit of measure."
+      :eyebrow="t('area')"
+      :title="t('title')"
+      :description="t('intro')"
     >
       <template #actions>
         <div class="flex flex-wrap justify-end gap-2 items-center">
           <OfxButton variant="create" icon="new" type="button" :disabled="isBusy" @click="openCreateDialog">
-            New profile
+            {{ t('newProfile') }}
           </OfxButton>
           <OfxButton variant="copy" icon="copy" type="button" :disabled="!draft || isBusy" @click="openCopyDialog">
-            Copy profile
+            {{ t('copyProfile') }}
           </OfxButton>
           <OfxButton variant="primary" icon="save" type="button" :disabled="!draft || isBusy" @click="saveProfile">
-            {{ saving ? 'Saving profile...' : 'Save profile' }}
+            {{ saving ? t('saving') : t('save') }}
           </OfxButton>
         </div>
       </template>
@@ -293,100 +306,100 @@ onMounted(async () => {
     <p v-if="resultMessage" class="message message-success" role="status">{{ resultMessage }}</p>
 
     <OfxSectionCard
-      title="Profile selection"
-      description="Select the demand execution profile whose Community parameters you want to edit."
+      :title="t('selection')"
+      :description="t('selectionHelp')"
     >
       <OfxSelectField
         :model-value="selectedProfileId"
-        label="Execution profile"
+        :label="t('executionProfile')"
         :options="profileOptions"
         :disabled="isBusy"
         :loading="loading"
-        loading-label="Loading profiles..."
+        :loading-label="t('loading')"
         @update:model-value="selectProfileById"
       />
     </OfxSectionCard>
 
     <form v-if="draft" class="space-y-4" @submit.prevent="saveProfile">
       <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
-        <OfxSectionCard class="!h-auto min-w-0" title="Profile identity" description="Identify this execution profile before configuring its planning behavior.">
+        <OfxSectionCard class="!h-auto min-w-0" :title="t('identity')" :description="t('identityHelp')">
           <div class="grid gap-4 md:grid-cols-2">
-            <OfxTextField :model-value="draft.id" label="Profile id" disabled />
-            <OfxTextField v-model="draft.description" label="Profile description" :disabled="isBusy" />
+            <OfxTextField :model-value="draft.id" :label="t('profileId')" disabled />
+            <OfxTextField v-model="draft.description" :label="t('profileDescription')" :disabled="isBusy" />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard class="!h-auto !overflow-visible min-w-0" title="Planning calendar" description="The selected calendar defines the time buckets and planning horizon.">
+        <OfxSectionCard class="!h-auto !overflow-visible min-w-0" :title="t('calendar')" :description="t('calendarHelp')">
           <div class="min-w-0 space-y-4">
-            <OfxSelectField v-model="draft.calendarProfileId" label="Calendar profile" :options="calendarOptions" :disabled="isBusy">
+            <OfxSelectField v-model="draft.calendarProfileId" :label="t('calendarProfile')" :options="calendarOptions" :disabled="isBusy">
               <template #label-action>
                 <span class="group relative inline-flex">
-                  <RouterLink to="/configuration/calendars" target="_blank" rel="noopener noreferrer" class="inline-flex h-5 w-5 items-center justify-center rounded text-[color:var(--ofx-text-muted)] hover:text-[color:var(--ofx-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ofx-primary)]" aria-label="Configure calendar profiles in a new tab">
+                  <RouterLink to="/configuration/calendars" target="_blank" rel="noopener noreferrer" class="inline-flex h-5 w-5 items-center justify-center rounded text-[color:var(--ofx-text-muted)] hover:text-[color:var(--ofx-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ofx-primary)]" :aria-label="t('configureCalendar')">
                     <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M11.75 3.5h4.75v4.75M16.5 3.5l-7.25 7.25M15 11.25V15a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V6.5A1.5 1.5 0 0 1 5 5h3.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                   </RouterLink>
-                  <span role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-52 -translate-x-1/2 rounded-lg border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-overlay)] px-2.5 py-2 text-xs font-normal text-[color:var(--ofx-text)] shadow-[var(--ofx-shadow-lg)] group-hover:block group-focus-within:block">Open calendar profile settings in a new tab. Create or edit the calendar used by this execution profile.</span>
+                  <span role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-52 -translate-x-1/2 rounded-lg border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-overlay)] px-2.5 py-2 text-xs font-normal text-[color:var(--ofx-text)] shadow-[var(--ofx-shadow-lg)] group-hover:block group-focus-within:block">{{ t('calendarTooltip') }}</span>
                 </span>
               </template>
             </OfxSelectField>
             <dl v-if="selectedCalendar" class="grid grid-cols-2 gap-4 rounded-[10px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] p-4">
               <div>
-                <dt class="text-xs text-[color:var(--ofx-text-muted)]">Time bucket</dt>
-                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ selectedCalendar.baseBucketSize }}</dd>
+                <dt class="text-xs text-[color:var(--ofx-text-muted)]">{{ t('bucket') }}</dt>
+                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ calendarBucketLabel(selectedCalendar.baseBucketSize, t) }}</dd>
               </div>
               <div>
-                <dt class="text-xs text-[color:var(--ofx-text-muted)]">Planning horizon</dt>
-                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ selectedCalendar.numberOfBasePeriods == null ? 'Not configured' : `${selectedCalendar.numberOfBasePeriods} periods` }}</dd>
+                <dt class="text-xs text-[color:var(--ofx-text-muted)]">{{ t('horizon') }}</dt>
+                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ calendarPeriods(selectedCalendar.numberOfBasePeriods) }}</dd>
               </div>
             </dl>
-            <p v-if="!selectedCalendar" class="text-sm text-[color:var(--ofx-text-muted)]">Select a simple calendar before saving or running this profile.</p>
+            <p v-if="!selectedCalendar" class="text-sm text-[color:var(--ofx-text-muted)]">{{ t('selectCalendar') }}</p>
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard class="!h-auto min-w-0" title="Demand analysis" description="Historical sales, units of measure, and aggregation settings.">
+        <OfxSectionCard class="!h-auto min-w-0" :title="t('analysis')" :description="t('analysisHelp')">
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               model-value="Sell-out"
-              label="Historical sales document type"
+              :label="t('historicalDocument')"
               :options="[{ label: 'Sell-out', value: 'Sell-out' }]"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxSelectField
               v-model="draft.defaultDemandPlanningUomId"
-              label="Default UOM"
+              :label="t('defaultUom')"
               :options="unitOfMeasureOptions"
               :disabled="isBusy"
             />
             <OfxSelectField
               model-value=""
-              label="Material aggregation level for MAPE"
-              :options="[{ label: 'Consolidated', value: '' }]"
+              :label="t('materialMape')"
+              :options="[{ label: t('consolidated'), value: '' }]"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxSelectField
               model-value=""
-              label="Location aggregation level for MAPE"
-              :options="[{ label: 'Consolidated', value: '' }]"
+              :label="t('locationMape')"
+              :options="[{ label: t('consolidated'), value: '' }]"
               locked
               locked-label="Pro / Enterprise"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard class="!h-auto min-w-0" title="Forecast and collaboration" description="Planner edit window and default auto-fit configuration.">
+        <OfxSectionCard class="!h-auto min-w-0" :title="t('forecast')" :description="t('forecastHelp')">
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               model-value=""
-              label="Default auto-fit configuration"
-              :options="[{ label: 'None', value: '' }]"
+              :label="t('defaultAutofit')"
+              :options="[{ label: t('none'), value: '' }]"
               locked
               locked-label="Pro / Enterprise"
             />
             <div class="md:col-span-2">
               <OfxToggleField
                 :model-value="false"
-                label="Limit manual inputs to an edit window"
+                :label="t('editWindow')"
                 locked
                 locked-label="Pro / Enterprise"
               />
@@ -396,7 +409,7 @@ onMounted(async () => {
       </div>
 
       <OfxSectionCard
-        title="Auto-fit execution"
+        :title="t('autofit')"
         class="auto-fit-pro-section"
       >
         <template #actions>
@@ -407,49 +420,49 @@ onMounted(async () => {
 
     <OfxEmptyState
       v-else-if="!loading"
-      title="No demand execution profile selected"
-      description="Create a new profile or choose one from the selector above."
+      :title="t('empty')"
+      :description="t('emptyHelp')"
     />
   </TaskPageLayout>
 
   <OfxConfirmDialog
     :open="createDialogOpen"
     confirm-tone="create"
-    title="Create demand execution profile"
-    description="Set the identifier, description, and calendar for the new Community profile."
-    :confirm-label="saving ? 'Creating profile...' : 'Create profile'"
-    cancel-label="Cancel"
+    :title="t('createTitle')"
+    :description="t('createHelp')"
+    :confirm-label="saving ? t('creating') : t('create')"
+    :cancel-label="t('cancel')"
     @cancel="closeCreateDialog"
     @confirm="createProfile"
   >
     <div class="space-y-4">
-      <OfxTextField v-model="newProfileId" label="Profile ID" placeholder="DP_MONTHLY_BASE" />
-      <OfxTextField v-model="newProfileDescription" label="Description" placeholder="Profile description" />
-      <OfxSelectField v-model="newCalendarProfileId" label="Calendar profile" :options="calendarOptions" />
+      <OfxTextField v-model="newProfileId" :label="t('profileId')" placeholder="DP_MONTHLY_BASE" />
+      <OfxTextField v-model="newProfileDescription" :label="t('profileDescription')" :placeholder="t('profileDescription')" />
+      <OfxSelectField v-model="newCalendarProfileId" :label="t('calendarProfile')" :options="calendarOptions" />
     </div>
   </OfxConfirmDialog>
 
   <OfxConfirmDialog
     :open="copyDialogOpen"
     confirm-tone="copy"
-    title="Copy demand execution profile"
-    :description="draft ? `Create a new Community profile from ${draft.id} without changing the source profile.` : ''"
-    :confirm-label="copying ? 'Copying profile...' : 'Copy profile'"
-    cancel-label="Cancel"
+    :title="t('copyTitle')"
+    :description="draft ? t('copyHelp', { id: draft.id }) : ''"
+    :confirm-label="copying ? t('copying') : t('copyProfile')"
+    :cancel-label="t('cancel')"
     @cancel="closeCopyDialog"
     @confirm="copyProfile"
   >
     <div class="space-y-4">
       <OfxTextField
         v-model="copiedProfileId"
-        label="New profile ID"
+        :label="t('newId')"
         placeholder="DP_MONTHLY_COPY"
-        help-text="The new ID must not already exist."
+        :help-text="t('newIdHelp')"
       />
       <OfxTextField
         v-model="copiedProfileDescription"
-        label="New profile description"
-        placeholder="Demand execution profile description"
+        :label="t('newDescription')"
+        :placeholder="t('descriptionPlaceholder')"
       />
     </div>
   </OfxConfirmDialog>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { locationCriteriaMessages } from './location-criteria-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -6,10 +8,21 @@ import { httpClient } from '../../services/community-authentication.service';
 import { LocationClusterCriteriaCatalogService } from './location-cluster-criteria.service';
 import type { CommunityLocationClusterCriterion } from './location-cluster-criteria.types';
 
+const { t, locale } = useI18n({ useScope: 'local', messages: locationCriteriaMessages });
+
 const locationClusterCriteriaCatalogService = new LocationClusterCriteriaCatalogService(httpClient);
 const criteria = ref<CommunityLocationClusterCriterion[] | null>(null);
 const loading = ref(false);
 const errorMessage = ref<string | null>(null);
+
+/** Map only the criteria declared by the backend, retaining unknown extensions. */
+const criterionMessageKeys: Readonly<Record<string, string>> = {
+  'Location Type': 'locationType', Characteristic: 'characteristic', 'Country / State': 'countryState',
+};
+function criterionLabel(value: string): string {
+  const key = criterionMessageKeys[value];
+  return key ? t(key) : value;
+}
 
 const hasSnapshot = computed(() => criteria.value !== null);
 
@@ -30,7 +43,7 @@ async function loadCriteria(): Promise<void> {
   try {
     criteria.value = await locationClusterCriteriaCatalogService.getCriteria();
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load the Location Cluster criteria catalog.');
+    errorMessage.value = toErrorMessage(error, t('loadError'));
   } finally {
     loading.value = false;
   }
@@ -40,29 +53,29 @@ async function loadCriteria(): Promise<void> {
 <template>
   <TaskPageLayout class="location-cluster-criteria-catalog-page">
     <OfxPageHeader
-      eyebrow="Configuration"
-      title="Location Cluster Criteria Catalog"
-      description="Inspect the raw criterion names accepted by the service."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Allowed values, not cluster state">
-      <p>This explicit GET returns only allowed criterion names. It does not load clusters, saved rules, members, effective allocation or eligibility.</p>
-      <OfxButton variant="secondary" icon="open" v-if="!hasSnapshot" type="button" :disabled="loading" @click="loadCriteria">{{ loading ? 'Loading catalog…' : 'Load allowed criteria' }}</OfxButton>
-      <p v-else class="captured-message" role="status">Catalog captured. Refresh is intentionally unavailable on this page.</p>
+    <OfxSectionCard class="boundary-card" :title="t('allowed')">
+      <p>{{ t('allowedHelp') }}</p>
+      <OfxButton variant="secondary" icon="open" v-if="!hasSnapshot" type="button" :disabled="loading" @click="loadCriteria">{{ loading ? t('loading') : t('load') }}</OfxButton>
+      <p v-else class="captured-message" role="status">{{ t('captured') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard v-if="criteria" class="catalog-card" title="Published criteria">
+    <OfxSectionCard v-if="criteria" class="catalog-card" :title="t('published')">
       <div>
-        <p class="eyebrow">Raw server enum</p>
+        <p class="eyebrow">{{ t('rawEnum') }}</p>
       </div>
       <ul v-if="criteria.length > 0" class="criteria-list">
-        <li v-for="criterion in criteria" :key="criterion">{{ criterion }}</li>
+        <li v-for="criterion in criteria" :key="criterion">{{ criterionLabel(criterion) }}<span v-if="locale === 'pt-BR' && criterionLabel(criterion) !== criterion"> ({{ criterion }})</span></li>
       </ul>
-      <p v-else class="muted">The server published an empty Location Cluster criteria catalog.</p>
+      <p v-else class="muted">{{ t('empty') }}</p>
     </OfxSectionCard>
-    <OfxSectionCard v-else-if="!loading" class="empty-state">Load the catalog to inspect the raw criterion enum.</OfxSectionCard>
+    <OfxSectionCard v-else-if="!loading" class="empty-state">{{ t('loadHint') }}</OfxSectionCard>
   </TaskPageLayout>
 </template>
 

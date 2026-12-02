@@ -33,3 +33,14 @@ test('Community router exposes the documented narrow operational routes outside 
   assert.match(routerSource, /path: '\/demand-planning\/demand-analysis',[\s\S]*?redirect: '\/demand-planning\/cluster-level-configuration'/);
   assert.doesNotMatch(routerSource, /@\/modules\/demand-analysis\/DemandAnalysisPage\.vue/);
 });
+
+test('Deployment confirmation translates without changing route identifiers', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { deploymentMessages } = await import('../src/modules/deployment/deployment-messages.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: deploymentMessages });
+  const message = i18n.global.t('confirmDescription', { origin: 'A', destination: 'B', material: 'SKU' });
+  assert.ok(message.includes('A') && message.includes('B') && message.includes('SKU'));
+  assert.equal(i18n.global.t('manyDays', { count: 2 }), '2 dias');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('manyDays', { count: 2 }), '2 days');
+});

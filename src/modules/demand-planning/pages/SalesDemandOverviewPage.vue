@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/app/i18n';
+import { useI18n } from 'vue-i18n';
+import { salesOverviewMessages } from './sales-overview-messages';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { OfxButton, OfxEntityMultiSelect, OfxKpiCard } from '@opsfactor/front-shell';
 import OfxPivotTable from '@/components/ofx/data-display/OfxPivotTable.vue';
@@ -30,6 +33,8 @@ import {
   type DemandPlanSalesHistoryResponse,
   type DemandPlanVersionOptionDto,
 } from '@/modules/demand-planning/services/sales-demand-overview.service';
+
+const { t } = useI18n({ useScope: 'local', messages: salesOverviewMessages, inheritLocale: true });
 
 type StandardSeries = 'Sales' | 'Demand Plan';
 type MetricId = 'quantity';
@@ -70,14 +75,14 @@ const COMMUNITY_FIXED_HISTORY_OPTIONS = [
  * Aggregation remains a local visualization choice rather than a private
  * request contract.
  */
-const COMMUNITY_DETAIL_LEVEL_OPTIONS = [
-  { label: 'Detailed by material and location', value: 'dfu' },
-];
+const communityDetailLevelOptions = computed(() => [
+  { label: t('detailOption'), value: 'dfu' },
+]);
 
 const isBootstrapping = ref(true);
 const isLoadingOverview = ref(false);
-const loadError = ref<string | null>(null);
-const workspaceError = ref<string | null>(null);
+const loadError = ref<'selectorsError' | null>(null);
+const workspaceError = ref<'periodError' | 'reportError' | null>(null);
 const report = ref<DemandPlanSalesHistoryResponse | null>(null);
 const selectionCollapsed = ref(false);
 
@@ -136,10 +141,10 @@ function formatPeriodLabel(value: string, granularity: string) {
   if (Number.isNaN(parsedDate.getTime())) return value;
 
   if (granularity === 'month') {
-    return new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit' }).format(parsedDate);
+    return new Intl.DateTimeFormat(i18n.global.locale.value, { month: 'short', year: '2-digit' }).format(parsedDate);
   }
 
-  return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: 'short' }).format(parsedDate);
+  return new Intl.DateTimeFormat(i18n.global.locale.value, { day: '2-digit', month: 'short' }).format(parsedDate);
 }
 
 function mapSeriesName(value: unknown): StandardSeries | null {
@@ -150,7 +155,7 @@ function mapSeriesName(value: unknown): StandardSeries | null {
 }
 
 function formatNumber(value: number, maxFractionDigits = 2) {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(i18n.global.locale.value, {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxFractionDigits,
   }).format(value);
@@ -181,8 +186,8 @@ function inferFilterGroup(key: string): FilterGroup {
 }
 
 function getFilterLabel(key: string) {
-  if (key === 'locationId') return 'Location';
-  if (key === 'materialId') return 'Material';
+  if (key === 'locationId') return t('location');
+  if (key === 'materialId') return t('material');
 
   const materialCharacteristic = materialLocationCatalog.value.materialCharacteristics
     .find((characteristic) => characteristic.caracteristicaId === key);
@@ -240,9 +245,9 @@ function computeEffectiveAverage(values: number[]) {
 }
 
 const demandPlanOptions = computed(() => [
-  { label: 'Only show historical sales', value: '' },
+  { label: t('historicalOnlyOption'), value: '' },
   ...demandPlanVersions.value.map((plan) => ({
-    label: `${plan.id} - ${plan.periodoReferencia ?? 'No period'} - ${plan.descricao}`,
+    label: `${plan.id} - ${plan.periodoReferencia ?? t('noPeriod')} - ${plan.descricao}`,
     value: String(plan.id),
   })),
 ]);
@@ -250,15 +255,15 @@ const demandPlanOptions = computed(() => [
 const historicalSalesTypeOptions = computed(() => [
   {
     label: selectedDemandPlanId.value
-      ? 'Inferred from the selected demand plan'
-      : 'Select a historical sales type',
+      ? t('inferred')
+      : t('selectSales'),
     value: '',
   },
   ...COMMUNITY_FIXED_HISTORY_OPTIONS,
 ]);
 
 const uomOptions = computed(() => [
-  { label: 'Select a unit of measure', value: '' },
+  { label: t('selectUnit'), value: '' },
   ...uomIds.value.map((uomId) => ({
     label: uomId,
     value: uomId,
@@ -273,7 +278,7 @@ const demandPlanPeriodOptions = computed<OfxSelectOption[]>(() =>
 );
 
 const metricOptions = computed(() => [{
-  label: selectedUomId.value ? `Quantity (${selectedUomId.value})` : 'Quantity',
+  label: selectedUomId.value ? `${t('quantity')} (${selectedUomId.value})` : t('quantity'),
   value: 'quantity',
 }]);
 
@@ -296,14 +301,14 @@ const canOpenOverview = computed(() =>
 const compactSelectionSummary = computed(() => [
   selectedDemandPlanMeta.value
     ? `${selectedDemandPlanMeta.value.id} - ${selectedDemandPlanMeta.value.descricao}`
-    : 'Historical sales only',
-  selectedUomId.value || 'No UOM',
-  'Material/location detail',
-  `${selectedHistoricalPeriods.value || '12'} periods`,
+    : t('historicalOnly'),
+  selectedUomId.value || t('noUnit'),
+  t('materialLocationDetail'),
+  t('periods', { count: selectedHistoricalPeriods.value || '12' }),
   selectedDemandPlanId.value
     ? selectedDemandPlanPeriodReferenceDates.value.length
-      ? `${selectedDemandPlanPeriodReferenceDates.value.length} plan periods`
-      : 'All plan periods'
+      ? t('selectedPlanPeriods', { count: selectedDemandPlanPeriodReferenceDates.value.length })
+      : t('allPlanPeriods')
     : null,
 ].filter((item): item is string => Boolean(item)));
 
@@ -451,7 +456,7 @@ watch(selectedDemandPlanId, async (demandPlanId) => {
     }
   } catch {
     if (currentRequestToken === demandPlanPeriodRequestToken) {
-      workspaceError.value = 'The selected Demand Plan periods could not be loaded.';
+      workspaceError.value = 'periodError';
     }
   }
 });
@@ -477,7 +482,7 @@ const activeSeriesValues = computed(() =>
 const visibleChartSeries = computed(() => {
   const series = [
     {
-      name: 'Sales',
+      name: t('sales'),
       color: '#58a6ff',
       data: activeSeriesValues.value.sales.map((value) => (value === 0 ? null : value)),
     },
@@ -485,7 +490,7 @@ const visibleChartSeries = computed(() => {
 
   if (hasDemandPlanContext.value) {
     series.push({
-      name: 'Demand Plan',
+      name: t('plan'),
       color: '#ff8f6b',
       data: activeSeriesValues.value.demandPlan.map((value) => (value === 0 ? null : value)),
     });
@@ -517,7 +522,7 @@ const chartOption = computed(() => ({
   },
   yAxis: {
     type: 'value',
-    name: selectedMetricMeta.value?.label ?? 'Value',
+    name: selectedMetricMeta.value?.label ?? t('value'),
     axisLabel: {
       color: 'rgba(201,213,241,0.54)',
       formatter: (value: unknown) => formatMetricValue(toNumber(value), selectedMetricId.value),
@@ -533,22 +538,25 @@ const chartOption = computed(() => ({
     data: series.data,
     lineStyle: { color: series.color, width: 3 },
     itemStyle: { color: series.color },
-    areaStyle: { color: series.name === 'Sales' ? 'rgba(88,166,255,0.12)' : 'rgba(255,143,107,0.12)' },
+    areaStyle: { color: series.color === '#58a6ff' ? 'rgba(88,166,255,0.12)' : 'rgba(255,143,107,0.12)' },
   })),
 }));
 
-const pivotMeasureField = computed(() => selectedMetricMeta.value?.label ?? 'Selected Metric');
+// A chave física da medida permanece estável para conservar a configuração da tabela.
+const pivotMeasureField = computed(() => selectedUomId.value ? `Quantity (${selectedUomId.value})` : 'Quantity');
 
 const pivotRows = computed(() =>
   filteredRows.value.map((row) => {
     const pivotRow: Record<string, unknown> = {
-      Series: row.series,
+      Series: row.series === 'Sales' ? t('sales') : t('plan'),
       Period: toPivotPeriodValue(row.periodRaw),
       [pivotMeasureField.value]: getMetricValue(row, selectedMetricId.value),
     };
 
     pivotDimensionKeys.value.forEach((key) => {
-      pivotRow[getFilterLabel(key)] = row.dimensions[key] ?? '—';
+      // Os nomes físicos não variam com o idioma; características do cliente permanecem intactas.
+      const pivotKey = key === 'locationId' ? 'Location' : key === 'materialId' ? 'Material' : getFilterLabel(key);
+      pivotRow[pivotKey] = row.dimensions[key] ?? '—';
     });
 
     return pivotRow;
@@ -558,7 +566,7 @@ const pivotRows = computed(() =>
 const pivotMeasures = computed(() => [
   {
     field: pivotMeasureField.value,
-    label: pivotMeasureField.value,
+    label: selectedMetricMeta.value?.label ?? t('selectedMetric'),
     aggregation: 'sum' as const,
     allowAggregationChange: false,
     allowedAggregations: ['sum' as const],
@@ -575,7 +583,7 @@ const kpiSections = computed(() => [
     cards: [
       {
         key: 'historical-quantity',
-        label: selectedUomId.value ? `Historical Sales Avg (${selectedUomId.value})` : 'Historical Sales Avg (Quantity)',
+        label: `${t('historicalAvg')} (${selectedUomId.value || t('quantity')})`,
         value: formatMetricValue(computeEffectiveAverage(quantitySeriesValues.value.sales), 'quantity'),
         requiredEdition: undefined,
         tone: 'default' as const,
@@ -583,7 +591,7 @@ const kpiSections = computed(() => [
       ...(hasDemandPlanContext.value
         ? [{
             key: 'demand-quantity',
-            label: selectedUomId.value ? `Demand Plan Avg (${selectedUomId.value})` : 'Demand Plan Avg (Quantity)',
+            label: `${t('planAvg')} (${selectedUomId.value || t('quantity')})`,
             value: formatMetricValue(computeEffectiveAverage(quantitySeriesValues.value.demandPlan), 'quantity'),
             requiredEdition: undefined,
             tone: 'success' as const,
@@ -600,14 +608,14 @@ const kpiSections = computed(() => [
     cards: [
       {
         key: 'historical-gross',
-        label: 'Historical Sales Avg (Gross)',
+        label: `${t('historicalAvg')} (${t('gross')})`,
         value: '—',
         requiredEdition: 'Pro / Enterprise' as const,
         tone: 'default' as const,
       },
       {
         key: 'demand-gross',
-        label: 'Demand Plan Avg (Gross)',
+        label: `${t('planAvg')} (${t('gross')})`,
         value: '—',
         requiredEdition: 'Pro / Enterprise' as const,
         tone: 'default' as const,
@@ -620,14 +628,14 @@ const kpiSections = computed(() => [
     cards: [
       {
         key: 'historical-net',
-        label: 'Historical Sales Avg (Net)',
+        label: `${t('historicalAvg')} (${t('net')})`,
         value: '—',
         requiredEdition: 'Pro / Enterprise' as const,
         tone: 'default' as const,
       },
       {
         key: 'demand-net',
-        label: 'Demand Plan Avg (Net)',
+        label: `${t('planAvg')} (${t('net')})`,
         value: '—',
         requiredEdition: 'Pro / Enterprise' as const,
         tone: 'default' as const,
@@ -655,7 +663,7 @@ async function bootstrapPage() {
     materialLocationCatalog.value = scopeCatalog;
     initialScope.value = createEmptyMaterialLocationScope(scopeCatalog);
   } catch (error) {
-    loadError.value = 'The Sales/Demand Overview selectors could not be loaded from the backend.';
+    loadError.value = 'selectorsError';
   } finally {
     isBootstrapping.value = false;
   }
@@ -684,7 +692,7 @@ async function openOverview() {
     selectedMetricId.value = 'quantity';
   } catch (error) {
     report.value = null;
-    workspaceError.value = 'The backend rejected the Sales/Demand Overview request.';
+    workspaceError.value = 'reportError';
   } finally {
     isLoadingOverview.value = false;
   }
@@ -708,90 +716,90 @@ onMounted(() => {
 <template>
   <DashboardPageLayout class="sales-demand-overview-page">
     <OfxPageHeader
-      eyebrow="Demand Planning"
-      title="Sales/Demand Overview"
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
     />
 
     <div v-if="isBootstrapping" class="space-y-6">
-      <OfxLoadingState label="Loading Sales/Demand Overview selectors" />
+      <OfxLoadingState :label="t('loadingSelectors')" />
       <OfxLoadingState />
     </div>
 
     <OfxEmptyState
       v-else-if="loadError"
-      title="Sales/Demand Overview unavailable"
-      :description="loadError"
+      :title="t('unavailable')"
+      :description="t(loadError)"
     />
 
     <template v-else>
       <OfxSectionCard
         v-if="!selectionCollapsed || !report"
-        title="Selection Workspace"
-        description="Choose the initial scope once. After loading, use the workspace filters to explore the available data."
+        :title="t('selection')"
+        :description="t('selectionHelp')"
       >
         <div class="space-y-6">
           <div class="grid gap-6 xl:grid-cols-2">
             <OfxSectionCard
-              title="Historical Sales"
-              description="Choose the past horizon and the sales document to compare."
+              :title="t('historicalSales')"
+              :description="t('historicalHelp')"
             >
               <div class="grid gap-4 md:grid-cols-2">
                 <OfxTextField
                   :model-value="selectedHistoricalPeriods"
-                  label="Historical horizon"
+                  :label="t('historicalHorizon')"
                   type="number"
                   placeholder="12"
-                  help-text="Use daily, weekly, or monthly periods."
+                  :help-text="t('historicalHorizonHelp')"
                   @update:model-value="selectedHistoricalPeriods = $event"
                 />
 
                 <OfxSelectField
                   :model-value="selectedHistoricalSalesType"
-                  label="Sales document type"
+                  :label="t('salesDocument')"
                   :options="historicalSalesTypeOptions"
                   :disabled="hasDemandPlanContext"
                   :help-text="hasDemandPlanContext
-                    ? 'Sell-out is inferred from the selected Demand Plan in Community.'
-                    : 'Required when no Demand Plan version is selected.'"
+                    ? t('inferredHelp')
+                    : t('requiredHelp')"
                   @update:model-value="selectedHistoricalSalesType = $event as 'Sell-out' | ''"
                 />
 
                 <OfxSelectField
                   :model-value="selectedUomId"
-                  label="Unit of measure"
+                  :label="t('unit')"
                   :options="uomOptions"
                   @update:model-value="selectedUomId = $event"
                 />
 
                 <OfxSelectField
                   model-value="dfu"
-                  label="Detail level"
-                  :options="COMMUNITY_DETAIL_LEVEL_OPTIONS"
-                  help-text="This view uses the DFU detail level."
+                  :label="t('detail')"
+                  :options="communityDetailLevelOptions"
+                  :help-text="t('detailHelp')"
                 />
               </div>
             </OfxSectionCard>
 
             <OfxSectionCard
-              title="Demand Plan"
-              description="Leave the plan empty to analyse only historical sales."
+              :title="t('plan')"
+              :description="t('planHelp')"
             >
               <div class="grid gap-4">
                 <OfxSelectField
                   :model-value="selectedDemandPlanId"
-                  label="Demand plan version"
+                  :label="t('planVersion')"
                   :options="demandPlanOptions"
-                  help-text="Leave empty to open historical sales only."
+                  :help-text="t('planVersionHelp')"
                   @update:model-value="selectedDemandPlanId = $event"
                 />
 
                 <OfxEntityMultiSelect
                   v-model="selectedDemandPlanPeriodReferenceDates"
-                  label="Demand Plan periods"
+                  :label="t('planPeriods')"
                   :options="demandPlanPeriodOptions"
                   :disabled="!selectedDemandPlanId"
-                  placeholder="All Periods Selected"
-                  help-text="An empty selection reads the complete Demand Plan horizon."
+                  :placeholder="t('allPeriods')"
+                  :help-text="t('planPeriodsHelp')"
                 />
               </div>
             </OfxSectionCard>
@@ -799,14 +807,14 @@ onMounted(() => {
 
           <div class="space-y-3">
             <div>
-              <h2 class="text-base font-semibold text-white/90">Filters</h2>
-              <p class="mt-1 text-sm text-white/54">These filters restrict the dataset extracted from the backend.</p>
+              <h2 class="text-base font-semibold text-white/90">{{ t('filters') }}</h2>
+              <p class="mt-1 text-sm text-white/54">{{ t('filtersHelp') }}</p>
             </div>
             <MaterialLocationScopeFilters
               v-model="initialScope"
               :catalog="materialLocationCatalog"
-              title="Material and location filters"
-              description="Choose individual materials, locations or their public characteristics. Empty selections include the complete active scope."
+              :title="t('scopeTitle')"
+              :description="t('scopeHelp')"
             />
           </div>
 
@@ -817,13 +825,13 @@ onMounted(() => {
               :disabled="!canOpenOverview || isLoadingOverview"
               @click="openOverview"
             >
-              {{ isLoadingOverview ? 'Loading overview...' : 'Open overview' }}
+              {{ isLoadingOverview ? t('opening') : t('open') }}
             </OfxButton>
 
             <p class="text-sm text-white/46">
               {{ hasDemandPlanContext
-                ? 'Sell-out quantity is inferred from the selected plan.'
-                : 'Choose Sell-out to open historical sales without a demand plan.' }}
+                ? t('inferredQuantity')
+                : t('chooseSellout') }}
             </p>
           </div>
         </div>
@@ -833,25 +841,25 @@ onMounted(() => {
         v-if="workspaceError"
         class="rounded-[12px] border border-[color:rgb(182_76_76_/_0.28)] bg-[color:rgb(84_24_24_/_0.34)] px-4 py-4 text-sm text-[color:rgb(255_211_211_/_0.92)]"
       >
-        {{ workspaceError }}
+        {{ t(workspaceError) }}
       </div>
 
       <div v-if="!report && !isLoadingOverview" class="space-y-6">
         <OfxEmptyState
-          title="Open the overview workspace"
-          description="Choose a Demand Plan or historical sales type, then select a quantity unit."
+          :title="t('openTitle')"
+          :description="t('openHelp')"
         />
       </div>
 
       <div v-else-if="isLoadingOverview" class="space-y-6">
-        <OfxLoadingState label="Running the Sales/Demand Overview report" />
+        <OfxLoadingState :label="t('loadingReport')" />
       </div>
 
       <template v-else-if="report && hasOverviewData">
         <OfxSectionCard
           v-if="selectionCollapsed"
-          title="Loaded Selection"
-          description="The initial selection is closed. Use the filters below to explore the loaded data."
+          :title="t('loaded')"
+          :description="t('loadedHelp')"
         >
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2 text-sm text-white/68">
@@ -869,24 +877,24 @@ onMounted(() => {
 
               @click="reopenSelection"
             >
-              Change initial selection
+              {{ t('changeSelection') }}
             </OfxButton>
           </div>
         </OfxSectionCard>
 
         <OfxSectionCard
-          title="Workspace Filters"
-          description="These filters run locally on the dataset already loaded, using only values that exist in the returned base."
+          :title="t('workspaceFilters')"
+          :description="t('workspaceHelp')"
         >
           <template #actions>
             <OfxButton variant="filter" icon="close" size="compact" :disabled="!hasActiveLocalFilters" @click="clearLocalFilters">
-              Clear filters
+              {{ t('clear') }}
             </OfxButton>
           </template>
 
           <OfxOperationFilters
-            title="Filter Current Base"
-            description="Only values present in the loaded dataset appear here. Changes update both chart and pivot immediately."
+            :title="t('filterBase')"
+            :description="t('filterBaseHelp')"
           >
             <template #materials>
               <OfxMaterialCharacteristicsFilter
@@ -895,7 +903,7 @@ onMounted(() => {
                 v-model="localFilterValues[filter.key]"
                 :label="filter.label"
                 :options="filter.options"
-                placeholder="All loaded materials"
+                :placeholder="t('allMaterials')"
               />
             </template>
 
@@ -906,7 +914,7 @@ onMounted(() => {
                 v-model="localFilterValues[filter.key]"
                 :label="filter.label"
                 :options="filter.options"
-                placeholder="All loaded locations"
+                :placeholder="t('allLocations')"
               />
             </template>
 
@@ -917,7 +925,7 @@ onMounted(() => {
                 v-model="localFilterValues[filter.key]"
                 :label="filter.label"
                 :options="filter.options"
-                placeholder="All values"
+                :placeholder="t('allValues')"
               />
             </template>
 
@@ -928,16 +936,16 @@ onMounted(() => {
                 v-model="localFilterValues[filter.key]"
                 :label="filter.label"
                 :options="filter.options"
-                placeholder="All values"
+                :placeholder="t('allValues')"
               />
             </template>
 
             <template #custom-selectors>
               <OfxSelectField
                 :model-value="selectedMetricId"
-                label="Display metric"
+                :label="t('metric')"
                 :options="metricOptions"
-                help-text="Gross and net sales measures are not available in the current edition."
+                :help-text="t('metricHelp')"
                 locked
                 locked-label="Pro / Enterprise"
                 @update:model-value="selectedMetricId = $event as MetricId"
@@ -965,15 +973,15 @@ onMounted(() => {
           </div>
 
           <OfxSectionCard
-            :title="selectedMetricMeta?.label ? `${hasDemandPlanContext ? 'Historical Sales vs Demand Plan' : 'Historical Sales'} - ${selectedMetricMeta.label}` : 'Sales vs Demand Plan'"
-            description="Zero values are hidden from the plotted points, while the averages above still consider the full span between the first and last occurrence of each series."
+            :title="selectedMetricMeta?.label ? `${hasDemandPlanContext ? t('historicalVsPlan') : t('historicalSales')} - ${selectedMetricMeta.label}` : t('salesVsPlan')"
+            :description="t('chartHelp')"
           >
             <EChartAdapter :option="chartOption" :height="380" />
           </OfxSectionCard>
 
           <OfxSectionCard
-            title="Pivot Analysis"
-            description="The pivot follows the selected metric and the local filters currently applied to the loaded base."
+            :title="t('pivot')"
+            :description="t('pivotHelp')"
           >
             <OfxPivotTable
               :key="`${pivotBaseName}-${selectedMetricId}`"
@@ -1009,15 +1017,15 @@ onMounted(() => {
 
         <OfxEmptyState
           v-else
-          title="No rows match the current local filters"
-          description="Adjust or clear the workspace filters to bring Sales and Demand Plan rows back into the chart and pivot."
+          :title="t('noMatches')"
+          :description="t('noMatchesHelp')"
         />
       </template>
 
       <OfxEmptyState
         v-else-if="report"
-        title="No Sales/Demand rows were returned"
-        description="The selected initial scope did not produce any Sales or Demand Plan rows."
+        :title="t('noRows')"
+        :description="t('noRowsHelp')"
       />
     </template>
   </DashboardPageLayout>

@@ -19,7 +19,10 @@ test('Community login exposes only tab-scoped HTTP Basic without SSO or session 
   assert.doesNotMatch(loginSource, /beginOpsFactorLogin|Continue with OpsFactor|oidcEnabled/);
   assert.match(loginSource, /ApiRequestError/);
   assert.match(loginSource, /error\.status === 401/);
-  assert.match(loginSource, /Invalid username or password\./);
+  assert.ok(loginSource.includes("t('login.invalidCredentials')"));
+  const messagesSource = readSource('../src/app/i18n.ts');
+  assert.match(messagesSource, /invalidCredentials: 'Invalid username or password\.'/);
+  assert.match(messagesSource, /invalidCredentials: 'Usuário ou senha inválidos\.'/);
   assert.doesNotMatch(loginSource, /fetchLoginFormState|csrfToken|ssoAction|_csrf/);
   assert.match(sessionSource, /authenticationService\.authenticate\(\{ username, password \}\)/);
   assert.match(sessionSource, /authenticationService\.getUsername\(\)/);

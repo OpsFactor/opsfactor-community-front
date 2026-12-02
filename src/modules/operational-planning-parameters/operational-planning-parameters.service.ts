@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import {
   buildMaterialLocationOperationalParametersEndpoint,
   clusterOperationalParametersEndpoint,
@@ -13,19 +13,6 @@ import {
   type CommunityOperationalParameterLocation,
 } from './operational-planning-parameters.types';
 
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Uses only the pre-existing Community operational-parameter HTTP contract. */
 export class OperationalPlanningParametersService {
@@ -83,7 +70,7 @@ export class OperationalPlanningParametersService {
     try {
       return await this.httpClient.request<T>(endpoint);
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 
@@ -99,7 +86,7 @@ export class OperationalPlanningParametersService {
         throw new Error('The Community server rejected the requested operational-parameter save.');
       }
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 }

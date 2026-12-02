@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxEditionAvailabilityMark from './OfxEditionAvailabilityMark.vue';
 import OfxLockedControlIcon from './OfxLockedControlIcon.vue';
 
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: string];
 }>();
+const { locale } = useI18n();
 
 const isFocused = ref(false);
 const focusedDisplayValue = ref('');
@@ -58,7 +60,7 @@ function formatPercentValue(value: string | number | null | undefined) {
 
   const parsed = parseModelNumber(value);
   if (parsed == null) return '';
-  return (parsed * 100).toLocaleString('en-US', {
+  return (parsed * 100).toLocaleString(locale.value, {
     useGrouping: false,
     maximumFractionDigits: props.percentFractionDigits,
   });

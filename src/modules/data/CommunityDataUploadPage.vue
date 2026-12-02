@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   OfxDataTopicWorkspace,
   OfxEditionAvailabilityMark,
@@ -12,7 +13,7 @@ import {
   type OfxDownloadOption,
   type OfxOperationPanelOption,
 } from '@opsfactor/front-shell';
-import { resolveDataExportPath, dataExportQuery } from '@opsfactor/front-core';
+import { DataExportContentTypeError, resolveDataExportPath, dataExportQuery, translateDataCatalogText } from '@opsfactor/front-core';
 import { httpClient } from '../../services/community-authentication.service';
 import OfxSelectField from '../../components/ofx/forms/OfxSelectField.vue';
 import {
@@ -41,6 +42,7 @@ import {
 import { useNotificationsStore } from '@/stores/app/notifications.store';
 
 const dataUploadService = new CommunityDataUploadService(httpClient);
+const { t, locale } = useI18n();
 const notifications = useNotificationsStore();
 /** Starts on the Community material family; its catalog topic uses the distinct material-master id. */
 const selectedFamily = ref<CommunityDataFamily>(COMMUNITY_DATA_FAMILIES.find((family) => family.id === 'materials') ?? COMMUNITY_DATA_FAMILIES[0]);
@@ -78,15 +80,15 @@ const loadingPlanPeriods = ref(false);
 const planPeriodError = ref<string | null>(null);
 let planPeriodRequestSequence = 0;
 const selectedVariantOptions = computed(() => selectedFamily.value.variants?.map((variant) => ({
-  label: variant.label,
+  label: translateDataCatalogText(variant.label, locale.value),
   value: variant.subPath,
 })) ?? []);
 const demandPlanOptions = computed(() => [
-  { label: 'Select a Demand Plan', value: '' },
+  { label: t('dataOps.selectDemand'), value: '' },
   ...demandPlans.value.map((plan) => ({ label: communityPlanOptionLabel(plan), value: String(plan.demandPlanId) })),
 ]);
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a Supply Plan', value: '' },
+  { label: t('dataOps.selectSupply'), value: '' },
   ...supplyPlans.value.map((plan) => ({ label: communityPlanOptionLabel(plan), value: String(plan.supplyPlanId) })),
 ]);
 const loadingOptions = ref(false);
@@ -94,13 +96,12 @@ const busy = ref(false);
 
 /** The Planning Front keeps a single Download operation with a format selector. */
 const downloadFormat = ref<CommunityDataDownloadFormat>('xlsx');
-const allDownloadOptions: OfxDownloadOption[] = [
+const downloadOptions = computed<OfxDownloadOption[]>(() => [
   { label: 'XLSX', value: 'xlsx' },
-  { label: 'CSV standard', value: 'csvStandard' },
-  { label: 'CSV system locale', value: 'csvSystemLocale' },
-];
+  { label: t('dataOps.csvStandard'), value: 'csvStandard' },
+  { label: t('dataOps.csvLocale'), value: 'csvSystemLocale' },
+]);
 
-const downloadOptions = computed(() => allDownloadOptions);
 watch(downloadOptions, (options) => {
   if (!options.some((option) => option.value === downloadFormat.value)) downloadFormat.value = 'xlsx';
 });
@@ -126,7 +127,7 @@ const showPlanPeriodSelector = computed(() => (
   && Boolean(selectedPlanId.value.trim())
 ));
 const planPeriodSelectOptions = computed(() => [
-  { label: 'Choose a plan period', value: '' },
+  { label: t('dataOps.selectPeriod'), value: '' },
   ...planPeriodOptions.value.map((period) => ({ label: period.label, value: period.referenceDate })),
 ]);
 const selectedPlanOption = computed(() => {
@@ -143,10 +144,10 @@ const downloadSelectionChips = computed<DownloadSelectionChip[]>(() => {
 
   const chips: DownloadSelectionChip[] = [];
   if (selectedPlanOption.value) {
-    chips.push({ key: 'plan', label: `${currentOperation.value.requiresDemandPlanId ? 'Demand Plan' : 'Supply Plan'}: ${communityPlanOptionLabel(selectedPlanOption.value)}` });
+    chips.push({ key: 'plan', label: `${t(currentOperation.value.requiresDemandPlanId ? 'dataOps.demandPlan' : 'dataOps.supplyPlan')}: ${communityPlanOptionLabel(selectedPlanOption.value)}` });
   }
   if (showPlanPeriodSelector.value && selectedPlanPeriodOption.value) {
-    chips.push({ key: 'period', label: `Plan period: ${selectedPlanPeriodOption.value.label}` });
+    chips.push({ key: 'period', label: `${t('dataOps.period')}: ${selectedPlanPeriodOption.value.label}` });
   }
   return chips;
 
@@ -158,21 +159,21 @@ const operationOptions = computed<OfxOperationPanelOption[]>(() => {
     operations.push({ value: 'download', label: 'Download' });
   }
   if (selectedFamily.value.operations.some((operation) => operation.kind === 'upload-file')) {
-    operations.push({ value: 'import', label: 'Import' });
+    operations.push({ value: 'import', label: t('dataOps.import') });
   }
   if (selectedFamily.value.operations.some((operation) => operation.kind === 'delete-json')) {
-    operations.push({ value: 'delete', label: 'Delete' });
+    operations.push({ value: 'delete', label: t('dataOps.delete') });
   }
   return operations;
 });
 const communityWorkspaceSummary = computed(() => {
 
   const operations = operationOptions.value.map((operation) => operation.label.toLowerCase());
-  const operationSummary = operations.length === 1
-    ? `This Community workspace supports ${operations[0]}.`
-    : `This Community workspace supports ${operations.slice(0, -1).join(', ')} and ${operations[operations.length - 1]}.`;
+  const names = operations.length === 1 ? operations[0]
+    : `${operations.slice(0, -1).join(', ')} ${t('dataOpsActions.and')} ${operations[operations.length - 1]}`;
+  const operationSummary = t('dataOpsActions.supports', { operations: names });
 
-  return `${selectedFamily.value.description} ${operationSummary}`;
+  return `${translateDataCatalogText(selectedFamily.value.description, locale.value)} ${operationSummary}`;
 
 });
 const currentEndpoint = computed(() => {
@@ -188,11 +189,11 @@ const operationDisabled = computed(() => busy.value
 const downloadVisible = computed(() => selectedOperation.value === 'download');
 const importVisible = computed(() => selectedOperation.value === 'import');
 const deleteVisible = computed(() => selectedOperation.value === 'delete');
-const importActionLabel = computed(() => busy.value ? 'Importing…' : `Import ${selectedFamily.value.label}`);
-const deleteActionLabel = computed(() => busy.value ? 'Deleting…' : 'Delete permanently');
-const deleteWarningText = computed(() => `This operation permanently removes the published ${selectedFamily.value.label} dataset and cannot be undone.`);
-const deleteConfirmationTitle = computed(() => `Delete ${selectedFamily.value.label}`);
-const deleteConfirmationDescription = computed(() => `This permanently removes the selected ${selectedFamily.value.label} dataset. Review the warning above before confirming.`);
+const importActionLabel = computed(() => busy.value ? t('dataOps.importing') : t('dataOpsActions.importNamed', { name: selectedFamily.value.label }));
+const deleteActionLabel = computed(() => busy.value ? t('dataOps.deleting') : t('dataOps.deletePermanently'));
+const deleteWarningText = computed(() => t('dataOpsActions.warning', { name: selectedFamily.value.label }));
+const deleteConfirmationTitle = computed(() => t('dataOpsActions.deleteNamed', { name: selectedFamily.value.label }));
+const deleteConfirmationDescription = computed(() => t('dataOpsActions.confirmation', { name: selectedFamily.value.label }));
 
 /** Resets operation-specific inputs and restores the canonical JSON starter when the operation changes. */
 watch([selectedFamily, selectedOperation], () => {
@@ -221,8 +222,8 @@ onMounted(async () => {
   } catch (error) {
     notifications.push({
       tone: 'error',
-      title: 'Unable to load plans',
-      description: error instanceof Error ? error.message : 'Unable to load Supply Plans.',
+      title: t('dataNotices.loadPlans'),
+      description: error instanceof Error ? error.message : t('dataNotices.loadSupply'),
     });
   } finally {
     loadingOptions.value = false;
@@ -447,14 +448,16 @@ async function download(): Promise<void> {
     await dataUploadService.downloadTabularData(target, downloadFormat.value);
     notifications.push({
       tone: 'success',
-      title: 'Download completed',
-      description: `${target.family.label} file exported.`,
+      title: t('dataNotices.downloadDone'),
+      description: t('dataNotices.downloaded', { name: target.family.label }),
     });
   } catch (error) {
     notifications.push({
       tone: 'error',
-      title: 'Download failed',
-      description: error instanceof Error ? error.message : 'Unable to download the selected data.',
+      title: t('dataNotices.downloadFailed'),
+      description: error instanceof DataExportContentTypeError
+        ? t('dataOpsShared.formatMismatch', { format: error.requestedFormat })
+        : error instanceof Error ? error.message : t('dataNotices.downloadError'),
     });
   } finally {
     busy.value = false;
@@ -483,21 +486,21 @@ async function runUpload(event: Event): Promise<void> {
   try {
     const target = currentTarget();
     if (target.operation.kind !== 'upload-file') {
-      throw new Error('Only file uploads are available from this workspace.');
+      throw new Error(t('dataNotices.fileOnly'));
     }
     buildCommunityDataEndpoint(target);
     busy.value = true;
     const message = await dataUploadService.uploadFile(target, file);
     notifications.push({
       tone: 'success',
-      title: 'Import completed',
+      title: t('dataNotices.importDone'),
       description: message,
     });
   } catch (error) {
     notifications.push({
       tone: 'error',
-      title: 'Import failed',
-      description: error instanceof Error ? error.message : 'The data operation failed.',
+      title: t('dataNotices.importFailed'),
+      description: error instanceof Error ? error.message : t('dataNotices.operationFailed'),
     });
   } finally {
     busy.value = false;
@@ -525,21 +528,21 @@ async function runDelete(): Promise<void> {
   try {
     const target = currentTarget();
     if (target.operation.kind !== 'delete-json') {
-      throw new Error('Only published deletion operations are available from this workspace.');
+      throw new Error(t('dataNotices.deleteOnly'));
     }
     busy.value = true;
     const message = await dataUploadService.deleteJson(target, '{}');
     notifications.push({
       tone: 'success',
-      title: 'Delete completed',
+      title: t('dataNotices.deleteDone'),
       description: message,
     });
     deleteConfirmationOpen.value = false;
   } catch (error) {
     notifications.push({
       tone: 'error',
-      title: 'Delete failed',
-      description: error instanceof Error ? error.message : 'Unable to delete the selected data.',
+      title: t('dataNotices.deleteFailed'),
+      description: error instanceof Error ? error.message : t('dataNotices.deleteError'),
     });
   } finally {
     busy.value = false;
@@ -551,58 +554,58 @@ async function runDelete(): Promise<void> {
 
 <template>
   <TaskPageLayout class="data-operations-page">
-    <OfxPageHeader eyebrow="Data" title="Data Operations" description="Select a topic and run the required operation from a single workspace." />
+    <OfxPageHeader :eyebrow="$t('common.data')" :title="$t('common.dataOperations')" :description="$t('common.dataOperationsHelp')" />
 
     <input ref="fileInputRef" type="file" class="hidden-file-input" accept=".csv,.xlsx" @change="runUpload">
 
-    <OfxSectionCard title="Catalog" description="Choose a theme, group, section, and topic. Options unavailable in the current edition remain visible and locked.">
+    <OfxSectionCard :title="t('dataOps.catalog')" :description="t('dataOps.catalogDescription')">
       <div class="catalog-grid">
         <div class="catalog-column">
-          <div class="catalog-heading">Theme</div>
+          <div class="catalog-heading">{{ t('dataOps.theme') }}</div>
           <button v-for="theme in PLANNING_FRONT_DATA_THEMES" :key="theme.id" type="button" class="catalog-card" :class="{ selected: selectedThemeId === theme.id, 'catalog-card--locked': !themeHasCommunityTopic(theme) }" @click="selectCatalogTheme(theme)">
-            <span class="catalog-title">{{ theme.title }} <OfxEditionAvailabilityMark v-if="!themeHasCommunityTopic(theme)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
-            <span class="catalog-description">{{ theme.description }}</span>
+            <span class="catalog-title">{{ translateDataCatalogText(theme.title, locale) }} <OfxEditionAvailabilityMark v-if="!themeHasCommunityTopic(theme)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
+            <span class="catalog-description">{{ translateDataCatalogText(theme.description, locale) }}</span>
           </button>
         </div>
 
         <div class="catalog-column">
-          <div class="catalog-heading">Group</div>
+          <div class="catalog-heading">{{ t('dataOps.group') }}</div>
           <button v-for="group in selectedThemeGroups" :key="group.id" type="button" class="catalog-card" :class="{ selected: selectedGroupId === group.id, 'catalog-card--locked': !groupHasCommunityTopic(selectedTheme.id, group) }" @click="selectCatalogGroup(group)">
-            <span class="catalog-title">{{ group.title }} <OfxEditionAvailabilityMark v-if="!groupHasCommunityTopic(selectedTheme.id, group)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
-            <span class="catalog-description">{{ group.description }}</span>
+            <span class="catalog-title">{{ translateDataCatalogText(group.title, locale) }} <OfxEditionAvailabilityMark v-if="!groupHasCommunityTopic(selectedTheme.id, group)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
+            <span class="catalog-description">{{ translateDataCatalogText(group.description, locale) }}</span>
           </button>
         </div>
 
         <div class="catalog-column">
-          <div class="catalog-heading">Section</div>
+          <div class="catalog-heading">{{ t('dataOps.section') }}</div>
           <button v-for="section in selectedGroupSections" :key="section.id" type="button" class="catalog-card" :class="{ selected: selectedSectionId === section.id, 'catalog-card--locked': !sectionHasCommunityTopic(selectedTheme.id, selectedGroup.id, section) }" @click="selectCatalogSection(section)">
-            <span class="catalog-title">{{ section.title }} <OfxEditionAvailabilityMark v-if="!sectionHasCommunityTopic(selectedTheme.id, selectedGroup.id, section)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
-            <span class="catalog-description">{{ section.description }}</span>
+            <span class="catalog-title">{{ translateDataCatalogText(section.title, locale) }} <OfxEditionAvailabilityMark v-if="!sectionHasCommunityTopic(selectedTheme.id, selectedGroup.id, section)" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
+            <span class="catalog-description">{{ translateDataCatalogText(section.description, locale) }}</span>
           </button>
         </div>
 
         <div class="catalog-column">
-          <div class="catalog-heading">Topic</div>
+          <div class="catalog-heading">{{ t('dataOps.topic') }}</div>
           <button v-for="topic in selectedSectionTopics" :key="topic.id" type="button" class="catalog-card" :class="{ selected: selectedTopicId === topic.id, 'catalog-card--locked': familyForTopic(selectedTheme.id, selectedGroup.id, selectedSection.id, topic.id) === undefined }" :disabled="familyForTopic(selectedTheme.id, selectedGroup.id, selectedSection.id, topic.id) === undefined" @click="selectCatalogTopic(topic)">
-            <span class="catalog-title">{{ topic.title }} <OfxEditionAvailabilityMark v-if="familyForTopic(selectedTheme.id, selectedGroup.id, selectedSection.id, topic.id) === undefined" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
-            <span class="catalog-description">{{ topic.description }}</span>
+            <span class="catalog-title">{{ translateDataCatalogText(topic.title, locale) }} <OfxEditionAvailabilityMark v-if="familyForTopic(selectedTheme.id, selectedGroup.id, selectedSection.id, topic.id) === undefined" edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
+            <span class="catalog-description">{{ translateDataCatalogText(topic.description, locale) }}</span>
           </button>
         </div>
       </div>
     </OfxSectionCard>
 
-    <OfxSectionCard v-if="catalogSelectionIsExecutable" class="data-operation-card" :title="selectedFamily.label">
+    <OfxSectionCard v-if="catalogSelectionIsExecutable" class="data-operation-card" :title="translateDataCatalogText(selectedFamily.label, locale)">
       <div class="workspace-summary">
         <div>
-          <div class="workspace-summary-label">About this data</div>
-          <div class="workspace-breadcrumb">{{ selectedTheme.title }} / {{ selectedGroup.title }} / {{ selectedSection.title }}</div>
+          <div class="workspace-summary-label">{{ t('dataOps.about') }}</div>
+          <div class="workspace-breadcrumb">{{ translateDataCatalogText(selectedTheme.title, locale) }} / {{ translateDataCatalogText(selectedGroup.title, locale) }} / {{ translateDataCatalogText(selectedSection.title, locale) }}</div>
           <p>{{ communityWorkspaceSummary }}</p>
         </div>
       </div>
 
       <OfxDataTopicWorkspace
         v-model="selectedOperation"
-        :title="selectedFamily.label"
+        :title="translateDataCatalogText(selectedFamily.label, locale)"
         :api-base-path="currentEndpoint"
         :operations="operationOptions"
         :show-missing-required-filters="hasMissingRequiredInputs()"
@@ -631,30 +634,30 @@ async function runDelete(): Promise<void> {
       >
         <template #filters>
           <div v-if="selectedFamily.variants?.length" class="input-grid">
-            <OfxSelectField v-model="selectedVariantSubPath" label="Dataset" :options="selectedVariantOptions" :show-placeholder-option="false" :disabled="busy" />
+            <OfxSelectField v-model="selectedVariantSubPath" :label="t('dataOps.dataset')" :options="selectedVariantOptions" :show-placeholder-option="false" :disabled="busy" />
           </div>
           <div v-if="currentOperation.requiresDateRange" class="input-grid">
-            <OfxDateField v-model="initialDate" label="Initial date" :disabled="busy" />
-            <OfxDateField v-model="finalDate" label="Final date" :disabled="busy" />
+            <OfxDateField v-model="initialDate" :label="t('dataOps.initialDate')" :disabled="busy" />
+            <OfxDateField v-model="finalDate" :label="t('dataOps.finalDate')" :disabled="busy" />
           </div>
           <div v-if="supportsPlanPeriodScope" class="download-scope">
-            <span class="download-scope__label">Export scope</span>
-            <div class="download-scope__choices" role="group" aria-label="Export scope">
-              <button type="button" class="scope-button" :class="{ selected: planPeriodScope === 'period' }" :disabled="busy" @click="planPeriodScope = 'period'">Plan period</button>
-              <button type="button" class="scope-button" :class="{ selected: planPeriodScope === 'full' }" :disabled="busy" @click="planPeriodScope = 'full'">Complete dataset</button>
+            <span class="download-scope__label">{{ t('dataOps.exportScope') }}</span>
+            <div class="download-scope__choices" role="group" :aria-label="t('dataOps.exportScope')">
+              <button type="button" class="scope-button" :class="{ selected: planPeriodScope === 'period' }" :disabled="busy" @click="planPeriodScope = 'period'">{{ t('dataOps.period') }}</button>
+              <button type="button" class="scope-button" :class="{ selected: planPeriodScope === 'full' }" :disabled="busy" @click="planPeriodScope = 'full'">{{ t('dataOps.full') }}</button>
             </div>
           </div>
           <div v-if="currentOperation.requiresDemandPlanId || currentOperation.requiresSupplyPlanId" class="plan-download-fields">
-            <OfxSelectField v-if="currentOperation.requiresDemandPlanId" v-model="demandPlanId" label="Demand Plan" :options="demandPlanOptions" :disabled="busy" :loading="loadingOptions" loading-label="Loading Demand Plans…" />
-            <OfxSelectField v-if="currentOperation.requiresSupplyPlanId" v-model="supplyPlanId" label="Supply Plan" :options="supplyPlanOptions" :disabled="busy" :loading="loadingOptions" loading-label="Loading Supply Plans…" />
-            <OfxSelectField v-if="showPlanPeriodSelector" v-model="selectedPlanPeriodReferenceDate" label="Plan period" :options="planPeriodSelectOptions" :disabled="busy || Boolean(planPeriodError)" :loading="loadingPlanPeriods" loading-label="Loading plan periods…" />
+            <OfxSelectField v-if="currentOperation.requiresDemandPlanId" v-model="demandPlanId" :label="t('dataOps.demandPlan')" :options="demandPlanOptions" :disabled="busy" :loading="loadingOptions" :loading-label="t('dataOps.loadingDemand')" />
+            <OfxSelectField v-if="currentOperation.requiresSupplyPlanId" v-model="supplyPlanId" :label="t('dataOps.supplyPlan')" :options="supplyPlanOptions" :disabled="busy" :loading="loadingOptions" :loading-label="t('dataOps.loadingSupply')" />
+            <OfxSelectField v-if="showPlanPeriodSelector" v-model="selectedPlanPeriodReferenceDate" :label="t('dataOps.period')" :options="planPeriodSelectOptions" :disabled="busy || Boolean(planPeriodError)" :loading="loadingPlanPeriods" :loading-label="t('dataOps.loadingPeriods')" />
             <p v-if="planPeriodError" class="message message-error" role="alert">{{ planPeriodError }}</p>
           </div>
-          <div v-if="downloadSelectionChips.length" class="download-selection-summary" aria-label="Selected download scope">
+          <div v-if="downloadSelectionChips.length" class="download-selection-summary" :aria-label="t('dataOps.selectedScope')">
             <button v-for="selection in downloadSelectionChips" :key="selection.key" type="button" class="selection-chip" :disabled="busy" @click="clearDownloadSelection(selection.key)">
               {{ selection.label }} <span aria-hidden="true">×</span>
             </button>
-            <OfxButton variant="filter" icon="close" size="compact" type="button" :disabled="busy" @click="clearDownloadSelections">Clear all</OfxButton>
+            <OfxButton variant="filter" icon="close" size="compact" type="button" :disabled="busy" @click="clearDownloadSelections">{{ t('dataOps.clear') }}</OfxButton>
           </div>
         </template>
       </OfxDataTopicWorkspace>
@@ -664,17 +667,17 @@ async function runDelete(): Promise<void> {
       :open="deleteConfirmationOpen"
       :title="deleteConfirmationTitle"
       :description="deleteConfirmationDescription"
-      confirm-label="Delete permanently"
+      :confirm-label="t('dataOps.deletePermanently')"
       confirm-tone="danger"
       :processing="busy"
       @cancel="deleteConfirmationOpen = false"
       @confirm="runDelete"
     />
 
-    <OfxSectionCard v-if="!catalogSelectionIsExecutable" :title="selectedCatalogTopic?.title ?? 'Unavailable topic'" :description="selectedCatalogTopic?.description">
+    <OfxSectionCard v-if="!catalogSelectionIsExecutable" :title="selectedCatalogTopic ? translateDataCatalogText(selectedCatalogTopic.title, locale) : t('dataOps.unavailable')" :description="selectedCatalogTopic ? translateDataCatalogText(selectedCatalogTopic.description, locale) : undefined">
       <div class="locked-workspace">
         <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="light" :size="14" />
-        <span>This topic is not available in the current edition.</span>
+        <span>{{ t('dataOps.unavailableDescription') }}</span>
       </div>
     </OfxSectionCard>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxEditionAvailabilityMark from './OfxEditionAvailabilityMark.vue';
 import OfxInfoTooltip from './OfxInfoTooltip.vue';
 import OfxLockedControlIcon from './OfxLockedControlIcon.vue';
@@ -30,13 +31,11 @@ const props = withDefaults(
   }>(),
   {
     helpText: '',
-    placeholderLabel: 'Select value',
     showPlaceholderOption: true,
     disabled: false,
     locked: false,
     lockedLabel: 'Auto-fit',
     loading: false,
-    loadingLabel: 'Loading values...',
     maxRenderedOptions: 120,
     overflowTooltipDelayMs: 550,
     compact: false,
@@ -52,6 +51,10 @@ const emit = defineEmits<{
    */
   'update:modelValue': [value: any];
 }>();
+
+const { t } = useI18n({ useScope: 'global' });
+const resolvedPlaceholder = computed(() => props.placeholderLabel ?? t('common.selectValue'));
+const resolvedLoadingLabel = computed(() => props.loadingLabel ?? t('common.loadingValues'));
 
 const rootRef = ref<HTMLElement | null>(null);
 const triggerRef = ref<HTMLElement | null>(null);
@@ -81,22 +84,21 @@ const isLockedVisual = computed(() => props.locked || Boolean(props.disabled && 
 const placeholderOption = computed(() => props.options.find((option) => option.value === ''));
 const syntheticPlaceholderOption = computed(() => (
   props.showPlaceholderOption && !placeholderOption.value && props.options.length
-    ? { value: '' as SelectValue, label: props.placeholderLabel }
+    ? { value: '' as SelectValue, label: resolvedPlaceholder.value }
     : null
 ));
 const resolvedOptions = computed(() => syntheticPlaceholderOption.value ? [syntheticPlaceholderOption.value, ...props.options] : props.options);
 const selectedOption = computed(() => resolvedOptions.value.find((option) => String(option.value) === String(props.modelValue ?? '')) ?? null);
 const displayLabel = computed(() => (
   props.loading
-    ? props.loadingLabel
+    ? resolvedLoadingLabel.value
     : selectedOption.value?.label
       ?? placeholderOption.value?.label
-      ?? props.placeholderLabel
-      ?? (props.options.length ? props.placeholderLabel : 'No values available')
+      ?? resolvedPlaceholder.value
 ));
 const triggerAriaLabel = computed(() => (
   isLockedVisual.value
-    ? `${props.label}: ${displayLabel.value}. Locked control.`
+    ? `${props.label}: ${displayLabel.value}. ${t('common.lockedControl')}`
     : `${props.label}: ${displayLabel.value}`
 ));
 const hasValue = computed(() => props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined);
@@ -463,7 +465,7 @@ watch(
       >
         <div class="flex min-w-0 flex-1 items-center text-sm font-medium" :class="displayValueClass()">
           <span v-if="isPlaceholderSelected && !props.loading" class="mr-2 inline-flex rounded-full border border-[color:rgb(211_155_42_/_0.32)] bg-[color:rgb(211_155_42_/_0.14)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--ofx-text-warning)] not-italic">
-            Not Selected
+            {{ t('common.notSelected') }}
           </span>
           <span ref="displayLabelRef" class="min-w-0 flex-1 truncate">{{ displayLabel }}</span>
         </div>
@@ -506,7 +508,7 @@ watch(
             <input
               v-model="query"
               type="search"
-              placeholder="Filter values"
+              :placeholder="t('common.filterValues')"
               class="h-8 w-full rounded-[10px] border px-3 text-sm outline-none"
               :class="searchInputClass"
             />
@@ -526,16 +528,16 @@ watch(
                 v-if="String(option.value) === String(props.modelValue ?? '')"
                 class="shrink-0 text-[10px] font-semibold uppercase tracking-[0.16em] text-[color:var(--ofx-accent)]"
               >
-                Selected
+                {{ t('common.selected') }}
               </span>
             </button>
 
             <div v-if="filteredOptions.length === 0" class="px-2 py-2 text-sm" :class="helperClass">
-              {{ resolvedOptions.length ? 'No values match the current search.' : 'No values are available for this field yet.' }}
+              {{ resolvedOptions.length ? t('common.noMatchingValues') : t('common.noValues') }}
             </div>
 
             <div v-else-if="hiddenOptionsCount > 0" class="px-3 py-2 text-xs" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/42'">
-              {{ hiddenOptionsCount }} more values. Use the filter to narrow the list.
+              {{ t('common.moreValues', { count: hiddenOptionsCount }) }}
             </div>
           </div>
         </div>

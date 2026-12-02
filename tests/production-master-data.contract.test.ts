@@ -1,3 +1,4 @@
+import { productionMasterDataMessages } from '../src/modules/production-master-data/production-master-data-messages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ProductionMasterDataService } from '../src/modules/production-master-data/production-master-data.service.ts';
@@ -73,10 +74,11 @@ test('Production Resource page confines mutation to a confirmed row and reloads 
   assert.match(source, /pendingProductionResourceSave/);
   assert.match(source, /:disabled="\s*savingProductionResource \|\| !productionResourceDraft\.isNew\s*"/);
   assert.match(source, /loadCommunityLocations/);
-  assert.match(source, /<OfxSelectField[\s\S]*?v-model="productionResourceDraft\.locationId"[\s\S]*?label="Location"/);
+  assert.match(source, /<OfxSelectField[\s\S]*?v-model="productionResourceDraft\.locationId"[\s\S]*?:label=\"t\('location'\)\"/);
   assert.match(source, /await productionMasterDataService\.saveProductionResource\(\s*snapshot\s*\)/);
   assert.match(source, /await loadTab\(["']productionResources["']\)/);
-  assert.match(source, /There is no delete or[\s\S]*dependent-record reconciliation/);
+  assert.match(source, /t\('saveHelp'\)/);
+  assert.match(productionMasterDataMessages.en.saveHelp, /There is no delete or[\s\S]*dependent-record reconciliation/);
 });
 
 test('Production Resource transport excludes lifecycle delete and private production capabilities', async () => {
@@ -99,4 +101,13 @@ test('Production Resource transport excludes lifecycle delete and private produc
     assert.equal(source.includes(forbiddenFragment), false, `Production Resource transport must not use ${forbiddenFragment}`);
   }
   assert.equal((source.match(/productionresource\/save/g) ?? []).length, 1);
+});
+
+test('Production master data labels switch without changing catalog identifiers', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { productionMasterDataMessages } = await import('../src/modules/production-master-data/production-master-data-messages.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: productionMasterDataMessages });
+  assert.equal(i18n.global.t('routings'), 'Roteiros');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('routings'), 'Routings');
 });

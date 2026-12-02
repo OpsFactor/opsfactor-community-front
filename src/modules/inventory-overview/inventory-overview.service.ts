@@ -1,4 +1,4 @@
-import { ApiRequestError } from '@opsfactor/front-core';
+import { readableApiError } from '@opsfactor/front-core';
 import { httpClient } from '../../services/community-authentication.service';
 import { loadCommunityMaterialLocationFilterCatalog } from '@/services/community-option-catalog.service';
 import type {
@@ -10,19 +10,6 @@ import type {
 import { buildInventoryOverviewRequest } from './inventory-overview.types';
 import type { MaterialLocationScopeCatalog } from '@/features/material-location-scope/material-location-scope.types';
 
-/** Turns the standard HTTP boundary error into an actionable UI message. */
-function toBackendError(error: unknown, fallback: string): Error {
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Loads the four existing Community selectors needed by the physical read. */
 export async function getInventoryOverviewSelectors(): Promise<{
@@ -49,7 +36,7 @@ export async function getInventoryOverviewSelectors(): Promise<{
       locationCharacteristics: materialLocationCatalog.locationCharacteristics,
     };
   } catch (error) {
-    throw toBackendError(error, 'Unable to load Inventory Overview selectors.');
+    throw readableApiError(error, 'Unable to load Inventory Overview selectors.');
   }
 }
 
@@ -62,6 +49,6 @@ export async function getInventoryOverview(selection: InventoryOverviewSelection
       body: JSON.stringify(buildInventoryOverviewRequest(selection)),
     });
   } catch (error) {
-    throw toBackendError(error, 'Unable to load the Inventory Overview.');
+    throw readableApiError(error, 'Unable to load the Inventory Overview.');
   }
 }

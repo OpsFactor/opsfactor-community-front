@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { supplyNetworkExplorerMessages } from '@/modules/supply-network/pages/supply-network-explorer-messages';
 import { computed } from 'vue';
 import { Handle, Position, type NodeProps } from '@vue-flow/core';
 import { useThemeStore } from '@/stores/app/theme.store';
 import type { SupplyDependencyGraphNodeData } from '@/modules/supply-network/services/low-level-code.service';
+
+const { t } = useI18n({ useScope: 'local', messages: supplyNetworkExplorerMessages });
 
 const props = defineProps<NodeProps<SupplyDependencyGraphNodeData>>();
 const themeStore = useThemeStore();
@@ -127,8 +131,8 @@ function statusBadgeClass(kind: 'registration' | 'viability', status: string) {
           <span
             v-if="props.data.isRecursionCut"
             class="dependency-node__recursion-cut"
-            aria-label="Circular network - not expanded"
-            title="Circular network - not expanded"
+            :aria-label="props.data.expansionStatusLabel"
+            :title="props.data.expansionStatusLabel"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
               <path fill="currentColor" d="M7 7h7.6l-2.3-2.3L13.7 3.3 18.4 8l-4.7 4.7-1.4-1.4L14.6 9H7a3 3 0 0 0-3 3v1H2v-1a5 5 0 0 1 5-5Zm10 10H9.4l2.3 2.3-1.4 1.4L5.6 16l4.7-4.7 1.4 1.4L9.4 15H17a3 3 0 0 0 3-3v-1h2v1a5 5 0 0 1-5 5Z" />
@@ -137,8 +141,8 @@ function statusBadgeClass(kind: 'registration' | 'viability', status: string) {
           <span
             v-if="props.data.isParallelRoutingsOmitted"
             class="dependency-node__parallel-omission"
-            aria-label="Parallel routings in the same stage are hidden"
-            title="Parallel routings in the same stage are hidden"
+            :aria-label="t('parallelAria')"
+            :title="t('parallelAria')"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
               <path fill="currentColor" d="M5 5h6v2H7v12H5V5Zm8 0h6v14h-6v-2h4V7h-4V5Zm-2 6h2v3h3v2h-5v-5Zm-2 5H4v-2h3v-3h2v5Z" />

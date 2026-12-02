@@ -1,6 +1,16 @@
+import { assertProcessExecutionResponse, processExecutionCompletedMessage, processExecutionRequestError } from './process-execution-response';
 import { fetchCalendarProfiles, type CalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 import { httpRequest } from '@/services/api/http';
 import { requestJson } from '@/services/api/request';
+import {
+  buildSupplyPlanImportFormData,
+  formatSupplyPlanImportResult,
+  saveSupplyPlanImportWorkbook,
+  supplyPlanImportPath,
+  supplyPlanImportWorkbookType,
+  type SupplyPlanImportDraft,
+  type SupplyPlanImportFileType,
+} from '@opsfactor/front-processes';
 
 interface DemandPlanOptionDto {
   demandPlanId?: number | string;
@@ -35,6 +45,7 @@ interface GeographicDivisionDto {
 
 interface SupplyPlanOptionDto {
   supplyPlanId?: number | string;
+  importedFromFiles?: boolean | null;
   bucketSize?: string | null;
   beginsOn?: string | null;
   description?: string | null;
@@ -221,18 +232,15 @@ async function parseProcessExecutionResult(response: Response, path: string): Pr
     // Keep default fallback below.
   }
 
-  return { message: `Request finished for ${path}` };
+  return { message: processExecutionCompletedMessage(path, globalThis.document?.documentElement.lang ?? 'en') };
 }
 
 async function requestMessage(path: string, options: RequestInit = {}): Promise<ProcessExecutionResult> {
-  const response = await httpRequest(path, options);
-  const processExecutionResult = await parseProcessExecutionResult(response, path);
-
-  if (!response.ok) {
-    throw new Error(processExecutionResult.message);
-  }
-
-  return processExecutionResult;
+  const response = await httpRequest(path, options).catch((error: unknown) => {
+    throw processExecutionRequestError(error, globalThis.document?.documentElement.lang ?? 'en');
+  });
+  await assertProcessExecutionResponse(response, globalThis.document?.documentElement.lang ?? 'en');
+  return parseProcessExecutionResult(response, path);
 }
 
 export async function fetchProcessExecutionCatalog(): Promise<ProcessExecutionCatalog> {
@@ -246,7 +254,7 @@ export async function fetchProcessExecutionCatalog(): Promise<ProcessExecutionCa
   ] = await Promise.all([
     fetchCalendarProfiles(),
     requestJson<DemandPlanOptionDto[]>('/api/secured/planning/demand/demandplan'),
-    requestJson<SupplyPlanOptionDto[]>('/api/secured/planning/supply'),
+    fetchProcessSupplyPlans(),
     requestJson<SupplyNetworkVersionOption[]>('/api/secured/supplynetwork/version'),
     requestJson<DemandExecutionProfileDto[]>('/api/secured/demandplanexecutionprofile'),
     requestJson<SupplyExecutionProfile[]>('/api/secured/supplyplanexecutionprofile'),
@@ -307,6 +315,32 @@ export function executeSupplyPlan(payload: ExecuteSupplyPlanPayload) {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchProcessSupplyPlans() {
+  return requestJson<SupplyPlanOptionDto[]>('/api/secured/planning/supply');
+}
+
+export async function importSupplyPlanFromFiles(draft: SupplyPlanImportDraft): Promise<ProcessExecutionResult> {
+  const result = await requestJson<{ supplyPlanId: number }>(supplyPlanImportPath, {
+    method: 'POST',
+    body: buildSupplyPlanImportFormData(draft, false, globalThis.document?.documentElement.lang),
+  });
+  return {
+    message: formatSupplyPlanImportResult(result, globalThis.document?.documentElement.lang),
+    processExecutionOutcome: 'COMPLETED',
+  };
+}
+
+export async function downloadSupplyPlanImportTemplate(type: SupplyPlanImportFileType): Promise<void> {
+  const response = await httpRequest(`${supplyPlanImportPath}/template`, {
+    query: { type },
+    headers: { Accept: supplyPlanImportWorkbookType },
+  }).catch((error: unknown) => {
+    throw processExecutionRequestError(error, globalThis.document?.documentElement.lang ?? 'en');
+  });
+  await assertProcessExecutionResponse(response, globalThis.document?.documentElement.lang ?? 'en');
+  await saveSupplyPlanImportWorkbook(response, type, globalThis.document?.documentElement.lang);
 }
 
 export function executeConstrainedPlan(demandPlanId: string) {

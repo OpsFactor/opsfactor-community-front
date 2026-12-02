@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import type { UomConversionDetail } from '../uom-conversion-gaps/uom-conversion-gaps.types';
 
 /** Builds the same three-segment, material-specific route used by UOM Gaps. */
@@ -19,21 +19,6 @@ function buildMaterialUomConversionDetailEndpoint(input: {
 
 }
 
-/** Keeps the operational explanation returned by the canonical conversion endpoint. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-
-}
 
 /**
  * Read-only manual inspector for one material-specific conversion path.
@@ -68,7 +53,7 @@ export class UomConversionDetailInspectorService {
     try {
       return await this.httpClient.request<UomConversionDetail>(endpoint);
     } catch (error) {
-      throw toBackendError(error, 'Unable to inspect the material-specific UOM conversion.');
+      throw readableApiError(error, 'Unable to inspect the material-specific UOM conversion.');
     }
 
   }

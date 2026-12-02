@@ -73,12 +73,24 @@ export function dataExportFileName(fileName: string, format: DataExportFormat): 
 
 }
 
+/** Signals a format mismatch separately from messages returned by the server. */
+export class DataExportContentTypeError extends Error {
+  readonly requestedFormat: string;
+
+  constructor(format: DataExportFormat) {
+    const requestedFormat = dataExportDescriptor(format).format.toUpperCase();
+    super(`The server did not return the requested ${requestedFormat} format.`);
+    this.name = 'DataExportContentTypeError';
+    this.requestedFormat = requestedFormat;
+  }
+}
+
 /** Prevents an obsolete JSON matrix response from being saved as a corrupt workbook. */
 export function assertDataExportContentType(contentType: string, format: DataExportFormat): void {
 
   const actual = contentType.split(';', 1)[0]?.trim().toLowerCase();
   const expected = dataExportDescriptor(format).mimeType;
   if (!actual || actual === expected || actual === 'application/octet-stream' || (expected === 'text/csv' && actual === 'application/csv')) return;
-  throw new Error(`The server did not return the requested ${dataExportDescriptor(format).format.toUpperCase()} format.`);
+  throw new DataExportContentTypeError(format);
 
 }

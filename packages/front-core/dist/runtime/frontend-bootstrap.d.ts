@@ -16,6 +16,8 @@ export interface FrontendBootstrapDependencies {
     createPinia: () => Pinia;
     createRouter: () => Router;
     installPrimeVue: (application: App) => void;
+    installI18n?: (application: App) => void;
+    bootstrapLocale?: () => Promise<void>;
     bootstrapTheme: () => void;
     bootstrapRuntimeInfo: () => Promise<unknown>;
     ensurePerspectiveViewerRuntime: () => Promise<void>;

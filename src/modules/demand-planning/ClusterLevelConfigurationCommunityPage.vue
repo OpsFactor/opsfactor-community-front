@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { i18n } from '@/app/i18n';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { clusterConfigurationMessages } from './cluster-configuration-messages';
 import DashboardPageLayout from '@/layouts/page/DashboardPageLayout.vue';
 import OfxSelectField from '@/components/ofx/forms/OfxSelectField.vue';
 import OfxPeriodPicker from '@/components/ofx/forms/OfxPeriodPicker.vue';
@@ -80,48 +83,50 @@ const referenceDate = ref(toLocalDateInputValue(new Date()));
 const configuration = ref<DemandClusterLevelConfiguration>(createEmptyConfiguration());
 const simulation = ref<SimulatedDemandPlanResponse | null>(null);
 
-const aggregatedColumns: OfxTableColumn[] = [
-  { field: 'locationDimension', header: 'Location (Selected)', dataType: 'text' },
-  { field: 'materialDimension', header: 'Material (Selected)', dataType: 'text' },
-  { field: 'salesQty', header: 'Sales Quantity', dataType: 'number-1', align: 'right' },
-  { field: 'forecastQty', header: 'Forecast Quantity', dataType: 'number-1', align: 'right' },
-  { field: 'error', header: 'Error', dataType: 'number-1', align: 'right' },
-  { field: 'errorPercent', header: '% Error', dataType: 'fraction-percent-2', emptyValueLabel: 'No Sales Reference', align: 'right' },
-];
-const materialLocationColumns: OfxTableColumn[] = [
-  { field: 'locationId', header: 'Location', dataType: 'text' },
-  { field: 'materialId', header: 'Material', dataType: 'text' },
-  { field: 'salesQty', header: 'Sales Quantity', dataType: 'number-1', align: 'right' },
-  { field: 'forecastQty', header: 'Forecast Quantity', dataType: 'number-1', align: 'right' },
-  { field: 'error', header: 'Error', dataType: 'number-1', align: 'right' },
-  { field: 'errorPercent', header: '% Error', dataType: 'fraction-percent-2', emptyValueLabel: 'No Sales Reference', align: 'right' },
-];
+const { t } = useI18n({ useScope: 'local', messages: clusterConfigurationMessages });
 
-const statisticalModelOptions: OfxSelectOption[] = [
-  { value: 'Moving Average', label: 'Moving Average' },
-  { value: 'Rolling Moving Average', label: 'Rolling Moving Average' },
+const aggregatedColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'locationDimension', header: t('selectedLocation'), dataType: 'text' },
+  { field: 'materialDimension', header: t('selectedMaterial'), dataType: 'text' },
+  { field: 'salesQty', header: t('salesQuantity'), dataType: 'number-1', align: 'right' },
+  { field: 'forecastQty', header: t('forecastQuantity'), dataType: 'number-1', align: 'right' },
+  { field: 'error', header: t('error'), dataType: 'number-1', align: 'right' },
+  { field: 'errorPercent', header: t('errorPercent'), dataType: 'fraction-percent-2', emptyValueLabel: t('noSalesReference'), align: 'right' },
+]);
+const materialLocationColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'locationId', header: t('location'), dataType: 'text' },
+  { field: 'materialId', header: t('material'), dataType: 'text' },
+  { field: 'salesQty', header: t('salesQuantity'), dataType: 'number-1', align: 'right' },
+  { field: 'forecastQty', header: t('forecastQuantity'), dataType: 'number-1', align: 'right' },
+  { field: 'error', header: t('error'), dataType: 'number-1', align: 'right' },
+  { field: 'errorPercent', header: t('errorPercent'), dataType: 'fraction-percent-2', emptyValueLabel: t('noSalesReference'), align: 'right' },
+]);
+
+const statisticalModelOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'Moving Average', label: t('forecast.movingAverage') },
+  { value: 'Rolling Moving Average', label: t('forecast.rollingMovingAverage') },
   { value: 'ARIMA', label: 'ARIMA' },
   { value: 'Holt-Winters', label: 'Holt-Winters' },
-  { value: 'Exponential Smoothing', label: 'Exponential Smoothing' },
-];
+  { value: 'Exponential Smoothing', label: t('forecast.exponentialSmoothing') },
+]);
 const aggregationOptions: OfxSelectOption[] = [
   { value: 'Top-Down', label: 'Top-Down' },
 ];
-const splitModelOptions: OfxSelectOption[] = [
-  { value: 'Historical Sales', label: 'Historical Sales' },
-];
-const disabledOutlierOptions: OfxSelectOption[] = [
-  { value: 'Inactive', label: 'Inactive' },
-];
-const disabledUpliftOptions: OfxSelectOption[] = [
-  { value: 'No Uplift Calculation', label: 'No Uplift Calculation' },
-];
-const disabledStockoutOptions: OfxSelectOption[] = [
-  { value: 'Disabled', label: 'Disabled' },
-];
-const disabledRegressorOptions: OfxSelectOption[] = [
-  { value: 'None', label: 'None' },
-];
+const splitModelOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'Historical Sales', label: t('historicalSales') },
+]);
+const disabledOutlierOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'Inactive', label: t('inactive') },
+]);
+const disabledUpliftOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'No Uplift Calculation', label: t('noUplift') },
+]);
+const disabledStockoutOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'Disabled', label: t('disabled') },
+]);
+const disabledRegressorOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'None', label: t('none') },
+]);
 
 const canLoadConfiguration = computed(() => Boolean(
   selectedExecutionProfileId.value
@@ -187,23 +192,23 @@ const currentLagIndex = computed(() => {
 });
 
 const executionProfileOptions = computed<OfxSelectOption[]>(() => [
-  { value: '', label: 'Select a Demand Planning Execution Profile' },
+  { value: '', label: t('selectProfile') },
   ...executionProfiles.value.map((profile) => ({
     value: profile.id,
     label: profile.description?.trim()
-      ? `${profile.id} - ${profile.bucketSize ?? 'No bucket'} - ${profile.description}`
+      ? `${profile.id} - ${profile.bucketSize ?? t('noBucket')} - ${profile.description}`
       : profile.id,
   })),
 ]);
 const locationClusterOptions = computed<OfxSelectOption[]>(() => [
-  { value: '', label: 'Select a location cluster' },
+  { value: '', label: t('selectLocationCluster') },
   ...locationClusters.value.map((cluster) => ({
     value: String(cluster.id),
     label: cluster.description?.trim() || String(cluster.id),
   })),
 ]);
 const productClusterOptions = computed<OfxSelectOption[]>(() => [
-  { value: '', label: 'Select a product cluster' },
+  { value: '', label: t('selectProductCluster') },
   ...productClusters.value.map((cluster) => ({
     value: String(cluster.id ?? cluster.codigo ?? ''),
     label: cluster.description?.trim() || cluster.descricao?.trim() || String(cluster.id ?? cluster.codigo ?? ''),
@@ -214,11 +219,11 @@ const uomOptions = computed<OfxSelectOption[]>(() => uomIds.value.map((uomId) =>
   label: uomId,
 })));
 const materialFilterOptions = computed<OfxSelectOption[]>(() => [
-  { value: CLUSTER_LEVEL_VALUE, label: CLUSTER_LEVEL_VALUE },
+  { value: CLUSTER_LEVEL_VALUE, label: t('clusterLevel') },
   ...uniqueSeriesValues('material').map((materialId) => ({ value: materialId, label: materialId })),
 ]);
 const locationFilterOptions = computed<OfxSelectOption[]>(() => [
-  { value: CLUSTER_LEVEL_VALUE, label: CLUSTER_LEVEL_VALUE },
+  { value: CLUSTER_LEVEL_VALUE, label: t('clusterLevel') },
   ...uniqueSeriesValues('location').map((locationId) => ({ value: locationId, label: locationId })),
 ]);
 const filteredSimulationRows = computed(() => (simulation.value?.materialLocationData ?? []).filter((row) => (
@@ -239,11 +244,11 @@ const aggregatedResidual = computed(() => aggregateSeries(
 ));
 const forecastLagOptions = computed<OfxSelectOption[]>(() => {
   const periods = simulation.value?.periodos ?? [];
-  if (!periods.length || forecastStartIndex.value >= periods.length) return [{ value: '0', label: 'Lag 0' }];
+  if (!periods.length || forecastStartIndex.value >= periods.length) return [{ value: '0', label: t('lagLabel', { index: 0 }) }];
 
   return periods.slice(forecastStartIndex.value).map((period, index) => ({
     value: String(index),
-    label: `Lag ${index} - ${period}`,
+    label: t('lagPeriod', { index, period }),
   }));
 });
 const aggregatedErrorRows = computed<AggregatedErrorRow[]>(() => {
@@ -255,8 +260,8 @@ const aggregatedErrorRows = computed<AggregatedErrorRow[]>(() => {
   const error = aggregatedResidual.value[lagIndex] ?? 0;
   return [{
     rowKey: `aggregate-${lagIndex}`,
-    locationDimension: selectedLocation.value,
-    materialDimension: selectedMaterial.value,
+    locationDimension: selectedLocation.value === CLUSTER_LEVEL_VALUE ? t('clusterLevel') : selectedLocation.value,
+    materialDimension: selectedMaterial.value === CLUSTER_LEVEL_VALUE ? t('clusterLevel') : selectedMaterial.value,
     salesQty,
     forecastQty,
     error,
@@ -298,10 +303,10 @@ const currentLagMetrics = computed(() => {
   };
 });
 const previewMetricCards = computed(() => [
-  { label: 'Total Sales at Lag', value: formatQuantity(currentLagMetrics.value.salesQty), tone: 'success' as const },
-  { label: 'Total Bias at Lag', value: formatQuantity(currentLagMetrics.value.error) },
-  { label: '% Bias at Lag', value: formatPercent(currentLagMetrics.value.bias) },
-  { label: '% MAPE at Lag', value: formatPercent(currentLagMetrics.value.mape) },
+  { label: t('totalSalesAtLag'), value: formatQuantity(currentLagMetrics.value.salesQty), tone: 'success' as const },
+  { label: t('totalBiasAtLag'), value: formatQuantity(currentLagMetrics.value.error) },
+  { label: t('biasAtLag'), value: formatPercent(currentLagMetrics.value.bias) },
+  { label: t('mapeAtLag'), value: formatPercent(currentLagMetrics.value.mape) },
 ]);
 const previewChartOption = computed(() => ({
   animation: false,
@@ -574,20 +579,20 @@ function buildPreviewLineSeries() {
   const historicalStlTrend = showHistoricalStlOnly(aggregateSeries(rows, 'stlTrend'));
 
   return [
-    createLineSeries('Historical Sales', historicalSales, '#0d8ecf', { width: 2.6, z: 6 }),
+    createLineSeries(t('historicalSales'), historicalSales, '#0d8ecf', { width: 2.6, z: 6 }),
     ...(hasVisibleValues(smoothedHistoricalSales)
       && hasMeaningfulDifference(smoothedHistoricalSales, historicalSales)
-      ? [createLineSeries('Smoothed Historical Sales', smoothedHistoricalSales, '#5b6cff', { width: 2.2, z: 5 })]
+      ? [createLineSeries(t('smoothedSales'), smoothedHistoricalSales, '#5b6cff', { width: 2.2, z: 5 })]
       : []),
-    createLineSeries('Baseline Forecast', baselineForecast, '#ff6f61', { width: 2.8, z: 7 }),
+    createLineSeries(t('baselineForecast'), baselineForecast, '#ff6f61', { width: 2.8, z: 7 }),
     ...(hasVisibleValues(historicalStlTrend)
-      ? [createLineSeries('Historical STL Trend', historicalStlTrend, '#24bfa9', { width: 2.2, z: 4 })]
+      ? [createLineSeries(t('historicalTrend'), historicalStlTrend, '#24bfa9', { width: 2.2, z: 4 })]
       : []),
     ...(hasVisibleValues(trend)
-      ? [createLineSeries('Forecast Model Trend', trend, '#6f7f99', { dashed: true, width: 1.8, z: 3 })]
+      ? [createLineSeries(t('forecastTrend'), trend, '#6f7f99', { dashed: true, width: 1.8, z: 3 })]
       : []),
     ...(hasVisibleValues(seasonal)
-      ? [createLineSeries('Seasonality', seasonal, '#a9b6ca', { dashed: true, opacity: 0.9, width: 1.6, z: 2 })]
+      ? [createLineSeries(t('seasonalitySeries'), seasonal, '#a9b6ca', { dashed: true, opacity: 0.9, width: 1.6, z: 2 })]
       : []),
   ];
 
@@ -598,7 +603,7 @@ function buildSeasonalityChartOption() {
   const currentSimulation = simulation.value;
   if (!currentSimulation?.periodos.length) {
     return {
-      title: { text: 'Generate a forecast preview to compare seasonality.', left: 'center', top: 'middle', textStyle: { color: '#64748b', fontSize: 14 } },
+      title: { text: t('seasonalityEmpty'), left: 'center', top: 'middle', textStyle: { color: '#64748b', fontSize: 14 } },
     };
   }
 
@@ -606,7 +611,7 @@ function buildSeasonalityChartOption() {
   const seasonalGroups = [...new Set(currentSimulation.agrupadoresPeriodoDesagregado ?? [])];
   if (!periodGroups.length || !seasonalGroups.length) {
     return {
-      title: { text: 'The returned calendar does not contain seasonal groupings.', left: 'center', top: 'middle', textStyle: { color: '#64748b', fontSize: 14 } },
+      title: { text: t('noSeasonalGroups'), left: 'center', top: 'middle', textStyle: { color: '#64748b', fontSize: 14 } },
     };
   }
 
@@ -642,7 +647,7 @@ function buildSeasonalityChartOption() {
         data: values.sales,
       }] : []),
       ...(hasVisibleValues(values.forecast) ? [{
-        name: `${periodGroup} - Baseline Forecast`, type: 'bar', barMaxWidth: 16,
+        name: t('groupForecast', { period: periodGroup }), type: 'bar', barMaxWidth: 16,
         itemStyle: { color: forecastColors[index % forecastColors.length], borderRadius: [4, 4, 0, 0] },
         data: values.forecast,
       }] : []),
@@ -714,7 +719,7 @@ function aggregateSeries(
 
 function formatQuantity(value: number): string {
   return Number.isFinite(value)
-    ? value.toLocaleString('en-US', { maximumFractionDigits: 1 })
+    ? value.toLocaleString(i18n.global.locale.value, { maximumFractionDigits: 1 })
     : '0';
 }
 
@@ -760,7 +765,7 @@ function formatSeasonalityTooltip(params: unknown): string {
 }
 
 function formatPercent(value: number | null): string {
-  return value == null ? 'No Sales Reference' : `${(value * 100).toFixed(1)}%`;
+  return value == null ? t('noSalesReference') : new Intl.NumberFormat(i18n.global.locale.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
 }
 
 function toErrorMessage(error: unknown, fallback: string): string {
@@ -806,7 +811,7 @@ async function bootstrapPage(): Promise<void> {
     productClusters.value = [...products].sort((left, right) => String(left.description ?? left.descricao ?? left.id).localeCompare(String(right.description ?? right.descricao ?? right.id)));
     uomIds.value = [...units].sort((left, right) => left.localeCompare(right));
   } catch (error) {
-    failure.value = toErrorMessage(error, 'Unable to load the selector catalogs.');
+    failure.value = toErrorMessage(error, t('loadCatalogError'));
   } finally {
     isBootstrapping.value = false;
   }
@@ -830,7 +835,7 @@ async function loadConfiguration(): Promise<void> {
       defaultUomId: selectedExecutionProfile.value?.defaultDemandPlanningUomId ?? uomIds.value[0] ?? '',
     });
   } catch (error) {
-    failure.value = toErrorMessage(error, 'Unable to load the saved parameters.');
+    failure.value = toErrorMessage(error, t('loadParametersError'));
   } finally {
     isLoadingConfiguration.value = false;
   }
@@ -838,7 +843,7 @@ async function loadConfiguration(): Promise<void> {
 
 async function saveConfiguration(): Promise<void> {
   if (!canLoadConfiguration.value || !configurationIsValid()) {
-    failure.value = 'UOM and positive historical windows are required before saving.';
+    failure.value = t('invalidParameters');
     return;
   }
 
@@ -847,9 +852,9 @@ async function saveConfiguration(): Promise<void> {
   feedback.value = '';
   try {
     await saveClusterLevelConfiguration(buildConfigurationPayload());
-    feedback.value = 'The cluster-level parameters were saved successfully.';
+    feedback.value = t('savedParameters');
   } catch (error) {
-    failure.value = toErrorMessage(error, 'Unable to save the parameters.');
+    failure.value = toErrorMessage(error, t('saveParametersError'));
   } finally {
     isSavingConfiguration.value = false;
   }
@@ -857,7 +862,7 @@ async function saveConfiguration(): Promise<void> {
 
 async function generateForecastPreview(): Promise<void> {
   if (!canLoadConfiguration.value || !executeDemandPlanEnabled.value || !configurationIsValid()) {
-    failure.value = 'Complete the Community parameters before generating the forecast preview.';
+    failure.value = t('completeParameters');
     return;
   }
 
@@ -870,9 +875,9 @@ async function generateForecastPreview(): Promise<void> {
     selectedMaterial.value = CLUSTER_LEVEL_VALUE;
     selectedLocation.value = CLUSTER_LEVEL_VALUE;
     forecastLag.value = '0';
-    feedback.value = `Forecast preview generated for ${simulation.value.materialLocationData?.length ?? 0} material-location series.`;
+    feedback.value = t((simulation.value.materialLocationData?.length ?? 0) === 1 ? 'previewGeneratedOne' : 'previewGeneratedMany', { count: simulation.value.materialLocationData?.length ?? 0 });
   } catch (error) {
-    failure.value = toErrorMessage(error, 'Unable to generate the forecast preview.');
+    failure.value = toErrorMessage(error, t('previewError'));
   } finally {
     isRunningSimulation.value = false;
   }
@@ -885,14 +890,14 @@ onMounted(() => {
 
 <template>
   <DashboardPageLayout class="cluster-level-configuration-page">
-    <OfxPageHeader eyebrow="Demand Planning" title="Demand Planning Cluster-Level Configuration">
+    <OfxPageHeader :eyebrow="t('eyebrow')" :title="t('title')">
       <template #actions>
         <OfxButton variant="primary" icon="save"
           type="button"
           :disabled="!canLoadConfiguration || isSavingConfiguration || isLoadingConfiguration"
           @click="saveConfiguration"
         >
-          {{ isSavingConfiguration ? 'Saving Parameters…' : 'Save Parameters' }}
+          {{ isSavingConfiguration ? t('savingParameters') : t('saveParameters') }}
         </OfxButton>
       </template>
     </OfxPageHeader>
@@ -901,53 +906,53 @@ onMounted(() => {
     <p v-if="feedback" class="message message-success" role="status">{{ feedback }}</p>
 
     <div class="grid gap-5 xl:grid-cols-[1fr_1fr]">
-      <OfxSectionCard title="Execution Profile Selection">
+      <OfxSectionCard :title="t('profileSelection')">
         <div class="grid gap-4">
           <OfxSelectField
             v-model="selectedExecutionProfileId"
-            label="Execution Profile"
+            :label="t('profile')"
             :options="executionProfileOptions"
             :loading="isBootstrapping"
-            loading-label="Loading execution profiles…"
+            :loading-label="t('loadingProfiles')"
           />
           <div class="grid gap-3 md:grid-cols-2">
             <div class="ofx-detail-panel">
-              <div class="detail-label">Bucket Size</div>
-              <div class="detail-value">{{ selectedExecutionProfile?.bucketSize ?? 'Select a profile' }}</div>
+              <div class="detail-label">{{ t('bucketSize') }}</div>
+              <div class="detail-value">{{ selectedExecutionProfile?.bucketSize ?? t('selectProfileShort') }}</div>
             </div>
             <div class="ofx-detail-panel">
-              <div class="detail-label">Default Auto-Fit</div>
-              <div class="detail-value">Not linked</div>
+              <div class="detail-label">{{ t('defaultAutoFit') }}</div>
+              <div class="detail-value">{{ t('notLinked') }}</div>
             </div>
           </div>
         </div>
       </OfxSectionCard>
 
-      <OfxSectionCard title="Cluster Selection">
+      <OfxSectionCard :title="t('clusterSelection')">
         <div class="grid gap-4 md:grid-cols-2">
           <OfxSelectField
             v-model="selectedLocationClusterId"
-            label="Location Cluster"
+            :label="t('locationCluster')"
             :options="locationClusterOptions"
             :loading="isBootstrapping"
-            loading-label="Loading location clusters…"
+            :loading-label="t('loadingLocations')"
           />
           <OfxSelectField
             v-model="selectedProductClusterId"
-            label="Product Cluster"
+            :label="t('productCluster')"
             :options="productClusterOptions"
             :loading="isBootstrapping"
-            loading-label="Loading product clusters…"
+            :loading-label="t('loadingProducts')"
           />
         </div>
         <div v-if="canLoadConfiguration" class="mt-4 grid gap-3 md:grid-cols-2">
           <OfxToggleField
             v-model="configuration.demandPlanningGeneralParameters.executeDemandPlan"
-            label="Execute Demand Plan"
+            :label="t('executePlan')"
           />
           <OfxToggleField
             :model-value="false"
-            label="Use Auto-fitted Model"
+            :label="t('autoModel')"
             locked
             locked-label="Pro / Enterprise"
           />
@@ -955,25 +960,25 @@ onMounted(() => {
       </OfxSectionCard>
     </div>
 
-    <OfxLoadingState v-if="isLoadingConfiguration" label="Loading the saved cluster-level parameters…" />
+    <OfxLoadingState v-if="isLoadingConfiguration" :label="t('loadingConfig')" />
 
     <template v-else-if="canLoadConfiguration">
       <div class="grid gap-5 xl:grid-cols-[1fr_1fr]">
         <OfxSectionCard
-          title="Outlier Smoothing"
-          description="Historical cleansing stays visible in the canonical position; advanced treatments require Pro / Enterprise."
+          :title="t('outlier')"
+          :description="t('outlierHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               model-value="Inactive"
-              label="Outlier Smoothing Model"
+              :label="t('outlierModel')"
               :options="disabledOutlierOptions"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxTextField
               :model-value="365"
-              label="Days for Outlier Smoothing"
+              :label="t('outlierDays')"
               type="number"
               locked
               locked-label="Pro / Enterprise"
@@ -982,74 +987,74 @@ onMounted(() => {
         </OfxSectionCard>
 
         <OfxSectionCard
-          title="Forecast Split"
-          description="Community always splits directly to material/location with Historical Sales. Only this historical window is configurable."
+          :title="t('forecastSplit')"
+          :description="t('forecastSplitHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               v-model="configuration.demandPlanningForecastParameters.splitModel"
-              label="Split Model"
+              :label="t('splitModel')"
               :options="splitModelOptions"
               locked
-              locked-label="Historical Sales"
+              :locked-label="t('historicalSales')"
               locked-tone="neutral"
               help-tooltip="Community uses one fixed top-down split from the aggregate forecast directly to material/location."
             />
             <OfxTextField
               v-model="configuration.demandPlanningForecastParameters.daysTopDownSplit"
-              label="Days for Top-Down Split"
+              :label="t('splitDays')"
               type="number"
-              help-text="Number of historical days used to calculate the direct DFU proportion."
+              :help-text="t('directDfuWindowHelp')"
             />
           </div>
         </OfxSectionCard>
       </div>
 
       <OfxSectionCard
-        title="Forecast Model Parametrization"
-        description="Choose and manually configure one of the statistical models available in Community."
+        :title="t('forecastModelSettings')"
+        :description="t('forecastModelHelp')"
       >
         <div class="grid gap-4 xl:grid-cols-4">
           <OfxSelectField
             v-model="configuration.demandPlanningForecastParameters.statisticalModel"
-            label="Forecast Model"
+            :label="t('forecastModel')"
             :options="statisticalModelOptions"
           />
           <OfxSelectField
             model-value="No Uplift Calculation"
-            label="Event Uplift"
+            :label="t('eventUplift')"
             :options="disabledUpliftOptions"
             locked
             locked-label="Pro / Enterprise"
           />
           <OfxSelectField
             v-model="configuration.demandPlanningGeneralParameters.materialAggregationType"
-            label="Product Aggregation"
+            :label="t('productAggregation')"
             :options="aggregationOptions"
             locked
             locked-label="Pro / Enterprise"
           />
           <OfxSelectField
             v-model="configuration.demandPlanningGeneralParameters.locationAggregationType"
-            label="Location Aggregation"
+            :label="t('locationAggregation')"
             :options="aggregationOptions"
             locked
             locked-label="Pro / Enterprise"
           />
           <OfxSelectField
             v-model="configuration.demandPlanningGeneralParameters.uomId"
-            label="Unit of Measure"
+            :label="t('unit')"
             :options="uomOptions"
           />
           <OfxTextField
             v-if="showMovingAverageWindow"
             v-model="configuration.demandPlanningForecastParameters.daysMovingAverageModel"
-            label="Moving Average Days"
+            :label="t('movingAverage')"
             type="number"
           />
           <OfxSelectField
             model-value="Disabled"
-            label="Stockout Treatment"
+            :label="t('stockout')"
             :options="disabledStockoutOptions"
             locked
             locked-label="Pro / Enterprise"
@@ -1059,8 +1064,8 @@ onMounted(() => {
         <div v-if="showAlpha" class="mt-4 grid gap-4" :class="showBetaGamma ? 'md:grid-cols-3' : 'md:grid-cols-1'">
           <div class="statistical-parameter-card">
             <div class="text-sm font-semibold text-[color:var(--ofx-text)]">Alpha</div>
-            <p class="parameter-description">Smooths the level update for Exponential Smoothing and Holt-Winters.</p>
-            <OfxToggleField v-model="autoAlpha" label="Automatic selection" />
+            <p class="parameter-description">{{ t('alphaHelp') }}</p>
+            <OfxToggleField v-model="autoAlpha" :label="t('automatic')" />
             <div v-if="!autoAlpha" class="parameter-slider">
               <input v-model.number="configuration.demandPlanningForecastParameters.alpha" type="range" min="0" max="1" step="0.01" class="ofx-range">
               <output>{{ Number(configuration.demandPlanningForecastParameters.alpha ?? 0).toFixed(2) }}</output>
@@ -1068,8 +1073,8 @@ onMounted(() => {
           </div>
           <div v-if="showBetaGamma" class="statistical-parameter-card">
             <div class="text-sm font-semibold text-[color:var(--ofx-text)]">Beta</div>
-            <p class="parameter-description">Controls trend adaptation for Holt-Winters.</p>
-            <OfxToggleField v-model="autoBeta" label="Automatic selection" />
+            <p class="parameter-description">{{ t('betaHelp') }}</p>
+            <OfxToggleField v-model="autoBeta" :label="t('automatic')" />
             <div v-if="!autoBeta" class="parameter-slider">
               <input v-model.number="configuration.demandPlanningForecastParameters.beta" type="range" min="0" max="1" step="0.01" class="ofx-range">
               <output>{{ Number(configuration.demandPlanningForecastParameters.beta ?? 0).toFixed(2) }}</output>
@@ -1077,8 +1082,8 @@ onMounted(() => {
           </div>
           <div v-if="showBetaGamma" class="statistical-parameter-card">
             <div class="text-sm font-semibold text-[color:var(--ofx-text)]">Gamma</div>
-            <p class="parameter-description">Tunes the seasonal update for Holt-Winters.</p>
-            <OfxToggleField v-model="autoGamma" label="Automatic selection" />
+            <p class="parameter-description">{{ t('gammaHelp') }}</p>
+            <OfxToggleField v-model="autoGamma" :label="t('automatic')" />
             <div v-if="!autoGamma" class="parameter-slider">
               <input v-model.number="configuration.demandPlanningForecastParameters.gamma" type="range" min="0" max="1" step="0.01" class="ofx-range">
               <output>{{ Number(configuration.demandPlanningForecastParameters.gamma ?? 0).toFixed(2) }}</output>
@@ -1087,13 +1092,13 @@ onMounted(() => {
         </div>
 
         <p v-if="statisticalModel === 'ARIMA'" class="model-note">
-          ARIMA runs without Enterprise support regressors in Community.
+          {{ t('arimaHelp') }}
         </p>
 
         <div v-if="statisticalModel === 'ARIMA'" class="mt-4">
           <OfxSelectField
             model-value="None"
-            label="Support Regressors"
+            :label="t('regressors')"
             :options="disabledRegressorOptions"
             locked
             locked-label="Pro / Enterprise"
@@ -1103,7 +1108,7 @@ onMounted(() => {
         <div class="mt-4 grid gap-4 md:grid-cols-[minmax(0,20rem)_1fr]">
           <OfxToggleField
             :model-value="false"
-            label="Round to sales UOM"
+            :label="t('roundSalesUnit')"
             locked
             locked-label="Pro / Enterprise"
           />
@@ -1112,31 +1117,31 @@ onMounted(() => {
 
       <div class="grid gap-5 xl:grid-cols-[1fr_1fr]">
         <OfxSectionCard
-          title="Sales History and Coverage"
-          description="Configure the historical window and which DFUs remain eligible for statistical forecasting."
+          :title="t('historyCoverage')"
+          :description="t('historyCoverageHelp')"
         >
           <div class="grid gap-4">
             <OfxTextField
               v-model="configuration.demandPlanningGeneralParameters.daysSalesHistory"
-              label="Days of Historical Sales"
+              :label="t('historicalDays')"
               type="number"
             />
             <OfxToggleField
               v-model="configuration.demandPlanningGeneralParameters.considerHistoricalSalesOfInactiveDfus"
-              label="Consider historical sales of inactive DFUs"
+              :label="t('inactiveDfus')"
             />
             <OfxToggleField
               v-model="configuration.demandPlanningGeneralParameters.generateForecastForDiscontinuedMaterials"
-              label="Generate forecast for out-of-line products"
+              :label="t('outOfLine')"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Simulation Parameters">
+        <OfxSectionCard :title="t('simulation')">
           <div class="grid gap-4">
             <OfxPeriodPicker
               v-model="referenceDate"
-              label="Reference Period"
+              :label="t('referencePeriod')"
               :bucket-size="selectedExecutionProfile?.bucketSize"
             />
             <OfxButton variant="primary" icon="run"
@@ -1144,7 +1149,7 @@ onMounted(() => {
               :disabled="!executeDemandPlanEnabled || isRunningSimulation"
               @click="generateForecastPreview"
             >
-              {{ isRunningSimulation ? 'Generating Forecast Preview…' : 'Generate Forecast Preview' }}
+              {{ isRunningSimulation ? t('generatingPreview') : t('generatePreviewAction') }}
             </OfxButton>
           </div>
         </OfxSectionCard>
@@ -1152,18 +1157,18 @@ onMounted(() => {
 
       <OfxLoadingState
         v-if="isRunningSimulation"
-        label="Running the Community statistical forecast and preparing the preview…"
+        :label="t('running')"
       />
 
       <template v-else-if="simulation">
         <OfxSectionCard
-          title="Forecast Accuracy"
-          description="Choose the lag used for error evaluation. KPI cards, charts, and tables update using the same simulated backend payload."
+          :title="t('accuracy')"
+          :description="t('accuracyHelp')"
         >
           <div class="grid gap-3 xl:grid-cols-[248px_1fr]">
             <OfxSelectField
               v-model="forecastLag"
-              label="Forecast Lag (# periods) for Error Calculation"
+              :label="t('forecastLag')"
               :options="forecastLagOptions"
             />
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1179,25 +1184,25 @@ onMounted(() => {
         </OfxSectionCard>
 
         <OfxSectionCard
-          title="Detailed View Filters"
-          description="Filter the returned cluster simulation locally; no additional backend calculation is triggered."
+          :title="t('detailsFilters')"
+          :description="t('detailsFiltersHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
-            <OfxSelectField v-model="selectedMaterial" label="Material Filter" :options="materialFilterOptions" />
-            <OfxSelectField v-model="selectedLocation" label="Location Filter" :options="locationFilterOptions" />
+            <OfxSelectField v-model="selectedMaterial" :label="t('materialFilter')" :options="materialFilterOptions" />
+            <OfxSelectField v-model="selectedLocation" :label="t('locationFilter')" :options="locationFilterOptions" />
           </div>
         </OfxSectionCard>
 
         <div class="grid gap-5 xl:grid-cols-2">
-          <OfxSectionCard title="Forecast Preview">
+          <OfxSectionCard :title="t('preview')">
             <EChartAdapter :option="previewChartOption" :height="360" />
           </OfxSectionCard>
-          <OfxSectionCard title="Seasonality Comparison">
+          <OfxSectionCard :title="t('seasonality')">
             <EChartAdapter :option="seasonalityChartOption" :height="360" />
           </OfxSectionCard>
         </div>
 
-        <OfxSectionCard :title="`Aggregated Error at Lag ${forecastLag}`">
+        <OfxSectionCard :title="t('aggregatedError', { lag: forecastLag })">
           <OfxDataTable
             :rows="aggregatedErrorRows"
             :columns="aggregatedColumns"
@@ -1208,7 +1213,7 @@ onMounted(() => {
           />
         </OfxSectionCard>
 
-        <OfxSectionCard :title="`Material / Location Error at ${forecastLagOptions.find((option) => option.value === forecastLag)?.label ?? 'Lag 0'}`">
+        <OfxSectionCard :title="t('materialError', { lag: forecastLagOptions.find((option) => option.value === forecastLag)?.label ?? t('lagLabel', { index: 0 }) })">
           <OfxDataTable
             :rows="materialLocationErrorRows"
             :columns="materialLocationColumns"
@@ -1222,15 +1227,15 @@ onMounted(() => {
 
       <OfxEmptyState
         v-else-if="executeDemandPlanEnabled"
-        title="Generate a forecast preview"
-        description="The cluster-level configuration is loaded. Use Generate Forecast Preview to inspect the statistical result before saving or executing a Demand Plan."
+        :title="t('generatePreview')"
+        :description="t('generatePreviewHelp')"
       />
     </template>
 
     <OfxEmptyState
       v-else
-      title="Choose profile and clusters to start"
-      description="Select a Demand Planning execution profile, a location cluster, and a product cluster to load the saved cluster-level parameters."
+      :title="t('chooseScope')"
+      :description="t('chooseScopeHelp')"
     />
   </DashboardPageLayout>
 </template>

@@ -79,7 +79,7 @@ test('Edition markers display the minimum commercial edition and reserve Enterpr
   const frontShellPackage = source('packages/front-shell/package.json');
   const applicationMain = source('src/app/main.ts');
 
-  assert.match(mark, /props\.editionLabel === 'Enterprise'\s*\? 'Available in ENTERPRISE'\s*:\s*'Available in PRO'/);
+  assert.match(mark, /t\(props\.editionLabel === 'Enterprise' \? 'enterprise' : 'pro'\)/);
   assert.match(mark, /props\.editionLabel === 'Enterprise' \? 'ENT' : 'PRO'/);
   assert.match(mark, /@mouseenter="showTooltip"/);
   assert.match(mark, /@focus="showTooltip"/);

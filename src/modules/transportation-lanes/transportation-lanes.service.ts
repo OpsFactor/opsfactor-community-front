@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import {
   buildTransportationLaneMaterialEndpoint,
   buildTransportationLanesEndpoint,
@@ -16,18 +16,6 @@ import {
   type CommunityTransportationLaneSaveRequest,
 } from './transportation-lanes.types';
 
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Transport for the bounded Community supply-network configuration, never for Data or network analytics. */
 export class TransportationLanesInspectorService {
@@ -43,7 +31,7 @@ export class TransportationLanesInspectorService {
     try {
       return await this.httpClient.request<CommunitySupplyNetworkVersion[]>(supplyNetworkVersionEndpoint);
     } catch (error) {
-      throw toBackendError(error, 'Unable to load Supply Network Versions.');
+      throw readableApiError(error, 'Unable to load Supply Network Versions.');
     }
   }
 
@@ -58,7 +46,7 @@ export class TransportationLanesInspectorService {
     try {
       return await this.httpClient.request<CommunityTransportationLane[]>(buildTransportationLanesEndpoint(supplyNetworkVersionId));
     } catch (error) {
-      throw toBackendError(error, 'Unable to load base transportation lanes.');
+      throw readableApiError(error, 'Unable to load base transportation lanes.');
     }
   }
 
@@ -81,7 +69,7 @@ export class TransportationLanesInspectorService {
         buildTransportationLaneMaterialEndpoint(supplyNetworkVersionId),
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load transportation-lane material overrides.');
+      throw readableApiError(error, 'Unable to load transportation-lane material overrides.');
     }
   }
 
@@ -105,7 +93,7 @@ export class TransportationLanesInspectorService {
         body: JSON.stringify(body),
       });
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 }

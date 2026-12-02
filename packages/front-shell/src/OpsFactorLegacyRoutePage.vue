@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { workspacePagesMessages } from './workspace-pages-messages';
 import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import TaskPageLayout from './TaskPageLayout.vue';
 import OfxPageHeader from './OfxPageHeader.vue';
 import OfxSectionCard from './OfxSectionCard.vue';
 import type { AppModuleCardLink, AppModuleSummary } from './legacy-navigation';
+
+const { t } = useI18n({ useScope: 'local', messages: workspacePagesMessages });
 
 const route = useRoute();
 
@@ -18,7 +22,7 @@ const legacyPath = computed(() => (typeof route.meta.legacyPath === 'string' ? r
   <TaskPageLayout class="legacy-route-page">
     <OfxPageHeader
       :eyebrow="moduleInfo?.label"
-      :title="typeof route.meta.title === 'string' ? route.meta.title : page?.label ?? 'Workspace'"
+      :title="typeof route.meta.title === 'string' ? route.meta.title : page?.label ?? t('workspace')"
       :description="description"
     >
       <template #actions>
@@ -27,34 +31,34 @@ const legacyPath = computed(() => (typeof route.meta.legacyPath === 'string' ? r
           :to="moduleInfo.path"
           class="inline-flex rounded-[10px] border border-[color:var(--ofx-border)] px-4 py-2 text-sm text-[color:var(--ofx-text-muted)] transition hover:bg-[color:var(--ofx-surface-elevated)] hover:text-[color:var(--ofx-text)]"
         >
-          Back to {{ moduleInfo.label }}
+          {{ t('backTo', { module: moduleInfo.label }) }}
         </RouterLink>
       </template>
     </OfxPageHeader>
 
     <div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-      <OfxSectionCard title="Available workspace" description="This page is part of the current navigation. Its complete workflow is still being prepared.">
+      <OfxSectionCard :title="t('availableWorkspace')" :description="t('availableHelp')">
         <div class="space-y-4 text-sm leading-7 text-[color:var(--ofx-text-muted)]">
           <p>
-            Use the related links to continue with an available task. Additional actions will appear here as they become available.
+            {{ t('relatedHelp') }}
           </p>
           <p>
-            This route uses the final product module, the final submenu slot, and generated search keywords, so navigation validation can start before every screen is fully rebuilt.
+            {{ t('navigationHelp') }}
           </p>
         </div>
       </OfxSectionCard>
 
-      <OfxSectionCard title="Reference" description="Source reference for this workspace.">
+      <OfxSectionCard :title="t('reference')" :description="t('referenceHelp')">
         <div class="space-y-4 text-sm text-[color:var(--ofx-text-muted)]">
           <div>
-            <div class="text-[11px] uppercase tracking-[0.16em] text-[color:var(--ofx-text-subtle)]">Reference path</div>
+            <div class="text-[11px] uppercase tracking-[0.16em] text-[color:var(--ofx-text-subtle)]">{{ t('referencePath') }}</div>
             <div class="mt-2 rounded-[10px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] px-3 py-2 font-medium text-[color:var(--ofx-text)]">
-              {{ legacyPath ?? 'Reference path not available.' }}
+              {{ legacyPath ?? t('noReference') }}
             </div>
           </div>
 
           <div>
-            <div class="text-[11px] uppercase tracking-[0.16em] text-[color:var(--ofx-text-subtle)]">Keywords</div>
+            <div class="text-[11px] uppercase tracking-[0.16em] text-[color:var(--ofx-text-subtle)]">{{ t('keywords') }}</div>
             <div class="mt-2 flex flex-wrap gap-2">
               <span
                 v-for="keyword in page?.keywords ?? []"

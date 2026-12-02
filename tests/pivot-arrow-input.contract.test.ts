@@ -3,6 +3,8 @@ import test from 'node:test';
 import ts from 'typescript';
 import { readFileSync, existsSync } from 'node:fs';
 import { decodeArrowRecords, encodeArrowRows } from '../packages/front-core/src/api/arrow-records.ts';
+import { remapPivotFilters } from '../packages/front-perspective/src/pivot-filter-state.ts';
+import { remapProductionPivotFilter } from '../packages/front-core/src/i18n/production-pivot.ts';
 
 /** Exercise the actual component functions with a fake renderer, without a browser or server. */
 function componentFunctions(path: URL | string) {
@@ -17,18 +19,18 @@ function componentFunctions(path: URL | string) {
   assert.ok(rebuild);
   assert.ok(layout);
   assert.ok(unmount);
-  return { rebuild: rebuild.getText(ast), layout: ts.transpileModule(layout.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, unmount: unmount.getText(ast) };
+  return { rebuild: ts.transpileModule(rebuild.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, layout: ts.transpileModule(layout.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, unmount: unmount.getText(ast) };
 }
 
 async function rebuildComponent(source: string, state: Record<string, any>) {
-  return new Function('state', 'encodeArrowRows', `return (async () => {
+  return new Function('state', 'encodeArrowRows', 'remapPivotFilters', `return (async () => {
     let isDisposed = !!state.isDisposed, isRebuilding = false, rebuildPending = false, hasLoadedTable = false;
     let tableGeneration = 0;
     let lastMeasuredHostWidth = 0, naturalColumnMeasurementPassesRemaining = 0;
-    let currentTable = state.previousTable;
+    let currentTable = state.previousTable, lastLoadedFilterLocale = state.previousLocale;
     const isLoading = { value: false }, errorMessage = { value: null }, isSettingsPanelOpen = { value: false };
-    const viewerRef = { value: state.viewer }, props = { dataTransport: state.transport };
-    const normalizedData = { value: state.rows }, buildTableSchema = () => state.schema;
+    const viewerRef = { value: state.viewer }, props = { dataTransport: state.transport, mapFilterValue: state.mapFilterValue, get filterLocaleToken() { return state.locale; } };
+    const normalizedData = { get value() { return state.rows; } }, buildTableSchema = () => state.schema;
     const getWorker = async () => {
       if (state.disposeDuringInitialization) isDisposed = true;
       return { table: async (...args) => {
@@ -45,7 +47,7 @@ async function rebuildComponent(source: string, state: Record<string, any>) {
     ${source}
     await rebuildViewer();
     return { currentTable, error: errorMessage.value, loaded: hasLoadedTable };
-  })()`)(state, encodeArrowRows);
+  })()`)(state, encodeArrowRows, remapPivotFilters);
 }
 
 function layoutComponent(source: string, state: Record<string, any>) {
@@ -199,6 +201,35 @@ for (const [host, path] of [
     }
   });
 
+  test(`${host} restores localized filters using the captured data and preserves OR`, { skip: !existsSync(path) }, async () => {
+    const { rebuild } = componentFunctions(path);
+    let restored: Record<string, any> | undefined;
+    let updated: unknown;
+    const next = { update: async (rows: unknown) => { updated = rows; }, delete: async () => {} };
+    const state: Record<string, any> = {
+      transport: 'objects', rows: [{ planVersion: 'Restrito', series: 'Estoque', value: 5 }],
+      schema: { planVersion: 'string', series: 'string', value: 'float' },
+      previousTable: { delete: async () => {} }, previousLocale: 'en', locale: 'pt-BR',
+      mapFilterValue: (field: string, operator: string, value: unknown, previous: string, target: string, rows: Record<string, unknown>[]) =>
+        remapProductionPivotFilter(field, operator, value, target, rows, previous),
+      worker: { table: async () => next },
+    };
+    state.viewer = {
+      save: async () => {
+        // A later locale change cannot alter the snapshot being restored.
+        state.locale = 'en';
+        state.rows = [{ planVersion: 'Constrained', series: 'Stock', value: 5 }];
+        return { filter: [['planVersion', '==', 'Constrained'], ['location', '==', 'Stock']], filter_op: 'or' };
+      },
+      load: async () => {}, restore: async (config: Record<string, any>) => { restored = config; },
+    };
+    const result = await rebuildComponent(rebuild, state);
+    assert.equal(result.error, null);
+    assert.deepEqual(updated, [{ planVersion: 'Restrito', series: 'Estoque', value: 5 }]);
+    assert.deepEqual(restored?.filter, [['planVersion', '==', 'Restrito'], ['location', '==', 'Stock']]);
+    assert.equal(restored?.filter_op, 'or');
+  });
+
   test(`${host} adapter releases a new table on load failure and guards disposal races`, { skip: !existsSync(path) }, async () => {
     const { rebuild } = componentFunctions(path);
     let deleted = 0;
@@ -230,6 +261,7 @@ for (const [host, path] of [
       };
       await new Function('state', `return (async () => {
         let isDisposed = false, currentTable = state.table, workerPromise = state.worker;
+        let selectLocalization = { disconnect: () => state.events.push('localization') };
         let tableGeneration = 0;
         const viewerRef = { value: state.viewer };
         let eventAbortController = null, hostResizeObserver = null, hostIntersectionObserver = null, datagridMountObserver = null, viewerShadowObserver = null;
@@ -239,8 +271,8 @@ for (const [host, path] of [
         const cleanupGrandTotalDomObserver = () => {}, cleanupDatagridViewportObserver = () => {};
         await (${unmount})();
         if (!isDisposed || currentTable !== null || workerPromise !== null) throw new Error('Resources remain attached');
-      })()`)(state);
-      assert.deepEqual(events, viewerFails ? ['viewer', 'worker'] : ['viewer', 'table', 'worker']);
+      })()`)({ ...state, events });
+      assert.deepEqual(events, viewerFails ? ['localization', 'viewer', 'worker'] : ['localization', 'viewer', 'table', 'worker']);
     }
   });
 }

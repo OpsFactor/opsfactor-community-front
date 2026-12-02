@@ -179,7 +179,7 @@ test('Community Data overlays availability on the Planning Front hierarchy witho
   assert.match(page, /Pro \/ Enterprise/);
   assert.doesNotMatch(page, /Firm production, purchase, transfer, sell-in, and customer-order flows/);
   assert.match(page, /:disabled="familyForTopic/);
-  assert.match(page, /This topic is not available in the current edition/);
+  assert.match(page, /t\('dataOps\.unavailableDescription'\)/);
   assert.match(page, /family\.id === 'materials'/);
   assert.doesNotMatch(page, /Community \/ \{\{ selectedTheme\.title \}\}/);
   assert.doesNotMatch(page, /community-badge/);
@@ -191,7 +191,7 @@ test('Community Data overlays availability on the Planning Front hierarchy witho
   assert.match(page, /@change="runUpload"/);
   assert.match(page, /@import="triggerImport"/);
   assert.match(page, /:import-label="importActionLabel"/);
-  assert.match(page, /busy\.value \? 'Importing…'/);
+  assert.match(page, /busy\.value \? t\('dataOps\.importing'\)/);
   assert.match(page, /operationRequiresPlanOptions/);
   assert.doesNotMatch(page, /Selected file:/);
   assert.doesNotMatch(page, /Confirm upload\?/);
@@ -228,8 +228,8 @@ test('plan-based Community exports use the same complete-or-period scope as the 
 
   assert.match(catalog, /fulfilled-demand-export[\s\S]*?supportsPlanPeriodScope: true/);
   assert.match(catalog, /demand-plan-detailed-export[\s\S]*?supportsPlanPeriodScope: true/);
-  assert.match(page, /Plan period/);
-  assert.match(page, /Complete dataset/);
+  assert.match(page, /t\('dataOps\.period'\)/);
+  assert.match(page, /t\('dataOps\.full'\)/);
   assert.match(page, /showPlanPeriodSelector/);
   assert.match(page, /Boolean\(selectedPlanId\.value\.trim\(\)\)/);
   assert.match(page, /downloadSelectionChips/);
@@ -256,10 +256,10 @@ test('Community Data keeps topic-specific context and omits redundant operation 
 
   assert.match(page, /communityWorkspaceSummary/);
   assert.match(page, /selectedFamily\.value\.description/);
-  assert.match(page, /workspace-summary-label">About this data/);
+  assert.match(page, /workspace-summary-label">\{\{ t\('dataOps\.about'\)/);
   assert.match(page, /label: 'Download'/);
-  assert.match(page, /busy\.value \? 'Importing…' : `Import \$\{selectedFamily\.value\.label\}`/);
-  assert.match(page, /busy\.value \? 'Deleting…' : 'Delete permanently'/);
+  assert.match(page, /t\('dataOpsActions\.importNamed', \{ name: selectedFamily\.value\.label \}\)/);
+  assert.match(page, /busy\.value \? t\('dataOps\.deleting'\) : t\('dataOps\.deletePermanently'\)/);
   assert.doesNotMatch(page, /Download the selected data in XLSX or CSV format/);
   assert.doesNotMatch(page, /Upload a file using the published topic format/);
 

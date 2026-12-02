@@ -21,7 +21,7 @@ const showShellChrome = computed(() => !navigationStore.immersiveWorkspace);
       <AppSidebar />
     </template>
     <template #topbar>
-      <AppTopbar :current-module="currentModule?.label" />
+      <AppTopbar :current-module="currentModule ? $t('navigation.' + currentModule.key, currentModule.label) : undefined" />
     </template>
     <template #module-subnav>
       <AppModuleSubnav :items="(route.meta.subnav as Array<{ label: string; to: string }> | undefined) ?? []" />

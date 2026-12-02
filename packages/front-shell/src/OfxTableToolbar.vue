@@ -41,7 +41,7 @@ const downloadOptions = computed<OfxDownloadOption[]>(() => [
       <OfxDownloadSplitButton
         :model-value="props.downloadFormat"
         :options="downloadOptions"
-        action-label="Download as"
+        :action-label="$t('common.downloadAs')"
         :theme-mode="props.themeMode"
         @update:model-value="emit('update:downloadFormat', $event as OfxExportFormat)"
         @action="emit('download')"

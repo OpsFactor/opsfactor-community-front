@@ -1,3 +1,4 @@
+import { transportationLanesMessages } from '../src/modules/transportation-lanes/transportation-lanes-messages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -106,8 +107,17 @@ test('Supply Network Configuration uses bounded selectors without exposing Enter
   for (const forbiddenFragment of ['/api/secured/material', '/api/secured/location', '/data/', '/optimizer', '/planning/supply/execute']) {
     assert.equal(transportSource.includes(forbiddenFragment), false, `Supply Network Configuration transport must not use ${forbiddenFragment}`);
   }
-  assert.match(pageSource, /No distance, freight, GIS, map, fleet, flows, optimizer, Data, XLSX,[\s\S]*batch update, routing, or execution/i);
+  assert.match(pageSource, /t\('networkLimit'\)/);
+  assert.match(transportationLanesMessages.en.networkLimit, /No distance, freight, GIS, map, fleet, flows, optimizer, Data, XLSX,[\s\S]*batch update, routing, or execution/i);
   assert.match(pageSource, /loadCommunityLocations/);
   assert.match(pageSource, /loadCommunityMaterials/);
   assert.match(pageSource, /loadCommunityUnitOfMeasureIds/);
+});
+
+test('Transportation lane labels follow locale without changing lifecycle codes', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: transportationLanesMessages });
+  assert.equal(i18n.global.t('originLocation'), transportationLanesMessages['pt-BR'].originLocation);
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('originLocation'), 'Origin Location');
 });

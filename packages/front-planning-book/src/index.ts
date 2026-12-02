@@ -15,3 +15,4 @@ export * from './planning-book.virtual-grid.js';
 export * from './demand-planning-book.service.js';
 export * from './planning-book.edits.js';
 export * from './planning-book.conflicts.js';
+export * from './planning-book-key-figure-labels.js';

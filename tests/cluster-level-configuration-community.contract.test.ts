@@ -1,19 +1,30 @@
+import { legacyFrontFile } from './helpers/legacy-front-root.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { clusterConfigurationMessages } from '../src/modules/demand-planning/cluster-configuration-messages.ts';
 
-const pageSource = readFileSync(
+const rawPageSource = readFileSync(
   new URL('../src/modules/demand-planning/ClusterLevelConfigurationCommunityPage.vue', import.meta.url),
   'utf8',
 );
+// Resolve catalog-backed attributes so the existing hierarchy and field checks
+// verify the English presentation without requiring untranslated literals in Vue.
+const pageSource = rawPageSource
+  .replace(/:(title|label|description|eyebrow|loading-label|locked-label)="t\('([^']+)'\)"/g, (_match, attr, key: keyof typeof clusterConfigurationMessages.en) =>
+    `${attr}="${clusterConfigurationMessages.en[key]}"`)
+  .replace(/:title="t\('aggregatedError'[^"]*"/g, 'title="Aggregated Error at Lag"')
+  .replace(/:title="t\('materialError'[^"]*"/g, 'title="Material / Location Error"')
+  .replace(/t\('([^']+)'\)/g, (match, key: keyof typeof clusterConfigurationMessages.en) => clusterConfigurationMessages.en[key] ?? match);
 const serviceSource = readFileSync(
   new URL('../src/modules/demand-planning/services/cluster-level-configuration.service.ts', import.meta.url),
   'utf8',
 );
 const referenceSource = readFileSync(
-  new URL('../../../VsCodeProjects/planning-front/src/modules/demand-planning/pages/ClusterLevelConfigurationPage.vue', import.meta.url),
+  legacyFrontFile('src/modules/demand-planning/pages/ClusterLevelConfigurationPage.vue'),
   'utf8',
-);
+).replace(/:(title|label|description|eyebrow|loading-label|locked-label)="t\('([^']+)'\)"/g, (_match, attr, key: keyof typeof clusterConfigurationMessages.en) =>
+  `${attr}="${clusterConfigurationMessages.en[key]}"`);
 const navigationSource = readFileSync(
   new URL('../src/app/navigation.config.ts', import.meta.url),
   'utf8',
@@ -233,4 +244,13 @@ test('Community save and simulation payloads drop Enterprise transition fields',
   ]) {
     assert.doesNotMatch(normalizerSource, new RegExp(privateField));
   }
+});
+
+test('Community cluster labels change with locale and keep interpolated lag', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: clusterConfigurationMessages });
+  assert.equal(i18n.global.t('aggregatedError', { lag: 2 }), 'Erro agregado na defasagem 2');
+  assert.equal(i18n.global.t('profileSelection'), clusterConfigurationMessages['pt-BR'].profileSelection);
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('aggregatedError', { lag: 2 }), 'Aggregated Error at Lag 2');
 });

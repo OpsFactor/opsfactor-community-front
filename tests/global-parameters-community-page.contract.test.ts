@@ -14,11 +14,11 @@ test('Community Global Parameters preserves the legacy dashboard composition', a
   const pageSource = await readPageSource();
 
   assert.match(pageSource, /DashboardPageLayout/);
-  assert.match(pageSource, /title="General Parameters"/);
-  assert.match(pageSource, /title="Transactional Data"/);
-  assert.match(pageSource, /title="Demand Planning"/);
-  assert.match(pageSource, /title="Supply Planning"/);
-  assert.match(pageSource, /title="Clustering, Sales\/Outbound Curves, New Products"/);
+  for (const section of ['general', 'transactional', 'demand', 'supply', 'clustering']) {
+    assert.ok(pageSource.includes(`:title="t('${section}')"`), `missing ${section} section`);
+  }
+  assert.match(pageSource, /general: 'Parâmetros gerais'/);
+  assert.match(pageSource, /general: 'General Parameters'/);
 });
 
 test('Community Global Parameters marks unavailable controls instead of removing their visual place', async () => {
@@ -31,8 +31,8 @@ test('Community Global Parameters marks unavailable controls instead of removing
   assert.doesNotMatch(pageSource, /description="Enterprise"/);
   assert.doesNotMatch(pageSource, /help-text="Enterprise"/);
   assert.doesNotMatch(pageSource, /placeholder="Enterprise"/);
-  assert.match(pageSource, /label="Default Sales Document Type"[^>]*disabled[^>]*required-edition="Pro \/ Enterprise"/);
-  assert.match(pageSource, /label="Round Forecast to Sales UOM"[^>]*disabled[^>]*required-edition="Pro \/ Enterprise"/);
+  assert.match(pageSource, /:label="t\('salesDocument'\)"[^>]*disabled[^>]*required-edition="Pro \/ Enterprise"/);
+  assert.match(pageSource, /:label="t\('roundForecast'\)"[^>]*disabled[^>]*required-edition="Pro \/ Enterprise"/);
   assert.doesNotMatch(pageSource, /v-model="parameters\.dpArredondaParaUnidadeVenda"/);
 });
 

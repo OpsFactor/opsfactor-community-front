@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import type {
   CommunityClusterDeleteRequest,
   CommunityMaterialCharacteristic,
@@ -8,20 +8,6 @@ import type {
   CommunityMaterialClusterScope,
 } from './cluster-scope.types';
 
-/** Preserves an operational backend explanation without introducing screen-specific transport fallbacks. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /**
  * Transport owned by the Community clustering workspace.
@@ -43,7 +29,7 @@ export class ClusterScopeInspectorService {
     try {
       return await this.httpClient.request<CommunityMaterialClusterScope[]>('/api/secured/materialclustering');
     } catch (error) {
-      throw toBackendError(error, 'Unable to load material cluster definitions.');
+      throw readableApiError(error, 'Unable to load material cluster definitions.');
     }
   }
 
@@ -52,7 +38,7 @@ export class ClusterScopeInspectorService {
     try {
       return await this.httpClient.request<CommunityLocationClusterScope[]>('/api/secured/locationclustering');
     } catch (error) {
-      throw toBackendError(error, 'Unable to load location cluster definitions.');
+      throw readableApiError(error, 'Unable to load location cluster definitions.');
     }
   }
 
@@ -62,7 +48,7 @@ export class ClusterScopeInspectorService {
     try {
       return await this.httpClient.request<CommunityMaterialCharacteristic[]>('/api/secured/material/characteristics');
     } catch (error) {
-      throw toBackendError(error, 'Unable to load material characteristics.');
+      throw readableApiError(error, 'Unable to load material characteristics.');
     }
   }
 
@@ -74,7 +60,7 @@ export class ClusterScopeInspectorService {
         `/api/secured/materialclustering/${encodeURIComponent(String(clusterId))}`,
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load the material cluster definition.');
+      throw readableApiError(error, 'Unable to load the material cluster definition.');
     }
   }
 
@@ -86,7 +72,7 @@ export class ClusterScopeInspectorService {
         `/api/secured/material/cluster/${encodeURIComponent(String(clusterId))}/materials`,
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load active material-cluster members.');
+      throw readableApiError(error, 'Unable to load active material-cluster members.');
     }
   }
 
@@ -98,7 +84,7 @@ export class ClusterScopeInspectorService {
         `/api/secured/locationclustering/${encodeURIComponent(String(clusterId))}`,
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load the location cluster definition.');
+      throw readableApiError(error, 'Unable to load the location cluster definition.');
     }
   }
 
@@ -149,7 +135,7 @@ export class ClusterScopeInspectorService {
         `/api/secured/location/cluster/${encodeURIComponent(String(clusterLocationsId))}/locations`,
       );
     } catch (error) {
-      throw toBackendError(error, 'Unable to load active Location Cluster members.');
+      throw readableApiError(error, 'Unable to load active Location Cluster members.');
     }
   }
 
@@ -171,7 +157,7 @@ export class ClusterScopeInspectorService {
         body: JSON.stringify({ ...body, clusteringProfileId: '' }),
       });
     } catch (error) {
-      throw toBackendError(error, fallback);
+      throw readableApiError(error, fallback);
     }
   }
 }

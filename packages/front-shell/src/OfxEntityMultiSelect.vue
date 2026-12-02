@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import OfxButton from './OfxButton.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { OfxSelectOption } from './OfxSelectOption';
 import OfxEditionAvailabilityMark from './OfxEditionAvailabilityMark.vue';
 import OfxLockedControlIcon from './OfxLockedControlIcon.vue';
@@ -20,7 +21,6 @@ const props = withDefaults(
     themeMode?: 'light' | 'dark';
   }>(),
   {
-    placeholder: 'Select values',
     helpText: '',
     inputId: undefined,
     disabled: false,
@@ -29,6 +29,7 @@ const props = withDefaults(
 );
 
 const rootRef = ref<HTMLElement | null>(null);
+const { t } = useI18n({ useScope: 'global' });
 const triggerRef = ref<HTMLElement | null>(null);
 const dropdownRef = ref<HTMLElement | null>(null);
 const searchRef = ref<HTMLElement | null>(null);
@@ -48,16 +49,16 @@ const filteredOptions = computed(() => {
 const selectedOptions = computed(() => props.options.filter((option) => model.value.includes(option.value)));
 const summaryText = computed(() => {
   if (!selectedOptions.value.length) {
-    return props.placeholder;
+    return props.placeholder ?? t('common.selectValues');
   }
   if (selectedOptions.value.length <= 2) {
     return selectedOptions.value.map((option) => option.label).join(', ');
   }
-  return `${selectedOptions.value.length} selected`;
+  return t('common.selectedCount', { count: selectedOptions.value.length });
 });
 const triggerAriaLabel = computed(() => (
   isEditionLocked.value
-    ? `${props.label}: ${summaryText.value}. Locked control.`
+    ? `${props.label}: ${summaryText.value}. ${t('common.lockedControl')}`
     : `${props.label}: ${summaryText.value}`
 ));
 
@@ -275,7 +276,7 @@ watch(
         </div>
         <div class="flex items-center gap-2 text-xs">
           <OfxButton v-if="selectedOptions.length && !props.disabled" type="button" @click.stop="clearSelection" variant="filter" icon="close" size="compact">
-            Clear
+            {{ t('common.clear') }}
           </OfxButton>
           <span
             v-if="isEditionLocked"
@@ -300,7 +301,7 @@ watch(
             <input
               v-model="query"
               type="search"
-              placeholder="Filter values"
+              :placeholder="t('common.filterValues')"
               class="h-8 w-full rounded-[10px] border px-3 text-sm outline-none"
               :class="searchInputClass"
             />
@@ -323,7 +324,7 @@ watch(
             </button>
 
             <div v-if="filteredOptions.length === 0" class="px-2 py-2 text-sm" :class="emptyClass">
-              No values match the current search.
+              {{ t('common.noMatchingValues') }}
             </div>
           </div>
         </div>

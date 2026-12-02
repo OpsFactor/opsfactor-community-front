@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxDateField from './OfxDateField.vue';
 import OfxSelectField from './OfxSelectField.vue';
 
@@ -31,6 +32,8 @@ const emit = defineEmits<{
   'update:modelValue': [value: string];
 }>();
 
+const { t, locale } = useI18n({ useScope: 'global' });
+
 const dailyValue = ref('');
 const selectedYear = ref('');
 const selectedMonth = ref('');
@@ -57,7 +60,7 @@ const monthOptions = computed<OfxSelectOption[]>(() =>
     const month = index + 1;
     return {
       value: String(month),
-      label: new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(2026, index, 1)),
+      label: new Intl.DateTimeFormat(locale.value, { month: 'long' }).format(new Date(2026, index, 1)),
     };
   }),
 );
@@ -65,13 +68,14 @@ const monthOptions = computed<OfxSelectOption[]>(() =>
 const weekOptions = computed<OfxSelectOption[]>(() => {
   const year = Number(selectedYear.value);
   if (!Number.isFinite(year)) return [];
+  const dateFormatter = new Intl.DateTimeFormat(locale.value, { dateStyle: 'short' });
 
   return Array.from({ length: getIsoWeeksInYear(year) }, (_, index) => {
     const week = index + 1;
     const startDate = getDateFromIsoWeek(year, week);
     return {
       value: String(week),
-      label: `W${String(week).padStart(2, '0')} - starts ${toDateInputValue(startDate)}`,
+      label: t('periodPicker.weekStart', { week: String(week).padStart(2, '0'), date: dateFormatter.format(startDate) }),
     };
   });
 });
@@ -216,39 +220,39 @@ function getDateFromIsoWeek(year: number, week: number) {
     <div v-else-if="resolvedMode === 'yearly'" class="grid gap-3 md:grid-cols-[220px]">
       <OfxSelectField
         v-model="selectedYear"
-        label="Year"
+        :label="t('periodPicker.year')"
         :options="yearOptions"
-        placeholder-label="Select year"
+        :placeholder-label="t('periodPicker.selectYear')"
       />
     </div>
 
     <div v-else-if="resolvedMode === 'monthly'" class="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
       <OfxSelectField
         v-model="selectedMonth"
-        label="Month"
+        :label="t('periodPicker.month')"
         :options="monthOptions"
-        placeholder-label="Select month"
+        :placeholder-label="t('periodPicker.selectMonth')"
       />
       <OfxSelectField
         v-model="selectedYear"
-        label="Year"
+        :label="t('periodPicker.year')"
         :options="yearOptions"
-        placeholder-label="Select year"
+        :placeholder-label="t('periodPicker.selectYear')"
       />
     </div>
 
     <div v-else class="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
       <OfxSelectField
         v-model="selectedYear"
-        label="ISO Year"
+        :label="t('periodPicker.isoYear')"
         :options="yearOptions"
-        placeholder-label="Select ISO year"
+        :placeholder-label="t('periodPicker.selectIsoYear')"
       />
       <OfxSelectField
         v-model="selectedWeek"
-        label="ISO Week"
+        :label="t('periodPicker.isoWeek')"
         :options="weekOptions"
-        placeholder-label="Select ISO week"
+        :placeholder-label="t('periodPicker.selectIsoWeek')"
       />
     </div>
   </div>

@@ -53,15 +53,21 @@ export function buildCommunityUserDraft(user: CommunityUser): CommunityUserDraft
 }
 
 /** Produces the one-role Community payload and makes an unchanged update password explicitly null. */
-export function buildCommunityUserSaveRequest(draft: CommunityUserDraft): CommunityUserSaveRequest {
+export function buildCommunityUserSaveRequest(
+  draft: CommunityUserDraft,
+  validationMessages = {
+    requiredId: 'User ID is required.',
+    requiredPassword: 'A non-blank password is required when creating a user.',
+  },
+): CommunityUserSaveRequest {
 
   const id = draft.id.trim();
   const password = draft.newPassword.trim();
   if (id.length === 0) {
-    throw new Error('User ID is required.');
+    throw new Error(validationMessages.requiredId);
   }
   if (draft.isNew && password.length === 0) {
-    throw new Error('A non-blank password is required when creating a user.');
+    throw new Error(validationMessages.requiredPassword);
   }
 
   return {

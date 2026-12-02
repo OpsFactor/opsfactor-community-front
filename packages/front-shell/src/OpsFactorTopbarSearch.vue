@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { AppSearchEntry } from './legacy-navigation';
 import { unavailableEditionLabel } from './edition-navigation-policy';
 import OfxEditionAvailabilityMark from './OfxEditionAvailabilityMark.vue';
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
 }>(), { themeMode: 'light' });
 
 const emit = defineEmits<{ navigate: [path: string] }>();
+const { t } = useI18n();
 const inputRef = ref<HTMLInputElement | null>(null);
 const containerRef = ref<HTMLElement | null>(null);
 const query = ref('');
@@ -20,7 +22,7 @@ const isLightTheme = computed(() => props.themeMode === 'light');
 
 function normalize(text: string) {
 
-  return text.trim().toLowerCase();
+  return text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 }
 
@@ -34,6 +36,8 @@ function scoreEntry(entry: AppSearchEntry, value: string) {
   const moduleLabel = normalize(entry.moduleLabel);
   const description = normalize(entry.description);
   const keywords = entry.keywords.map(normalize);
+  const translatedLabel = normalize(t('navigation.' + entry.key, entry.label));
+  const translatedModule = normalize(t('navigation.' + entry.moduleKey, entry.moduleLabel));
 
   if (label === queryText) score += 80;
   if (label.startsWith(queryText)) score += 40;
@@ -42,6 +46,12 @@ function scoreEntry(entry: AppSearchEntry, value: string) {
   if (description.includes(queryText)) score += 8;
   if (keywords.some((keyword) => keyword === queryText)) score += 40;
   if (keywords.some((keyword) => keyword.includes(queryText))) score += 18;
+  if (translatedLabel !== label) {
+    if (translatedLabel === queryText) score += 80;
+    else if (translatedLabel.startsWith(queryText)) score += 40;
+    else if (translatedLabel.includes(queryText)) score += 24;
+  }
+  if (translatedModule !== moduleLabel && translatedModule.includes(queryText)) score += 12;
   if (score > 0 && entry.status === 'live') score += 4;
 
   return score;
@@ -130,12 +140,12 @@ onBeforeUnmount(() => {
 <template>
   <div ref="containerRef" class="relative z-[calc(var(--ofx-z-dropdown)_+_8)] flex-1 isolate">
     <label class="relative block">
-      <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/30'">Search</span>
+      <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/30'">{{ t('search.label') }}</span>
       <input
         ref="inputRef"
         v-model="query"
         type="search"
-        placeholder="Search modules, pages, business terms"
+        :placeholder="t('search.placeholder')"
         class="h-11 w-full rounded-xl border pl-24 pr-24 text-sm outline-none"
         :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] text-[color:var(--ofx-text)] placeholder:text-[color:var(--ofx-text-subtle)] focus:border-[color:var(--ofx-border-focus)]' : 'border-white/8 bg-white/[0.045] text-white/88 placeholder:text-white/24 focus:border-[color:rgb(75_124_255_/_0.55)] focus:bg-white/[0.07]'"
         @focus="isOpen = true"
@@ -145,19 +155,19 @@ onBeforeUnmount(() => {
     </label>
 
     <div v-if="isOpen" class="absolute left-0 right-0 top-[calc(100%+0.75rem)] z-[calc(var(--ofx-z-dropdown)_+_8)] max-h-[min(32rem,calc(100vh_-_8.5rem))] overflow-y-auto overflow-x-hidden rounded-[18px] border shadow-[var(--ofx-shadow-lg)]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-overlay)]' : 'border-white/10 bg-[color:rgb(9_14_26)]'">
-      <div class="border-b px-4 py-3 text-[11px] uppercase tracking-[0.16em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] text-[color:var(--ofx-text-subtle)]' : 'border-white/8 text-white/34'">{{ query ? 'Page matches' : 'Quick navigation' }}</div>
+      <div class="border-b px-4 py-3 text-[11px] uppercase tracking-[0.16em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] text-[color:var(--ofx-text-subtle)]' : 'border-white/8 text-white/34'">{{ query ? t('search.matches') : t('search.quick') }}</div>
       <button v-for="result in results" :key="result.key" type="button" class="flex w-full items-start justify-between gap-4 border-b px-4 py-3 text-left transition" :class="[isLightTheme ? 'border-[color:var(--ofx-border)] hover:bg-[color:var(--ofx-surface-elevated)]' : 'border-white/6 hover:bg-white/[0.05]', isUnavailable(result) ? 'cursor-not-allowed' : '']" :disabled="isUnavailable(result)" @click="goTo(result)">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-sm font-medium" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/90'">{{ result.label }}</span>
-            <span class="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] text-[color:var(--ofx-text-subtle)]' : 'border-white/10 bg-white/[0.04] text-white/42'">{{ result.moduleLabel }}</span>
+            <span class="text-sm font-medium" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/90'">{{ t('navigation.' + result.key, result.label) }}</span>
+            <span class="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]" :class="isLightTheme ? 'border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] text-[color:var(--ofx-text-subtle)]' : 'border-white/10 bg-white/[0.04] text-white/42'">{{ t('navigation.' + result.moduleKey, result.moduleLabel) }}</span>
             <OfxEditionAvailabilityMark v-if="isUnavailable(result)" :edition-label="unavailableEditionLabel(result.moduleKey)" :theme-mode="props.themeMode" :size="11" />
           </div>
           <div class="mt-1 text-sm leading-6" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/48'">{{ result.description }}</div>
         </div>
-        <span class="shrink-0 text-[10px] uppercase tracking-[0.14em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/30'">{{ result.status === 'overview' ? 'Module' : 'Page' }}</span>
+        <span class="shrink-0 text-[10px] uppercase tracking-[0.14em]" :class="isLightTheme ? 'text-[color:var(--ofx-text-subtle)]' : 'text-white/30'">{{ result.status === 'overview' ? t('search.module') : t('search.page') }}</span>
       </button>
-      <div v-if="!results.length" class="px-4 py-4 text-sm" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/46'">No pages matched the current search.</div>
+      <div v-if="!results.length" class="px-4 py-4 text-sm" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/46'">{{ t('search.empty') }}</div>
     </div>
   </div>
 </template>

@@ -24,11 +24,9 @@ const props = withDefaults(
     themeMode?: 'light' | 'dark';
   }>(),
   {
-    actionLabel: 'Download',
     actionVariant: 'default',
     disabled: false,
     processing: false,
-    processingLabel: 'Processing…',
     selectorVisible: true,
     themeMode: 'light',
   },
@@ -179,9 +177,9 @@ watch(() => props.processing, (isProcessing) => {
       <span class="inline-flex items-center gap-2">
         <span v-if="!props.processing" aria-hidden="true">↓</span>
         <OfxActionLabel
-          :label="props.actionLabel"
+          :label="props.actionLabel ?? $t('common.download')"
           :processing="props.processing"
-          :processing-label="props.processingLabel"
+          :processing-label="props.processingLabel ?? $t('common.processing')"
         />
       </span>
     </button>
@@ -194,7 +192,7 @@ watch(() => props.processing, (isProcessing) => {
       @click="menuOpen = !menuOpen"
     >
       <span class="inline-flex items-center gap-2">
-        <span>{{ selectedOption?.label ?? 'Select' }}</span>
+        <span>{{ selectedOption?.label ?? $t('common.select') }}</span>
         <span aria-hidden="true">▾</span>
       </span>
     </button>

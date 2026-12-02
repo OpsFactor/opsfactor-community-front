@@ -14,6 +14,7 @@
     "test:e2e:enterprise-appearance": "playwright test --config playwright.enterprise.config.ts"
   },
   "dependencies": {
+    "@ag-grid-community/locale": "35.1.0",
     "@opsfactor/front-core": "file:./packages/front-core",
     "@opsfactor/front-plan-history": "file:./packages/front-plan-history",
     "@opsfactor/front-planning-book": "file:./packages/front-planning-book",
@@ -39,6 +40,7 @@
     "vue": "3.5.30",
     "vue-echarts": "8.0.1",
     "vue-filepond": "7.0.4",
+    "vue-i18n": "^11.4.24",
     "vue-router": "^4.5.1",
     "xlsx": "0.18.5"
   },

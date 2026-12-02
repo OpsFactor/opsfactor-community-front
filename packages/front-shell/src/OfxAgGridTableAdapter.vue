@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useSlots, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, useSlots, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { AgGridVue } from 'ag-grid-vue3';
+import { AG_GRID_LOCALE_BR, AG_GRID_LOCALE_EN } from '@ag-grid-community/locale';
 import {
   AllCommunityModule,
   ModuleRegistry,
@@ -9,6 +11,7 @@ import {
   type FirstDataRenderedEvent,
   type GridApi,
   type GridReadyEvent,
+  type GridState,
   type RowClickedEvent,
   type RowClassRules,
   type SelectionChangedEvent,
@@ -19,6 +22,7 @@ import {
   formatDisplayValue,
   getColumnAlignment,
   mapBooleanFilterValue,
+  matchBooleanFilterText,
   normalizeDate,
 } from './data-table.formatters.js';
 import {
@@ -32,6 +36,7 @@ import type { OfxTableColumn } from './data-table.types.js';
 import OfxAgGridCellRenderer from './OfxAgGridCellRenderer.vue';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
+const { locale, t } = useI18n();
 
 type BooleanHeaderTogglePayload = {
   field: string;
@@ -89,6 +94,10 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 const gridApi = shallowRef<GridApi | null>(null);
+const gridLocale = ref(locale.value);
+const savedGridState = shallowRef<GridState>();
+let restoringGridState = false;
+let preserveRestoredWidths = false;
 const components = { ofxCellRenderer: OfxAgGridCellRenderer };
 
 type BooleanHeaderParams = {
@@ -140,7 +149,7 @@ class BooleanHeaderToggleRenderer {
     this.checkbox.className = 'ofx-ag-boolean-header-toggle__checkbox';
     this.checkbox.type = 'checkbox';
     this.label.className = 'ofx-ag-boolean-header-toggle__label';
-    this.label.textContent = 'All';
+    this.label.textContent = t('common.all');
     this.gui.append(this.checkbox, this.label);
     this.checkbox.addEventListener('change', this.handleToggle);
     this.params.api.addEventListener('filterChanged', this.syncState);
@@ -210,7 +219,7 @@ function getFilterType(column: OfxTableColumn) {
 }
 
 function getFilterParams(column: OfxTableColumn) {
-  if (column.dataType === 'boolean-nullable') return { filterOptions: ['equals', 'contains'], buttons: ['reset', 'apply'], closeOnApply: true, debounceMs: 150 };
+  if (column.dataType === 'boolean-nullable') return { filterOptions: ['equals', 'contains'], textMatcher: matchBooleanFilterText, buttons: ['reset', 'apply'], closeOnApply: true, debounceMs: 150 };
   if (column.dataType === 'date' || column.dataType === 'datetime') {
     return {
       browserDatePicker: true, buttons: ['reset', 'apply'], closeOnApply: true,
@@ -241,7 +250,7 @@ const columnDefs = computed<ColDef[]>(() => props.columns.map((column, index) =>
     minWidth: column.minWidth ?? 120,
     cellDataType: false,
     cellRenderer: slots[`cell-${column.field}`] ? 'ofxCellRenderer' : undefined,
-    valueFormatter: slots[`cell-${column.field}`] ? undefined : (params: { value: unknown }) => formatDisplayValue(column.dataType, params.value, column.emptyValueLabel),
+    valueFormatter: slots[`cell-${column.field}`] ? undefined : (params: { value: unknown }) => formatDisplayValue(column.dataType, params.value, column.emptyValueLabel, locale.value),
     comparator: (left: unknown, right: unknown) => compareTypedValues(column.dataType, left, right),
     filter: column.filterable === false ? false : getFilterType(column),
     sortable: column.sortable !== false,
@@ -270,12 +279,18 @@ const gridOptions = computed(() => ({
   paginationAutoPageSize: props.autoPageSize, suppressPaginationPanel: props.pagination && !shouldShowPaginationPanel.value,
   rowSelection: props.selectionMode || undefined, suppressScrollOnNewData: true, suppressColumnVirtualisation: props.autoSizeColumns,
   suppressRowVirtualisation: false, suppressMenuHide: false, tooltipShowDelay: 350, icons: gridIcons, rowClassRules: props.rowClassRules,
+  initialState: savedGridState.value,
 }));
 
-function handleGridReady(event: GridReadyEvent) { gridApi.value = event.api; scheduleAutoSizeColumns(); }
-function handleFirstDataRendered(_event: FirstDataRenderedEvent) { scheduleAutoSizeColumns(); }
-function handleGridSizeChanged() { scheduleAutoSizeColumns(); }
-function handleSelectionChanged(event: SelectionChangedEvent) { emit('selection-change', event.api.getSelectedRows() as Record<string, unknown>[]); }
+function handleGridReady(event: GridReadyEvent) { gridApi.value = event.api; if (!restoringGridState) scheduleAutoSizeColumns(); }
+function handleFirstDataRendered(_event: FirstDataRenderedEvent) {
+  if (restoringGridState) { restoringGridState = false; return; }
+  scheduleAutoSizeColumns();
+}
+function handleGridSizeChanged() { if (!restoringGridState) scheduleAutoSizeColumns(); }
+function handleSelectionChanged(event: SelectionChangedEvent) {
+  if (!restoringGridState) emit('selection-change', event.api.getSelectedRows() as Record<string, unknown>[]);
+}
 function handleRowClicked(event: RowClickedEvent) {
   if (props.selectionMode && event.node) event.node.setSelected(true, props.selectionMode === 'single');
   if (event.data) emit('row-click', event.data as Record<string, unknown>);
@@ -307,10 +322,48 @@ function autoSizeColumns() {
   try { api.autoSizeColumns(displayedColumnIds, false); } catch { /* Preserve widths when autosize is unavailable. */ }
 }
 function scheduleAutoSizeColumns() {
-  if (!props.autoSizeColumns) return;
-  nextTick(() => { requestAnimationFrame(() => { requestAnimationFrame(() => { autoSizeColumns(); }); }); });
+  if (!props.autoSizeColumns || preserveRestoredWidths) return;
+  nextTick(() => { requestAnimationFrame(() => { requestAnimationFrame(() => {
+    if (!preserveRestoredWidths) autoSizeColumns();
+  }); }); });
 }
-watch(() => [props.rows, props.columns, props.autoSizeColumns], () => { if (gridApi.value) scheduleAutoSizeColumns(); }, { deep: true });
+watch(() => props.rows, () => {
+  if (!restoringGridState) preserveRestoredWidths = false;
+  if (gridApi.value) scheduleAutoSizeColumns();
+}, { deep: true });
+watch(() => props.columns, () => { if (gridApi.value) scheduleAutoSizeColumns(); }, { deep: true });
+watch(() => props.columns.map((column) => column.field).join('\u0000'), () => {
+  if (!restoringGridState) preserveRestoredWidths = false;
+  if (gridApi.value) scheduleAutoSizeColumns();
+});
+watch(() => props.autoSizeColumns, () => {
+  if (!restoringGridState) preserveRestoredWidths = false;
+  if (gridApi.value) scheduleAutoSizeColumns();
+});
+/** O AG Grid lê o idioma na criação. Preserva filtros, seleção e ordenação ao recriá-lo. */
+function applyGridLocale() {
+  if (gridLocale.value === locale.value) return;
+  const api = gridApi.value;
+  if (api && !api.isDestroyed()) {
+    // Não interrompe uma edição: a troca é retomada quando a célula for concluída.
+    if (api.getEditingCells().length) return;
+    savedGridState.value = api.getState();
+    const filterModel = savedGridState.value.filter?.filterModel;
+    if (filterModel) {
+      for (const column of props.columns) {
+        if (column.localizeFilterModel && Object.prototype.hasOwnProperty.call(filterModel, column.field)) {
+          filterModel[column.field] = column.localizeFilterModel(filterModel[column.field], gridLocale.value, locale.value);
+        }
+      }
+    }
+    restoringGridState = true;
+    preserveRestoredWidths = true;
+    gridApi.value = null;
+  }
+  gridLocale.value = locale.value;
+}
+watch(locale, applyGridLocale);
+function handleCellEditingStopped() { nextTick(applyGridLocale); }
 function clearSelection() { gridApi.value?.deselectAll(); }
 function getSelectedRows() { return (gridApi.value?.getSelectedRows() as Record<string, unknown>[] | undefined) ?? []; }
 defineExpose({ exportData, sizeColumnsToFit, autoSizeColumns, clearSelection, getSelectedRows });
@@ -320,10 +373,13 @@ defineExpose({ exportData, sizeColumnsToFit, autoSizeColumns, clearSelection, ge
   <div class="ofx-ag-grid-shell" :class="{ 'is-fill-height': isFillHeight }">
     <div class="ofx-ag-grid ag-theme-quartz" :class="[props.dense ? 'is-dense' : 'is-comfortable', props.textSize === 'xs' ? 'is-text-xs' : 'is-text-sm', props.striped ? 'is-striped' : 'is-unstriped', isFillHeight ? 'is-fill-height' : null, props.highlightSelectedRow ? 'has-selected-row-highlight' : null]" :style="{ height: resolvedHeightStyle }">
       <AgGridVue
+        :key="gridLocale"
         class="h-full w-full" style="width: 100%; height: 100%;" :row-data="props.rows" :column-defs="columnDefs" :default-col-def="defaultColDef"
         :get-row-id="(params) => String(params.data?.[props.rowKey] ?? '')" :components="components" :grid-options="gridOptions" theme="legacy"
+        :locale-text="gridLocale === 'pt-BR' ? AG_GRID_LOCALE_BR : AG_GRID_LOCALE_EN"
         @grid-ready="handleGridReady" @first-data-rendered="handleFirstDataRendered" @grid-size-changed="handleGridSizeChanged"
         @selection-changed="handleSelectionChanged" @row-clicked="handleRowClicked" @cell-clicked="handleCellClicked"
+        @cell-editing-stopped="handleCellEditingStopped"
       />
     </div>
   </div>

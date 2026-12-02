@@ -50,37 +50,36 @@ test('Production Overview Community retains the canonical Planning Front dashboa
   const page = readFileSync(new URL('../src/modules/production-overview/ProductionOverviewPage.vue', import.meta.url), 'utf8');
 
   assert.match(page, /DashboardPageLayout/);
-  assert.match(page, /Supply Plan Selection/);
-  assert.match(page, /Production data unavailable/);
-  assert.match(page, /Select plan and unit to open the dashboard/);
-  assert.match(page, /Stock, demand, inbound and production - Constrained/);
-  assert.match(page, /Stock, demand, inbound and production - Unconstrained/);
-  assert.match(page, /Production Capacity - Production Resources Selection/);
-  assert.match(page, /label="Production resources"/);
-  assert.match(page, /Production volume \/ Occupation - Constrained/);
-  assert.match(page, /Production volume \/ Occupation - Unconstrained/);
-  assert.match(page, /No constrained resource rows/);
-  assert.match(page, /No unconstrained resource rows/);
-  assert.match(page, /Production resource detail unavailable/);
-  assert.match(page, /No allocation details/);
+  assert.match(page, /supplyPlanSelection/);
+  assert.match(page, /productionDataUnavailable/);
+  assert.match(page, /selectPlanAndUnitToOpenTheDashboard/);
+  assert.match(page, /stockDemandInboundAndProductionConstrained/);
+  assert.match(page, /stockDemandInboundAndProductionUnconstrained/);
+  assert.match(page, /productionCapacityProductionResourcesSelection/);
+  assert.match(page, /productionResources/);
+  assert.match(page, /productionVolumeOccupationConstrained/);
+  assert.match(page, /productionVolumeOccupationUnconstrained/);
+  assert.match(page, /noConstrainedResourceRows/);
+  assert.match(page, /noUnconstrainedResourceRows/);
+  assert.match(page, /productionResourceDetailUnavailable/);
+  assert.match(page, /noAllocationDetails/);
   assert.match(page, /resourceDetailSummaryCards/);
-  assert.match(page, /Production line/);
-  assert.match(page, /Available hours/);
+  assert.match(page, /productionLine/);
+  assert.match(page, /availableHours/);
   assert.match(page, /detail-summary-cards/);
   assert.match(page, /<OfxTableToolbar v-if="resourceDetailRows\.length"/);
   assert.doesNotMatch(page, /Read-only physical lines|class="secondary-button"/);
-  assert.match(page, /<OfxPivotTable :data="pivotRows"/);
+  assert.match(page, /<OfxPivotTable :data="displayedPivotRows"/);
   assert.match(page, /:rows="\['planVersion', 'series'\]"/);
   assert.match(page, /:temporal-bucket-size="selectedSupplyPlanMeta\?\.bucketSize"/);
   assert.match(page, /period: row\.periodEnd/);
-  assert.match(
-    page,
-    /const pivotRows = computed\(\(\) => quantityRows\.value\.flatMap\(\(row\) => \[\s*\.\.\.availableValues\(row,/,
-  );
+  const availability = readFileSync(new URL('../src/modules/production-overview/overview-availability.ts', import.meta.url), 'utf8');
+  assert.match(page, /availableValues\(/);
+  assert.match(availability, /Gap vs Unconstrained/);
   assert.match(page, /OfxDataTable/);
   assert.match(page, /OfxTableToolbar/);
   assert.match(page, /getCapacityUtilizationCellStyle/);
-  assert.match(page, /Occupation by Production Resource - Constrained/);
+  assert.match(page, /occupationByProductionResourceConstrained/);
   assert.doesNotMatch(page, /OfxEditionAvailabilityMark/);
   assert.doesNotMatch(page, /Dynamic characteristics|enterprise-slot|Not available in the current edition/);
   assert.doesNotMatch(page, /Available in Enterprise/);
@@ -88,11 +87,11 @@ test('Production Overview Community retains the canonical Planning Front dashboa
   assert.doesNotMatch(page, /volumesandcapacities|fetchProductionPlanOccupationSequence/);
 
   const sectionOrder = [
-    'Stock, demand, inbound and production - Constrained',
-    'Pivot Table',
-    'Production Capacity - Production Resources Selection',
-    'Production volume / Occupation - Constrained',
-    'Occupation by Production Resource - Constrained',
+    'stockDemandInboundAndProductionConstrained',
+    'pivotTable',
+    'productionCapacityProductionResourcesSelection',
+    'productionVolumeOccupationConstrained',
+    'occupationByProductionResourceConstrained',
   ].map((sectionTitle) => page.indexOf(sectionTitle));
   assert.deepEqual(sectionOrder, [...sectionOrder].sort((left, right) => left - right));
 });
@@ -102,16 +101,16 @@ test('Production Overview follows the legacy optional-filter contract', () => {
 
   // Planning Front and the legacy service both load the whole scope when these selections are empty.
   assert.match(page, /supplyPlanId\.value !== null\s*&& uomId\.value\.length > 0/);
-  assert.match(page, /placeholder="All locations selected"/);
-  assert.match(page, /placeholder="All materials selected"/);
+  assert.match(page, /allLocationsSelected/);
+  assert.match(page, /allMaterials/);
   assert.match(page, /isIncludedInSelectedScope\(selectedLocationIds\.value, stockAndProduction\.locationId\)/);
   assert.match(page, /isIncludedInSelectedScope\(selectedMaterialIds\.value, stockAndProduction\.materialId\)/);
-  assert.match(page, /Leave a filter empty to keep all values/);
+  assert.match(page, /scopeHelp/);
   assert.doesNotMatch(page, /supplyPlanId\.value \?\?=|uomId\.value \|\|=/);
-  assert.match(page, /Avg Constrained Met Demand/);
-  assert.match(page, /Avg Constrained Production/);
-  assert.match(page, /Avg Unconstrained Met Demand/);
-  assert.match(page, /Avg Unconstrained Production/);
+  assert.match(page, /avgConstrainedMetDemand/);
+  assert.match(page, /avgConstrainedProduction/);
+  assert.match(page, /avgUnconstrainedMetDemand/);
+  assert.match(page, /avgUnconstrainedProduction/);
   assert.match(page, /summarizeBucket\(period, selectedSupplyPlanMeta\.value\?\.bucketSize\)/);
 });
 
@@ -120,11 +119,11 @@ test('Production Overview keeps the resource-detail workspace stable while a new
 
   assert.match(page, /const resourceDetailSelection = ref<ResourceDetailSelection \| null>\(null\)/);
   assert.match(page, /periodLabel: periodLabels\.value\[row\.periodIndex\][\s\S]*?summarizeBucket\(row\.periodEnd, selectedSupplyPlanMeta\.value\?\.bucketSize\)/);
-  assert.match(page, /value: selection\.periodLabel/);
-  assert.match(page, /<OfxSectionCard v-if="resourceDetailSelection" title="Production Resource Detail">/);
+  assert.match(page, /value: periodLabels\.value\[selection\.periodIndex\] \?\? selection\.periodLabel/);
+  assert.match(page, /<OfxSectionCard v-if="resourceDetailSelection" :title="t\(\x27productionResourceDetail\x27\)">/);
   assert.match(page, /const requestId = \+\+resourceDetailRequestId/);
   assert.doesNotMatch(page, /resourceDetail\.value = null;\s*\n\s*try \{/);
-  assert.match(page, /Loading selected production resource detail/);
+  assert.match(page, /loadingProductionResourceDetail/);
 });
 
 test('Shared select delays overflow help for a chosen value and keeps it out of card clipping', () => {

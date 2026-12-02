@@ -7,6 +7,20 @@ import {
   buildCommunityUserDraft,
   buildCommunityUserSaveRequest,
 } from '../src/modules/user-administration/user-administration.types.ts';
+import { userAdministrationMessages } from '../src/modules/user-administration/user-administration-messages.ts';
+
+test('Community user validation follows the selected language without changing the role contract', () => {
+  const draft = {
+    isNew: true, id: '', firstName: '', lastName: '', email: '', active: true, newPassword: '',
+  };
+  for (const messages of Object.values(userAdministrationMessages)) {
+    const validation = { requiredId: messages.requiredId, requiredPassword: messages.requiredPassword };
+    assert.throws(() => buildCommunityUserSaveRequest(draft, validation), { message: messages.requiredId });
+    assert.throws(() => buildCommunityUserSaveRequest({ ...draft, id: 'admin' }, validation), { message: messages.requiredPassword });
+    assert.deepEqual(buildCommunityUserSaveRequest({ ...draft, id: 'admin', newPassword: 'example' }, validation).userRoles, ['ROLE_ADMIN']);
+  }
+  assert.deepEqual(Object.keys(userAdministrationMessages.en).sort(), Object.keys(userAdministrationMessages['pt-BR']).sort());
+});
 
 test('Community User Administration uses only the simple secured catalog, rolelist and one POST', async () => {
   const calls: Array<{ path: string; options?: RequestInit }> = [];
@@ -115,12 +129,12 @@ test('Community User Administration keeps role fixed and excludes delete, bootst
   ]) {
     assert.equal(serviceSource.includes(forbiddenFragment), false, `User transport must not use ${forbiddenFragment}`);
   }
-  assert.match(pageSource, /ROLE_ADMIN/);
+  assert.match(pageSource, /COMMUNITY_ADMIN_ROLE/);
   assert.doesNotMatch(pageSource, /password: null/i, 'Transport details must not be exposed in end-user copy');
   assert.match(pageSource, /OfxEditionAvailabilityMark/);
-  assert.match(pageSource, /<OfxSectionCard title="User Selection">/);
-  assert.match(pageSource, /<OfxSectionCard title="User Configuration">/);
-  assert.match(pageSource, /<OfxSectionCard title="User Roles">/);
+  assert.match(pageSource, /<OfxSectionCard :title="t\('selection'\)">/);
+  assert.match(pageSource, /<OfxSectionCard :title="t\('configuration'\)">/);
+  assert.match(pageSource, /<OfxSectionCard :title="t\('roles'\)">/);
   assert.match(pageSource, /<OfxEntityMultiSelect[\s\S]*?:model-value="\[COMMUNITY_ADMIN_ROLE\]"[\s\S]*?disabled/);
   assert.doesNotMatch(pageSource, /Refresh users|Review save|pendingSaveRequest/i);
   assert.match(pageSource, /no delete, bootstrap, SSO, tenant, lockout, password reset, token, or granular role management/i);
@@ -139,14 +153,20 @@ test('Community User Administration preserves the ordered Planning Front workspa
     new URL('../src/modules/user-administration/CommunityUserAdministrationPage.vue', import.meta.url),
     'utf8',
   );
-  const orderedFragments = [
-    'title="User Selection"',
-    'title="User Configuration"',
-    'title="User Roles"',
-    'title="Create new User"',
+  const referenceFragments = [
+    ':title="t(\'selection\')"',
+    ':title="t(\'configuration\')"',
+    ':title="t(\'roles\')"',
+    ':title="t(\'createTitle\')"',
   ];
 
-  for (const source of [referenceSource, communitySource]) {
+  const communityFragments = [
+    ':title="t(\'selection\')"',
+    ':title="t(\'configuration\')"',
+    ':title="t(\'roles\')"',
+    ':title="t(\'createTitle\')"',
+  ];
+  for (const [source, orderedFragments] of [[referenceSource, referenceFragments], [communitySource, communityFragments]] as const) {
     let previousIndex = -1;
     for (const fragment of orderedFragments) {
       const fragmentIndex = source.indexOf(fragment);
@@ -155,14 +175,16 @@ test('Community User Administration preserves the ordered Planning Front workspa
     }
   }
 
-  for (const fieldLabel of ['User', 'Active user', 'First Name', 'Last Name', 'Email', 'Assigned Roles']) {
-    assert.match(referenceSource, new RegExp(`label="${fieldLabel}"`));
-    assert.match(communitySource, new RegExp(`label="${fieldLabel}"`));
+  for (const messageKey of [
+    'user', 'active', 'firstName', 'lastName', 'email', 'assignedRoles',
+  ]) {
+    assert.ok(referenceSource.includes(`:label="t('${messageKey}')"`));
+    assert.ok(communitySource.includes(`:label="t('${messageKey}')"`));
   }
 
   assert.doesNotMatch(referenceSource, /label="Change Password"/);
-  assert.match(referenceSource, /Send Password Reset/);
-  assert.match(communitySource, /label="Change Password"/);
+  assert.ok(referenceSource.includes("t('resetPassword')"));
+  assert.ok(communitySource.includes(':label="t(\'passwordChange\')"'));
   assert.doesNotMatch(communitySource, /Send Password Reset/);
   assert.match(communitySource, /required-edition="Pro \/ Enterprise"[\s\S]*?disabled/);
   assert.doesNotMatch(communitySource, /Refresh users|Review save|pendingSaveRequest/i);

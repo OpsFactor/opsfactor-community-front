@@ -10,7 +10,6 @@ const props = withDefaults(
   }>(),
   {
     processing: false,
-    processingLabel: 'Processing…',
   },
 );
 </script>
@@ -22,6 +21,6 @@ const props = withDefaults(
       class="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
       aria-hidden="true"
     />
-    <span>{{ props.processing ? props.processingLabel : props.label }}</span>
+    <span>{{ props.processing ? (props.processingLabel ?? $t('common.processing')) : props.label }}</span>
   </span>
 </template>

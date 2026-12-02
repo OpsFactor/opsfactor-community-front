@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { calendarBucketLabel } from '@opsfactor/front-core';
+import { useI18n } from 'vue-i18n';
+import { supplyExecutionProfileMessages } from './supply-execution-profile-messages';
+import { supplyExecutionEnumOptions } from './supply-execution-profile-enums';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref, watch } from 'vue';
 import { TaskPageLayout } from '@opsfactor/front-shell';
@@ -45,8 +49,10 @@ import {
 
 import { fetchCalendarProfiles, type CalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 
+const { locale, t } = useI18n({ useScope: 'local', messages: supplyExecutionProfileMessages });
+
 const calendars = ref<CalendarProfile[]>([]);
-const calendarOptions = computed(() => calendars.value.map((calendar) => ({ value: calendar.id, label: `${calendar.id} — ${calendar.baseBucketSize}` })));
+const calendarOptions = computed(() => calendars.value.map((calendar) => ({ value: calendar.id, label: `${calendar.id} — ${calendarBucketLabel(calendar.baseBucketSize, t)}` })));
 const newCalendarProfileId = ref('');
 
 type SectionId =
@@ -243,46 +249,46 @@ const reconciliationValues = [
   'Demand Plan + Client Orders',
 ] as const;
 
-const locationColumns: OfxTableColumn[] = [
-  { field: 'locationId', header: 'Location', dataType: 'text' },
-  { field: 'executeSupplyPlan', header: 'Execute', dataType: 'boolean-nullable' },
-  { field: 'alwaysUseDrp', header: 'Always DRP', dataType: 'boolean-nullable' },
-  { field: 'customerOrdersAndForecastReconciliationModelForProjectedInventory', header: 'Projection model', dataType: 'text' },
-  { field: 'generatePlannedInboundOrders', header: 'Inbound', dataType: 'boolean-nullable' },
-  { field: 'generatePlannedProductionOrders', header: 'Production', dataType: 'boolean-nullable' },
-  { field: 'considerProductionConstraints', header: 'Prod const.', dataType: 'boolean-nullable' },
-  { field: 'considerStorageConstraints', header: 'Store const.', dataType: 'boolean-nullable' },
-  { field: 'maximumReplenishmentLeadTimeInDays', header: 'Max lead time', dataType: 'number-0' },
-  { field: 'planHorizonInDays', header: 'Horizon', dataType: 'number-0' },
+const locationColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'locationId', header: t('location'), dataType: 'text' },
+  { field: 'executeSupplyPlan', header: t('execute'), dataType: 'boolean-nullable' },
+  { field: 'alwaysUseDrp', header: t('alwaysDrp'), dataType: 'boolean-nullable' },
+  { field: 'customerOrdersAndForecastReconciliationModelForProjectedInventory', header: t('projectionModel'), dataType: 'text' },
+  { field: 'generatePlannedInboundOrders', header: t('inbound'), dataType: 'boolean-nullable' },
+  { field: 'generatePlannedProductionOrders', header: t('production'), dataType: 'boolean-nullable' },
+  { field: 'considerProductionConstraints', header: t('productionConstraintsShort'), dataType: 'boolean-nullable' },
+  { field: 'considerStorageConstraints', header: t('storageConstraintsShort'), dataType: 'boolean-nullable' },
+  { field: 'maximumReplenishmentLeadTimeInDays', header: t('maxLeadTime'), dataType: 'number-0' },
+  { field: 'planHorizonInDays', header: t('horizon'), dataType: 'number-0' },
   { field: 'greenfieldLocation', header: 'Greenfield', dataType: 'boolean-nullable' },
   { field: 'editAction', header: '', dataType: 'text' },
   { field: 'removeAction', header: '', dataType: 'text' },
-];
+]);
 
-const processChainColumns: OfxTableColumn[] = [
-  { field: 'step', header: 'Step', dataType: 'number-0' },
-  { field: 'referencedProcessChainExecutionProfileId', header: 'Referenced profile', dataType: 'text' },
-  { field: 'considerPreviousStepRequisitions', header: 'Reuse requisitions', dataType: 'boolean-nullable' },
-  { field: 'considerPreviousStepPlannedProductionOrders', header: 'Reuse production', dataType: 'boolean-nullable' },
+const processChainColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'step', header: t('step'), dataType: 'number-0' },
+  { field: 'referencedProcessChainExecutionProfileId', header: t('referencedProfileShort'), dataType: 'text' },
+  { field: 'considerPreviousStepRequisitions', header: t('reuseRequisitions'), dataType: 'boolean-nullable' },
+  { field: 'considerPreviousStepPlannedProductionOrders', header: t('reuseProduction'), dataType: 'boolean-nullable' },
   { field: 'editAction', header: '', dataType: 'text' },
-];
+]);
 
-const productionResourceColumns: OfxTableColumn[] = [
-  { field: 'productionResourceId', header: 'Resource', dataType: 'text' },
-  { field: 'locationId', header: 'Location', dataType: 'text' },
-  { field: 'description', header: 'Description', dataType: 'text' },
-  { field: 'activeConfig', header: 'Active', dataType: 'text' },
-  { field: 'hardOccupationRate', header: 'Hard occupation', dataType: 'text' },
+const productionResourceColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'productionResourceId', header: t('resource'), dataType: 'text' },
+  { field: 'locationId', header: t('location'), dataType: 'text' },
+  { field: 'description', header: t('description'), dataType: 'text' },
+  { field: 'activeConfig', header: t('active'), dataType: 'text' },
+  { field: 'hardOccupationRate', header: t('hardOccupation'), dataType: 'text' },
   { field: 'removeAction', header: '', dataType: 'text' },
-];
+]);
 
-const transactionGroups = [
-  { id: 'sellout', title: 'Sell-out Orders', backlogKey: 'considerSelloutOrdersBacklog', futureKey: 'considerSelloutOrdersFuture' },
-  { id: 'sellin', title: 'Sell-in Orders', backlogKey: 'considerSellinOrdersBacklog', futureKey: 'considerSellinOrdersFuture' },
-  { id: 'transfer', title: 'Transfer Orders', backlogKey: 'considerTransferOrdersBacklog', futureKey: 'considerTransferOrdersFuture' },
-  { id: 'purchase', title: 'Purchase Orders', backlogKey: 'considerPurchaseOrdersBacklog', futureKey: 'considerPurchaseOrdersFuture' },
-  { id: 'production', title: 'Production Orders', backlogKey: 'considerProductionOrdersBacklog', futureKey: 'considerProductionOrdersFuture' },
-] as const;
+const transactionGroups = computed(() => [
+  { id: 'sellout', title: t('selloutOrders'), backlogKey: 'considerSelloutOrdersBacklog', futureKey: 'considerSelloutOrdersFuture' },
+  { id: 'sellin', title: t('sellinOrders'), backlogKey: 'considerSellinOrdersBacklog', futureKey: 'considerSellinOrdersFuture' },
+  { id: 'transfer', title: t('transferOrders'), backlogKey: 'considerTransferOrdersBacklog', futureKey: 'considerTransferOrdersFuture' },
+  { id: 'purchase', title: t('purchaseOrders'), backlogKey: 'considerPurchaseOrdersBacklog', futureKey: 'considerPurchaseOrdersFuture' },
+  { id: 'production', title: t('transactionProductionOrders'), backlogKey: 'considerProductionOrdersBacklog', futureKey: 'considerProductionOrdersFuture' },
+] as const);
 
 function stringOptions(items: readonly string[]): OfxSelectOption[] {
   return items.map((item) => ({ value: item, label: item }));
@@ -292,41 +298,32 @@ function withPlaceholder(label: string, options: OfxSelectOption[]): OfxSelectOp
   return [{ value: '', label }, ...options];
 }
 
-const executionModelOptions = stringOptions(['Heuristic', 'Optimizer', 'Process Chain']);
-const workVersionOptions = withPlaceholder('Select work version', stringOptions(['Constrained Plan', 'Unconstrained Plan']));
-const targetStockOptions = withPlaceholder('Select a target stock model', stringOptions(['Min/Max', 'Average Stock']));
-const reconciliationOptions = withPlaceholder('Select a demand reconciliation model', stringOptions(reconciliationValues));
-const taxApportionmentOptions = withPlaceholder(
-  'Select a tax model',
-  [
-    { value: 'Simplified Tax Calculation', label: 'Simplified Tax Calculation' },
-    { value: 'ICMS Apportionment', label: 'ICMS Calculation' },
-  ],
-);
-const productiveCapacityOptions = withPlaceholder(
-  'Select a production capacity type',
-  stringOptions(['Total Hours / Day', 'Quantity in UOM', 'Shift Allocation / Day']),
-);
-const logisticsCapacityOptions = withPlaceholder(
-  'Select a logistics capacity level',
-  stringOptions(['Location Level', 'Location / Date Level']),
-);
-const demandConsolidationOptions = withPlaceholder(
-  'Select a consolidation mode',
-  stringOptions(['Propagate Demand to Internal Locations', 'Propagate Demand to Commercial Regions']),
-);
-const temporalImpactDecayOptions = stringOptions(['Linear', 'Exponential']);
-const salesMeasureOptions: OfxSelectOption[] = [
-  { value: '', label: 'Select a sales component' },
-  { value: 'Quantity', label: 'Fixed Value by Unit Sold' },
-  { value: 'Gross', label: 'Gross Sales' },
-  { value: 'Net', label: 'Net Sales' },
-];
-const optimizationModelOptions: OfxSelectOption[] = [
-  { value: 'Continuo', label: 'Linear' },
+
+const enumOptions = (items: readonly string[]) => supplyExecutionEnumOptions(items, t);
+
+const executionModelOptions = computed(() => enumOptions(['Heuristic', 'Optimizer', 'Process Chain']));
+const workVersionOptions = computed(() => withPlaceholder(t('selectWorkVersion'), enumOptions(['Constrained Plan', 'Unconstrained Plan'])));
+const targetStockOptions = computed(() => withPlaceholder(t('selectStockModel'), enumOptions(['Min/Max', 'Average Stock'])));
+const reconciliationOptions = computed(() => withPlaceholder(t('selectReconciliation'), enumOptions(reconciliationValues)));
+const taxApportionmentOptions = computed(() => withPlaceholder(t('selectTax'), [
+  { value: 'Simplified Tax Calculation', label: t('simplifiedTax') },
+  { value: 'ICMS Apportionment', label: t('icmsCalculation') },
+]));
+const productiveCapacityOptions = computed(() => withPlaceholder(t('selectCapacity'), enumOptions(['Total Hours / Day', 'Quantity in UOM', 'Shift Allocation / Day'])));
+const logisticsCapacityOptions = computed(() => withPlaceholder(t('selectLogistics'), enumOptions(['Location Level', 'Location / Date Level'])));
+const demandConsolidationOptions = computed(() => withPlaceholder(t('selectConsolidation'), enumOptions(['Propagate Demand to Internal Locations', 'Propagate Demand to Commercial Regions'])));
+const temporalImpactDecayOptions = computed(() => enumOptions(['Linear', 'Exponential']));
+const salesMeasureOptions = computed<OfxSelectOption[]>(() => [
+  { value: '', label: t('selectSales') },
+  { value: 'Quantity', label: t('fixedSoldValue') },
+  { value: 'Gross', label: t('grossSales') },
+  { value: 'Net', label: t('netSales') },
+]);
+const optimizationModelOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'Continuo', label: t('linear') },
   { value: 'Mixed Integer', label: 'MIP' },
-  { value: 'Integer / Combinatorial', label: 'CP-SAT' },
-];
+  { value: 'Integer / Combinatorial', label: t('combinatorialModel') },
+]);
 
 const DEFAULT_CP_SAT_CONTINUOUS_VARIABLE_SCALE = 1_000;
 const MINIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE = 1;
@@ -539,7 +536,7 @@ const usesIntegerRoutines = computed(() => {
 });
 const optimizerStructureLabel = computed(() => {
   if (current.value?.optimizationModelType === 'Continuo') return 'Linear';
-  if (current.value?.optimizationModelType === 'Integer / Combinatorial') return 'CP-SAT';
+  if (current.value?.optimizationModelType === 'Integer / Combinatorial') return t('combinatorialModel');
   return 'MIP';
 });
 const optimizerStructureTone = computed<PillTone>(() => {
@@ -550,9 +547,9 @@ const optimizerStructureTone = computed<PillTone>(() => {
 
 const salesComponentSummaryLabel = computed(() => {
   if (!current.value?.salesMeasure) return '';
-  if (current.value.salesMeasure === 'Quantity') return 'Fixed Value / Unit Sold';
-  if (current.value.salesMeasure === 'Gross') return 'Gross Sales Objective';
-  if (current.value.salesMeasure === 'Net') return 'Net Sales Objective';
+  if (current.value.salesMeasure === 'Quantity') return t('fixedSalesSummary');
+  if (current.value.salesMeasure === 'Gross') return t('grossSalesSummary');
+  if (current.value.salesMeasure === 'Net') return t('netSalesSummary');
   return '';
 });
 
@@ -600,7 +597,7 @@ const hardOccupationResourceCount = computed(() => {
 });
 
 const profileOptions = computed<OfxSelectOption[]>(() => [
-  { value: '', label: 'Select execution profile' },
+  { value: '', label: t('selectExecutionProfile') },
   ...profiles.value.map((profile) => ({
     value: profile.id,
     label: `${profile.id}${profile.description && profile.description !== profile.id ? ` - ${profile.description}` : ''}`,
@@ -644,16 +641,16 @@ const processChainReferenceOptions = computed<OfxSelectOption[]>(() =>
 
 const sectionButtons = computed(() => {
   const buttons = [
-    { id: 'general', title: 'General', subtitle: 'Identity, engine, outputs, and shared execution scope' },
+    { id: 'general', title: t('general'), subtitle: t('generalHelp') },
   ] as SectionButton[];
 
   if ((isOptimizer.value || isHeuristic.value) && !isProcessChain.value) {
     buttons.push({
       id: 'unconstrained',
-      title: 'Unconstrained Plan',
+      title: t('unconstrained'),
       subtitle: isHeuristic.value
-        ? 'Production-capacity leveling for the heuristic plan'
-        : 'Auxiliary run, relaxed constraints, and expedite costs',
+        ? t('levelingSubtitle')
+        : t('unconstrainedSubtitle'),
       requiredEdition: 'Pro / Enterprise',
     });
   }
@@ -661,47 +658,47 @@ const sectionButtons = computed(() => {
   if (isOptimizer.value) {
     buttons.push({
       id: 'optimizer',
-      title: 'Objective Function',
-      subtitle: 'Sales value, temporal weighting, and objective scaling',
+      title: t('objective'),
+      subtitle: t('objectiveSubtitle'),
     });
   }
 
   buttons.push(
-    { id: 'replenishment', title: 'Replenishment', subtitle: 'Policies, supply generation, and rounding' },
+    { id: 'replenishment', title: t('replenishment'), subtitle: t('replenishmentSubtitle') },
     {
       id: 'demand',
-      title: 'Demand',
-      subtitle: 'Demand sources and demand behavior',
+      title: t('demand'),
+      subtitle: t('demandSubtitle'),
       requiredEdition: 'Pro / Enterprise',
     },
   );
 
   if (!isProcessChain.value) {
-    buttons.push({ id: 'constraints', title: 'Constraints', subtitle: 'Capacity and constrained-plan behavior' });
+    buttons.push({ id: 'constraints', title: t('constraintsShort'), subtitle: t('constraintsSubtitle') });
     buttons.push({
       id: 'resources',
-      title: 'Resources',
-      subtitle: 'Production-resource activation and hard occupation',
+      title: t('resources'),
+      subtitle: t('resourcesSubtitle'),
       requiredEdition: 'Pro / Enterprise',
     });
   }
 
   if (isOptimizer.value && !isProcessChain.value) {
-    buttons.push({ id: 'costs', title: 'Costs', subtitle: 'Working capital, curves, and cost drivers' });
-    buttons.push({ id: 'penalties', title: 'Fair Share and Soft Constraints', subtitle: 'Penalties, fair share, and soft targets' });
+    buttons.push({ id: 'costs', title: t('costs'), subtitle: t('costsSubtitle') });
+    buttons.push({ id: 'penalties', title: t('fairShareShort'), subtitle: t('fairShareSubtitle') });
   }
 
   buttons.push({
     id: 'operations',
-    title: isProcessChain.value ? 'Process Chain' : 'Transactional Data',
-    subtitle: isProcessChain.value ? 'Steps and orchestration' : 'Order and stock inputs by topic',
+    title: isProcessChain.value ? t('processChainShort') : t('transactionalData'),
+    subtitle: isProcessChain.value ? t('stepsOrchestration') : t('orderStockInputs'),
   });
 
   if (!isProcessChain.value) {
     buttons.push({
       id: 'location',
-      title: 'Location Level',
-      subtitle: 'Overrides by location',
+      title: t('locationLevel'),
+      subtitle: t('locationOverrides'),
       requiredEdition: 'Pro / Enterprise',
     });
   }
@@ -723,45 +720,45 @@ const summaryCards = computed<SummaryCard[]>(() => {
   if (!current.value) return [];
 
   const profileCard: SummaryCard = {
-    title: 'Profile',
+    title: t('profile'),
     headline: current.value.description || current.value.id,
     subline: current.value.description && current.value.description !== current.value.id ? current.value.id : undefined,
     pills: [],
   };
 
   const modelCard: SummaryCard = {
-    title: 'Model',
+    title: t('modelSummary'),
     pills: isProcessChain.value
       ? [
-          { label: 'Process Chain', tone: 'warning' },
-          { label: `${processChainRows.value.length} steps`, tone: 'info' },
+          { label: t('processChainShort'), tone: 'warning' },
+          { label: t(processChainRows.value.length === 1 ? 'stepCountOne' : 'stepCountMany', { count: processChainRows.value.length }), tone: 'info' },
         ]
       : isOptimizer.value
         ? [
-            { label: 'Optimizer', tone: 'info' },
+            { label: t('optimizer'), tone: 'info' },
             { label: optimizerStructureLabel.value, tone: optimizerStructureTone.value },
-            ...(current.value.enableLineSequencing ? [{ label: 'Line Sequencing', tone: 'warning' as const }] : []),
+            ...(current.value.enableLineSequencing ? [{ label: t('lineSequencingSummary'), tone: 'warning' as const }] : []),
             ...(current.value.enableGreenfield ? [{ label: 'Greenfield', tone: 'success' as const }] : []),
             ...(salesComponentSummaryLabel.value ? [{ label: salesComponentSummaryLabel.value }] : []),
           ]
         : [
-            { label: 'Heuristic', tone: 'info' },
-            { label: current.value.targetStockModel || 'Target stock open' },
+            { label: t('heuristic'), tone: 'info' },
+            { label: current.value.targetStockModel ? enumOptions([current.value.targetStockModel])[0].label : t('targetStockOpen') },
           ],
   };
 
   const scopeCard: SummaryCard = {
-    title: 'Scope',
+    title: t('scopeSummary'),
     pills: [
-      { label: current.value.calendarProfileId || 'Calendar required', tone: 'default' as const },
+      { label: current.value.calendarProfileId || t('calendarRequired'), tone: 'default' as const },
       {
-        label: isProcessChain.value ? `${processChainRows.value.length} steps` : `${locationRows.value.length} location overrides`,
+        label: isProcessChain.value ? t(processChainRows.value.length === 1 ? 'stepCountOne' : 'stepCountMany', { count: processChainRows.value.length }) : t(locationRows.value.length === 1 ? 'locationOverrideOne' : 'locationOverrideMany', { count: locationRows.value.length }),
         tone: 'info',
       },
-      ...(!isProcessChain.value ? [{ label: `${enabledConstraintCount.value} constraints`, tone: 'default' as const }] : []),
-      ...(hardOccupationResourceCount.value ? [{ label: `${hardOccupationResourceCount.value} hard resource targets`, tone: 'warning' as const }] : []),
-      ...(isOptimizer.value && !isProcessChain.value ? [{ label: `${enabledCostCount.value} costs enabled`, tone: 'default' as const }] : []),
-      ...(current.value.generatePL ? [{ label: 'P&L enabled', tone: 'success' as const }] : []),
+      ...(!isProcessChain.value ? [{ label: t(enabledConstraintCount.value === 1 ? 'constraintCountOne' : 'constraintCountMany', { count: enabledConstraintCount.value }), tone: 'default' as const }] : []),
+      ...(hardOccupationResourceCount.value ? [{ label: t(hardOccupationResourceCount.value === 1 ? 'resourceTargetOne' : 'resourceTargetMany', { count: hardOccupationResourceCount.value }), tone: 'warning' as const }] : []),
+      ...(isOptimizer.value && !isProcessChain.value ? [{ label: t(enabledCostCount.value === 1 ? 'costCountOne' : 'costCountMany', { count: enabledCostCount.value }), tone: 'default' as const }] : []),
+      ...(current.value.generatePL ? [{ label: t('pnlEnabled'), tone: 'success' as const }] : []),
     ],
   };
 
@@ -879,7 +876,7 @@ async function loadPage() {
       ? 'The server could not load the profiles. Please try again or contact support.'
       : error instanceof Error ? error.message : String(error);
     notifications.push({
-      tone: 'error', title: 'Unable to load execution profiles and calendars',
+      tone: 'error', title: t('loadProfilesCalendars'),
       description: loadError.value,
     });
   } finally {
@@ -924,8 +921,8 @@ async function handleSave() {
       || cpSatContinuousVariableScale > MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE) {
     notifications.push({
       tone: 'error',
-      title: 'Invalid CP-SAT precision',
-      description: `Use an integer scale from ${MINIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString('en-US')} to ${MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString('en-US')}.`,
+      title: t('invalidPrecision'),
+      description: t('precisionRange', { min: MINIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString(locale.value), max: MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString(locale.value) }),
     });
     return;
   }
@@ -969,14 +966,14 @@ async function handleSave() {
     await selectProfile(persistedProfile.id, false);
     notifications.push({
       tone: 'success',
-      title: 'Execution profile saved',
-      description: `${persistedProfile.id} was saved successfully.`,
+      title: t('savedProfile'),
+      description: t('savedSuccessfully', { id: persistedProfile.id }),
     });
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Save failed',
-      description: 'The backend rejected the execution profile update.',
+      title: t('saveFailed'),
+      description: t('updateRejected'),
     });
   } finally {
     isSaving.value = false;
@@ -1015,16 +1012,16 @@ async function handleCopyProfile() {
   if (!id) {
     notifications.push({
       tone: 'error',
-      title: 'Profile id is required',
-      description: 'Enter a new id before copying the profile.',
+      title: t('idRequired'),
+      description: t('idRequiredHelp'),
     });
     return;
   }
   if (profiles.value.some((profile) => profile.id === id)) {
     notifications.push({
       tone: 'error',
-      title: 'Profile id already exists',
-      description: 'Choose an id that is not already in the profile catalog.',
+      title: t('idExists'),
+      description: t('idExistsHelp'),
     });
     return;
   }
@@ -1035,8 +1032,8 @@ async function handleCopyProfile() {
       || cpSatContinuousVariableScale > MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE) {
     notifications.push({
       tone: 'error',
-      title: 'Invalid CP-SAT precision',
-      description: `Use an integer scale from ${MINIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString('en-US')} to ${MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString('en-US')}.`,
+      title: t('invalidPrecision'),
+      description: t('precisionRange', { min: MINIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString(locale.value), max: MAXIMUM_CP_SAT_CONTINUOUS_VARIABLE_SCALE.toLocaleString(locale.value) }),
     });
     return;
   }
@@ -1095,14 +1092,14 @@ async function handleCopyProfile() {
     closeCopyProfileDialog();
     notifications.push({
       tone: 'success',
-      title: 'Execution profile copied',
-      description: `${id} is ready for an independent scenario.`,
+      title: t('profileCopied'),
+      description: t('copiedSuccessfully', { id }),
     });
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Profile copy failed',
-      description: 'The backend rejected the copied execution profile configuration.',
+      title: t('copyFailed'),
+      description: t('copyRejected'),
     });
   } finally {
     isCopyingProfile.value = false;
@@ -1115,8 +1112,8 @@ async function handleCreateProfile() {
   if (!id || !description) {
     notifications.push({
       tone: 'info',
-      title: 'Profile details missing',
-      description: 'Fill both profile id and description before creating a new execution profile.',
+      title: t('detailsMissing'),
+      description: t('detailsMissingHelp'),
     });
     return;
   }
@@ -1136,14 +1133,14 @@ async function handleCreateProfile() {
     isCreateProfilePanelOpen.value = false;
     notifications.push({
       tone: 'success',
-      title: 'Execution profile created',
-      description: `${id} is now available in the profile list.`,
+      title: t('profileCreated'),
+      description: t('createdSuccessfully', { id }),
     });
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Profile creation failed',
-      description: 'The backend rejected the new execution profile.',
+      title: t('creationFailed'),
+      description: t('creationRejected'),
     });
   } finally {
     isSaving.value = false;
@@ -1182,8 +1179,8 @@ async function handleSaveLocationOverride() {
   if (isNewLocationOverride.value && selectedLocationOverrideIds.value.length === 0) {
     notifications.push({
       tone: 'error',
-      title: 'No location selected',
-      description: 'Select at least one new location before saving.',
+      title: t('noLocation'),
+      description: t('noLocationHelp'),
     });
     return;
   }
@@ -1194,8 +1191,8 @@ async function handleSaveLocationOverride() {
 
       notifications.push({
         tone: 'success',
-        title: 'Location override saved',
-        description: `${selectedLocationOverride.value.locationId} was updated.`,
+        title: t('overrideSaved'),
+        description: t('locationUpdated', { id: selectedLocationOverride.value.locationId }),
       });
       await selectProfile(selectedProfileId.value, false);
       return;
@@ -1214,15 +1211,15 @@ async function handleSaveLocationOverride() {
 
     notifications.push({
       tone: 'success',
-      title: 'Location override saved',
-      description: `${payloads.length} location${payloads.length === 1 ? '' : 's'} updated.`,
+      title: t('overrideSaved'),
+      description: t(payloads.length === 1 ? 'locationsUpdatedOne' : 'locationsUpdatedMany', { count: payloads.length }),
     });
     await selectProfile(selectedProfileId.value, false);
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Location override save failed',
-      description: 'The backend rejected the location-level update.',
+      title: t('overrideSaveFailed'),
+      description: t('overrideSaveRejected'),
     });
   } finally {
     isSavingLocation.value = false;
@@ -1240,15 +1237,15 @@ async function handleRemoveLocationOverride(row: SupplyExecutionProfileLocation)
     });
     notifications.push({
       tone: 'success',
-      title: 'Location override removed',
-      description: `${row.locationId} was removed from the profile.`,
+      title: t('overrideRemoved'),
+      description: t('locationRemoved', { id: row.locationId }),
     });
     await selectProfile(selectedProfileId.value, false);
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Location override removal failed',
-      description: 'The backend rejected the location-level removal.',
+      title: t('overrideRemoveFailed'),
+      description: t('overrideRemoveRejected'),
     });
   } finally {
     isSavingLocation.value = false;
@@ -1283,15 +1280,15 @@ async function handleSaveProcessChainStep() {
     );
     notifications.push({
       tone: 'success',
-      title: 'Process-chain step saved',
-      description: `Step ${selectedProcessChainStep.value.step ?? '-'} was updated.`,
+      title: t('chainStepSaved'),
+      description: t('stepUpdated', { step: selectedProcessChainStep.value.step ?? '-' }),
     });
     await selectProfile(selectedProfileId.value, false);
   } catch {
     notifications.push({
       tone: 'error',
-      title: 'Process-chain step save failed',
-      description: 'The backend rejected the process-chain step update.',
+      title: t('chainStepFailed'),
+      description: t('chainStepRejected'),
     });
   } finally {
     isSavingProcessChain.value = false;
@@ -1304,59 +1301,59 @@ onMounted(loadPage);
 <template>
   <TaskPageLayout>
     <OfxPageHeader
-      eyebrow="Supply Chain Planning"
-      title="Supply Chain Execution Profiles"
+      :eyebrow="t('eyebrow')"
+      :title="t('pageTitle')"
     />
 
-    <OfxSectionCard v-if="!loadError" title="Profile selection">
+    <OfxSectionCard v-if="!loadError" :title="t('profileSelection')">
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
           <OfxButton :variant="isCreateProfilePanelOpen ? 'secondary' : 'create'" :icon="isCreateProfilePanelOpen ? 'close' : 'new'"
             type="button"
             @click="isCreateProfilePanelOpen = !isCreateProfilePanelOpen"
           >
-            {{ isCreateProfilePanelOpen ? 'Close new profile' : 'New profile' }}
+            {{ isCreateProfilePanelOpen ? t('closeNewProfile') : t('newProfile') }}
           </OfxButton>
           <OfxButton variant="copy" icon="copy"
             type="button"
             :disabled="!current || isSaving || isCopyingProfile"
             @click="openCopyProfileDialog"
           >
-            Copy profile
+            {{ t('copyAction') }}
           </OfxButton>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="!current || isSaving"
             @click="handleSave"
           >
-            {{ isSaving ? 'Saving...' : 'Save profile' }}
+            {{ isSaving ? t('saving') : t('saveProfile') }}
           </OfxButton>
         </div>
       </template>
 
       <div class="grid gap-4">
         <OfxSelectField
-          label="Profile"
+          :label="t('profile')"
           :model-value="selectedProfileId"
           :options="profileOptions"
           :loading="isLoading"
-          loading-label="Loading execution profiles..."
+          :loading-label="t('loadingProfiles')"
           @update:model-value="selectProfile($event)"
         />
       </div>
 
       <div v-if="isCreateProfilePanelOpen" :class="createPanelClass">
         <div class="grid gap-4 md:grid-cols-2">
-          <OfxTextField v-model="newProfileId" label="Profile id" placeholder="SNP_EXECUTION_PROFILE_ID" />
-          <OfxTextField v-model="newProfileDescription" label="Profile description" placeholder="Execution profile description" />
-          <OfxSelectField v-model="newCalendarProfileId" label="Calendar profile" :options="calendarOptions" />
+          <OfxTextField v-model="newProfileId" :label="t('profileId')" placeholder="SNP_EXECUTION_PROFILE_ID" />
+          <OfxTextField v-model="newProfileDescription" :label="t('profileDescription')" :placeholder="t('profilePlaceholder')" />
+          <OfxSelectField v-model="newCalendarProfileId" :label="t('calendarProfile')" :options="calendarOptions" />
           <div class="flex items-end justify-end">
             <OfxButton variant="create" icon="new"
               type="button"
               :disabled="isSaving"
               @click="handleCreateProfile"
             >
-              {{ isSaving ? 'Creating...' : 'Create profile' }}
+              {{ isSaving ? t('creating') : t('createProfile') }}
             </OfxButton>
           </div>
         </div>
@@ -1365,18 +1362,18 @@ onMounted(loadPage);
 
     <OfxEmptyState
       v-if="loadError"
-      title="Unable to load execution profiles"
+      :title="t('loadError')"
       :description="loadError"
     >
       <OfxButton type="button" variant="secondary" :disabled="isLoading" @click="loadPage">
-        {{ isLoading ? 'Retrying...' : 'Retry' }}
+        {{ isLoading ? t('retrying') : t('retry') }}
       </OfxButton>
     </OfxEmptyState>
 
     <OfxEmptyState
       v-else-if="!current && !isCreateProfilePanelOpen"
-      title="Select an execution profile"
-      description="Select a profile to review its settings, or create a new one."
+      :title="t('selectProfile')"
+      :description="t('selectProfileHelp')"
     />
 
     <div v-else-if="current" class="space-y-6">
@@ -1440,74 +1437,74 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'general'" class="grid gap-4 xl:grid-cols-2">
-        <OfxSectionCard title="Identity and planning scope" description="Profile identity, work version, and material scope.">
+        <OfxSectionCard :title="t('identity')" :description="t('identityHelp')">
           <div class="grid gap-4 md:grid-cols-2">
-            <OfxTextField :model-value="current.id" label="Profile id" disabled />
-            <OfxTextField v-model="current.description" label="Profile description" />
-            <OfxSelectField v-if="!isProcessChain" v-model="current.planTypeForWorkVersion" label="Work version source" :options="workVersionOptions" />
+            <OfxTextField :model-value="current.id" :label="t('profileId')" disabled />
+            <OfxTextField v-model="current.description" :label="t('profileDescription')" />
+            <OfxSelectField v-if="!isProcessChain" v-model="current.planTypeForWorkVersion" :label="t('workVersion')" :options="workVersionOptions" />
             <OfxSelectField
               v-model="current.productFilterId"
-              label="Material filter"
-              :options="withPlaceholder('No filters', dtoOptions(productFilters))"
+              :label="t('materialFilter')"
+              :options="withPlaceholder(t('noFilters'), dtoOptions(productFilters))"
               locked
               locked-label="Pro / Enterprise"
-              help-text="Material-filter scope is available in Pro."
+              :help-text="t('proMaterialHelp')"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Planning calendar" description="The selected calendar defines the time buckets and planning horizon.">
+        <OfxSectionCard :title="t('calendar')" :description="t('calendarHelp')">
           <template #actions>
-            <RouterLink to="/configuration/calendars" class="text-sm font-medium text-[color:var(--ofx-text)] underline underline-offset-4">Configure calendars</RouterLink>
+            <RouterLink to="/configuration/calendars" class="text-sm font-medium text-[color:var(--ofx-text)] underline underline-offset-4">{{ t('configureCalendars') }}</RouterLink>
           </template>
           <div class="space-y-4">
-            <OfxSelectField v-model="current.calendarProfileId" label="Calendar profile" :options="calendarOptions" />
+            <OfxSelectField v-model="current.calendarProfileId" :label="t('calendarProfile')" :options="calendarOptions" />
             <dl v-if="selectedCalendar" class="grid grid-cols-2 gap-4 rounded-[10px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] p-4">
               <div>
-                <dt class="text-xs text-[color:var(--ofx-text-muted)]">Time bucket</dt>
-                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ selectedCalendar.baseBucketSize }}</dd>
+                <dt class="text-xs text-[color:var(--ofx-text-muted)]">{{ t('timeBucket') }}</dt>
+                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ calendarBucketLabel(selectedCalendar.baseBucketSize, t) }}</dd>
               </div>
               <div>
-                <dt class="text-xs text-[color:var(--ofx-text-muted)]">Planning horizon</dt>
-                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ selectedCalendar.numberOfBasePeriods == null ? 'Not configured' : `${selectedCalendar.numberOfBasePeriods} periods` }}</dd>
+                <dt class="text-xs text-[color:var(--ofx-text-muted)]">{{ t('planningHorizon') }}</dt>
+                <dd class="mt-1 text-sm font-semibold text-[color:var(--ofx-text)]">{{ selectedCalendar.numberOfBasePeriods == null ? t('notConfigured') : t(selectedCalendar.numberOfBasePeriods === 1 ? 'periodCountOne' : 'periodCountMany', { count: selectedCalendar.numberOfBasePeriods }) }}</dd>
               </div>
             </dl>
-            <p v-if="!selectedCalendar" class="text-sm text-[color:var(--ofx-text-muted)]">Select a simple calendar before saving or running this profile.</p>
+            <p v-if="!selectedCalendar" class="text-sm text-[color:var(--ofx-text-muted)]">{{ t('selectCalendarHelp') }}</p>
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Execution engine" description="Execution mode and runtime controls.">
+        <OfxSectionCard :title="t('engine')" :description="t('engineHelp')">
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               v-model="current.executionModel"
-              label="Execution engine"
+              :label="t('engine')"
               :options="executionModelOptions"
               locked
               locked-label="Pro / Enterprise"
-              help-text="Community executes the heuristic engine. Optimizer and Process Chain are available in Pro."
+              :help-text="t('proEngineHelp')"
             />
             <OfxSelectField
               v-if="isOptimizer"
               v-model="current.optimizationModelType"
-              label="Optimization model"
+              :label="t('optimizationModel')"
               :options="optimizationModelOptions"
               :disabled="optimizerCapabilitiesEnabled"
-              :help-text="optimizerCapabilitiesEnabled ? 'CP-SAT is required by the enabled optimizer capabilities.' : ''"
+              :help-text="optimizerCapabilitiesEnabled ? 'The selected capabilities require the Combinatorial Model.' : ''"
             />
-            <OfxToggleField v-if="isOptimizer" v-model="current.enableLineSequencing" label="Enable Line Sequencing" />
-            <OfxToggleField v-if="isOptimizer" v-model="current.enableGreenfield" label="Enable Greenfield/Brownfield" />
-            <OfxTextField v-if="isOptimizer" v-model="current.maximumOptimizerExecutionTime" label="Maximum optimization execution time (minutes)" type="number" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.enableLineSequencing" :label="t('lineSequencing')" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.enableGreenfield" :label="t('greenfield')" />
+            <OfxTextField v-if="isOptimizer" v-model="current.maximumOptimizerExecutionTime" :label="t('maxTime')" type="number" />
             <div v-if="isCpSat" class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <OfxTextField
                 v-model="current.cpSatContinuousVariableScale"
-                label="CP-SAT continuous-variable scale"
+                :label="t('quantityScale')"
                 type="number"
-                help-text="Recommended value: 1,000."
+                :help-text="t('recommendedScale')"
               />
               <button
                 type="button"
                 class="mt-[29px] inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] text-sm font-semibold text-[color:var(--ofx-text-muted)] transition hover:border-[color:var(--ofx-border-focus)] hover:text-[color:var(--ofx-text)]"
-                aria-label="About CP-SAT continuous-variable precision"
+                :aria-label="t('precisionAria')"
                 aria-haspopup="dialog"
                 @click="isCpSatPrecisionInfoOpen = true"
               >
@@ -1517,33 +1514,33 @@ onMounted(loadPage);
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Outputs and persistence" description="Execution outputs and saved artifacts that define what the run should generate.">
+        <OfxSectionCard :title="t('outputs')" :description="t('outputsHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-if="isOptimizer" v-model="current.saveOptimizerVariablesAndConstraints" label="Save variables and constraints" />
-            <OfxToggleField v-if="!isProcessChain" v-model="current.saveInventoryPlan" label="Save inventory plan on execution" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.saveOptimizerVariablesAndConstraints" :label="t('saveVariables')" />
+            <OfxToggleField v-if="!isProcessChain" v-model="current.saveInventoryPlan" :label="t('saveInventoryPlan')" />
             <OfxToggleField
               v-if="!isProcessChain"
               v-model="current.executeSupplyPlanForAllLocations"
-              label="Execute supply plan for all locations"
+              :label="t('allLocations')"
               locked
               locked-label="Pro / Enterprise"
-              description="Community executes all active locations; location-level scope is available in Pro."
+              :description="t('communityLocationsHelp')"
             />
             <OfxToggleField
               v-model="current.generatePL"
-              label="Generate P&L and Cost-to-Serve"
+              :label="t('generatePnl')"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxToggleField
               v-if="isOptimizer && current.enableGreenfield"
               v-model="current.considerBudgetForGreenfieldLocationActivation"
-              label="Limit greenfield location activation budget"
+              :label="t('limitBudget')"
             />
             <OfxTextField
               v-if="isOptimizer && current.enableGreenfield && current.considerBudgetForGreenfieldLocationActivation"
               v-model="current.greenfieldLocationActivationBudget"
-              label="Greenfield location activation budget"
+              :label="t('activationBudget')"
               type="number"
             />
           </div>
@@ -1554,74 +1551,74 @@ onMounted(loadPage);
       <section v-if="selectedSection === 'unconstrained'" class="grid gap-4 xl:grid-cols-2">
         <OfxSectionCard
           v-if="isHeuristic"
-          title="Production Capacity Leveling"
-          description="Reallocate the heuristic unconstrained plan across production routes, periods, and eligible source locations when primary capacity is insufficient."
+          :title="t('capacityLeveling')"
+          :description="t('capacityLevelingHelp')"
         >
           <OfxToggleField
             v-model="current.heuristicUnconstrainedPlanCapacityLeveling"
-            label="Level production capacity in the heuristic unconstrained plan"
+            :label="t('levelProduction')"
             locked
             locked-label="Pro / Enterprise"
-            description="Community applies capacity leveling before the mandatory constrained plan; configuration is available in Pro."
+            :description="t('communityLevelingHelp')"
           />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="isOptimizer"
-          title="Unconstrained Plan"
-          description="Execution switch for the auxiliary unconstrained run."
+          :title="t('unconstrained')"
+          :description="t('unconstrainedHelp')"
         >
-          <OfxToggleField v-model="current.generateUnconstrainedPlan" label="Run unconstrained plan" />
+          <OfxToggleField v-model="current.generateUnconstrainedPlan" :label="t('runUnconstrained')" />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="showUnconstrainedProductionRelaxation"
-          title="Production"
-          description="Production-capacity relaxation for the unconstrained run."
+          :title="t('production')"
+          :description="t('productionRelaxHelp')"
         >
-          <OfxToggleField v-model="current.ignoreProductionConstraintsForUnconstrainedPlan" label="Ignore production constraints" />
+          <OfxToggleField v-model="current.ignoreProductionConstraintsForUnconstrainedPlan" :label="t('ignoreProduction')" />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="showUnconstrainedStorageRelaxation"
-          title="Storage"
-          description="Storage-capacity relaxation for the unconstrained run."
+          :title="t('storage')"
+          :description="t('storageRelaxHelp')"
         >
-          <OfxToggleField v-model="current.ignoreStorageConstraintsForUnconstrainedPlan" label="Ignore storage constraints" />
+          <OfxToggleField v-model="current.ignoreStorageConstraintsForUnconstrainedPlan" :label="t('ignoreStorage')" />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="showUnconstrainedInboundRelaxation"
-          title="Inbound"
-          description="Inbound-capacity relaxation for the unconstrained run."
+          :title="t('inbound')"
+          :description="t('inboundRelaxHelp')"
         >
-          <OfxToggleField v-model="current.ignoreInboundConstraintsForUnconstrainedPlan" label="Ignore inbound constraints" />
+          <OfxToggleField v-model="current.ignoreInboundConstraintsForUnconstrainedPlan" :label="t('ignoreInbound')" />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="showUnconstrainedOutboundRelaxation"
-          title="Outbound"
-          description="Outbound-capacity relaxation for the unconstrained run."
+          :title="t('outbound')"
+          :description="t('outboundRelaxHelp')"
         >
-          <OfxToggleField v-model="current.ignoreOutboundConstraintsForUnconstrainedPlan" label="Ignore outbound constraints" />
+          <OfxToggleField v-model="current.ignoreOutboundConstraintsForUnconstrainedPlan" :label="t('ignoreOutbound')" />
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="showUnconstrainedSettings"
-          title="Lead Time"
-          description="Lead-time reduction penalties for the unconstrained run."
+          :title="t('leadTime')"
+          :description="t('leadTimeHelp')"
         >
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.ignoreLeadTimeConstraintsForUnconstrainedPlan" label="Allow reduced transfer lead times" />
+            <OfxToggleField v-model="current.ignoreLeadTimeConstraintsForUnconstrainedPlan" :label="t('reducedLeadTimes')" />
             <div v-if="current.ignoreLeadTimeConstraintsForUnconstrainedPlan" class="grid gap-4 md:grid-cols-2">
               <OfxTextField
                 v-model="current.maximumTransferCostImpactForLeadTimeReduction"
-                label="Max transfer-cost impact"
+                :label="t('transferCostImpact')"
                 type="number"
               />
               <OfxTextField
                 v-model="current.maximumMaterialObjectiveValueImpactForLeadTimeReduction"
-                label="Max material-value impact"
+                :label="t('materialValueImpact')"
                 type="number"
               />
             </div>
@@ -1630,20 +1627,20 @@ onMounted(loadPage);
 
         <OfxSectionCard
           v-if="showUnconstrainedSettings"
-          title="Margin"
-          description="Objective value boost for met demand in the unconstrained run."
+          :title="t('margin')"
+          :description="t('marginHelp')"
         >
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.ignoreMarginConstraintsForUnconstrainedPlan" label="Increase met-demand objective value" />
+            <OfxToggleField v-model="current.ignoreMarginConstraintsForUnconstrainedPlan" :label="t('increaseDemandValue')" />
             <div v-if="current.ignoreMarginConstraintsForUnconstrainedPlan" class="grid gap-4 md:grid-cols-2">
               <OfxTextField
                 v-model="current.metDemandObjectiveValueIncreasePercentage"
-                label="Objective value increase (%)"
+                :label="t('objectiveIncrease')"
                 type="number"
               />
               <OfxTextField
                 v-model="current.minimumMetDemandObjectiveValue"
-                label="Minimum objective value"
+                :label="t('minimumObjective')"
                 type="number"
               />
             </div>
@@ -1652,71 +1649,71 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'replenishment'" class="grid gap-4 xl:grid-cols-2">
-        <OfxSectionCard title="Inventory policy and stock model" description="Inventory-policy assignments and stock-target behavior.">
+        <OfxSectionCard :title="t('inventoryPolicy')" :description="t('inventoryPolicyHelp')">
           <div class="grid gap-4">
-            <OfxEntityMultiSelect v-model="current.inventoryPolicyIdSet" label="Inventory policies" :options="dtoOptions(inventoryPolicies)" />
-            <OfxSelectField v-if="isHeuristic" v-model="current.targetStockModel" label="Target stock model" :options="targetStockOptions" />
+            <OfxEntityMultiSelect v-model="current.inventoryPolicyIdSet" :label="t('inventoryPolicies')" :options="dtoOptions(inventoryPolicies)" />
+            <OfxSelectField v-if="isHeuristic" v-model="current.targetStockModel" :label="t('targetStockModel')" :options="targetStockOptions" />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Supply generation" description="Base replenishment behavior before cost, penalty, and transactional topics.">
+        <OfxSectionCard :title="t('supplyGeneration')" :description="t('supplyHelp')">
           <div class="grid gap-3">
-            <OfxToggleField v-if="!isProcessChain" v-model="current.alwaysUseDrp" label="Always use DRP for replenishment" />
-            <OfxToggleField v-if="!isProcessChain" v-model="current.generatePlannedProductionOrders" label="Generate planned production orders" />
-            <OfxToggleField v-if="!isProcessChain" v-model="current.generatePlannedInboundOrders" label="Generate planned inbound requisitions" />
+            <OfxToggleField v-if="!isProcessChain" v-model="current.alwaysUseDrp" :label="t('useDrp')" />
+            <OfxToggleField v-if="!isProcessChain" v-model="current.generatePlannedProductionOrders" :label="t('productionOrders')" />
+            <OfxToggleField v-if="!isProcessChain" v-model="current.generatePlannedInboundOrders" :label="t('inboundRequisitions')" />
             <OfxToggleField
               v-if="isHeuristic && !current.generatePlannedProductionOrders && current.generatePlannedInboundOrders"
               v-model="current.generatePlannedInboundOrdersWhenProductionIsViable"
-              label="Generate inbound requisitions for materials with viable production"
+              :label="t('inboundWithProduction')"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="isOptimizer && !isProcessChain" title="Firm orders" description="Incentive applied to firm production, purchase, and transfer orders.">
+        <OfxSectionCard v-if="isOptimizer && !isProcessChain" :title="t('firmOrders')" :description="t('firmHelp')">
           <OfxTextField
             v-model="current.firmOrderCogsIncentivePercentage"
-            label="Firm order incentive as percentage of COGS"
+            :label="t('firmIncentive')"
             format="fraction-percent"
-            help-text="The value is saved as a decimal fraction of COGS per unit."
+            :help-text="t('cogsFractionHelp')"
           />
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="!isProcessChain" title="Transfer and purchase rounding" description="Configure lot-size rounding for planned transfers and purchases.">
+        <OfxSectionCard v-if="!isProcessChain" :title="t('transferRounding')" :description="t('transferRoundingHelp')">
           <div class="grid gap-3">
-            <OfxToggleField v-model="current.roundRequisitionsByMoqAndLotSize" label="Round planned transfer and purchase orders to lot multiple" />
+            <OfxToggleField v-model="current.roundRequisitionsByMoqAndLotSize" :label="t('roundTransfers')" />
             <div v-if="current.roundRequisitionsByMoqAndLotSize" class="ml-2 grid gap-3 border-l border-white/8 pl-4">
               <OfxToggleField
                 v-model="current.roundRequisitionsByMoqAndLotSizeForAllExpeditionPeriods"
-                label="Apply transfer and purchase multiple rounding to all expedition periods"
+                :label="t('roundAllExpeditions')"
               />
               <OfxTextField
                 v-if="!current.roundRequisitionsByMoqAndLotSizeForAllExpeditionPeriods"
                 v-model="current.expeditionPeriodsToRoundRequisitionsByMoqAndLotSize"
-                label="Number of expedition periods with transfer and purchase multiple rounding"
+                :label="t('roundExpeditionCount')"
                 type="number"
               />
             </div>
-            <OfxToggleField v-if="isOptimizer" v-model="current.roundPlannedPurchaseOrdersByMinimumLotSize" label="Round planned purchase orders to minimum lot size" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.roundPlannedPurchaseOrdersByMinimumLotSize" :label="t('roundPurchaseMinimum')" />
             <OfxToggleField
               v-if="isOptimizer"
               v-model="current.allocateTransfersInFleets"
-              label="Allocate transfers in fleets and vehicle multiples"
+              :label="t('vehicleMultiples')"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="!isProcessChain" title="Production rounding" description="Multiple and MOQ controls for planned production orders.">
+        <OfxSectionCard v-if="!isProcessChain" :title="t('productionRounding')" :description="t('productionRoundingHelp')">
           <div class="grid gap-3">
-            <OfxToggleField v-model="current.roundProductionByMoqAndLotSize" label="Round planned production orders to lot multiple" />
+            <OfxToggleField v-model="current.roundProductionByMoqAndLotSize" :label="t('roundProduction')" />
             <div v-if="current.roundProductionByMoqAndLotSize" class="ml-2 grid gap-3 border-l border-white/8 pl-4">
               <OfxToggleField
                 v-model="current.roundProductionByMoqAndLotSizeForAllPeriods"
-                label="Apply production multiple rounding to all periods"
+                :label="t('allProductionPeriods')"
               />
               <OfxTextField
                 v-if="!current.roundProductionByMoqAndLotSizeForAllPeriods"
                 v-model="current.periodsToRoundProductionByMoqAndLotSize"
-                label="Number of periods with production multiple rounding"
+                :label="t('productionPeriods')"
                 type="number"
               />
             </div>
@@ -1725,12 +1722,12 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'demand'" class="grid gap-4 xl:grid-cols-2">
-        <OfxSectionCard title="Demand inputs and reconciliation" description="Demand source references and reconciliation logic used for inventory balances and safety stock.">
+        <OfxSectionCard :title="t('demandInputs')" :description="t('demandInputsHelp')">
           <div class="grid gap-4 md:grid-cols-2">
             <div class="md:col-span-2">
               <OfxEntityMultiSelect
                 v-model="current.temporalSplitCurveIdSet"
-                label="Temporal split curves"
+                :label="t('splitCurves')"
                 :options="dtoOptions(temporalSplitCurves)"
                 disabled
                 required-edition="Pro / Enterprise"
@@ -1739,7 +1736,7 @@ onMounted(loadPage);
             <OfxSelectField
               v-if="!isProcessChain"
               v-model="current.customerOrdersAndForecastReconciliationModelForProjectedInventory"
-              label="Demand source for inventory balance calculation"
+              :label="t('inventoryDemandSource')"
               :options="reconciliationOptions"
               locked
               locked-label="Pro / Enterprise"
@@ -1747,7 +1744,7 @@ onMounted(loadPage);
             <OfxSelectField
               v-if="!isProcessChain"
               v-model="current.customerOrdersAndForecastReconciliationModelForSafetyStock"
-              label="Demand source for safety-stock calculation"
+              :label="t('safetyDemandSource')"
               :options="reconciliationOptions"
               locked
               locked-label="Pro / Enterprise"
@@ -1755,19 +1752,19 @@ onMounted(loadPage);
             <OfxTextField
               v-if="!isProcessChain && showCustomerOrderHorizon"
               v-model="current.customerOrderHorizonInDays"
-              label="Client order horizon in days"
+              :label="t('clientOrderHorizon')"
               type="number"
             />
             <OfxTextField
               v-if="!isProcessChain && isOptimizer && showDemandImpactCoefficients"
               v-model="current.demandPlanMetDemandImpactCoefficient"
-              label="Demand plan met-demand impact coefficient"
+              :label="t('demandPlanCoefficient')"
               type="number"
             />
             <OfxTextField
               v-if="!isProcessChain && isOptimizer && showDemandImpactCoefficients"
               v-model="current.customerOrderMetDemandImpactCoefficient"
-              label="Client order met-demand impact coefficient"
+              :label="t('clientOrderCoefficient')"
               type="number"
             />
           </div>
@@ -1775,63 +1772,63 @@ onMounted(loadPage);
 
         <OfxSectionCard
           v-if="isOptimizer"
-          title="Customer and safety-stock prioritization"
-          description="Priority models used by the optimizer to rank customer demand and safety-stock formation."
+          :title="t('prioritization')"
+          :description="t('prioritizationHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
             <OfxSelectField
               v-model="current.customerDemandPrioritizationModelId"
-              label="Customer demand prioritization model"
-              :options="withPlaceholder('No customer demand prioritization model', dtoOptions(demandModels))"
-              help-text="Controls how customer demand is ranked when demand cannot be fully met."
+              :label="t('customerPriority')"
+              :options="withPlaceholder(t('noCustomerModel'), dtoOptions(demandModels))"
+              :help-text="t('customerPriorityHelp')"
             />
             <OfxSelectField
               v-model="current.safetyStockPrioritizationModelId"
-              label="Safety-stock formation prioritization model"
-              :options="withPlaceholder('No safety-stock prioritization model', dtoOptions(safetyStockModels))"
-              help-text="Controls how safety stock is prioritized when the plan cannot form all requested stock."
+              :label="t('safetyPriority')"
+              :options="withPlaceholder(t('noSafetyModel'), dtoOptions(safetyStockModels))"
+              :help-text="t('safetyPriorityHelp')"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="!isProcessChain" title="Demand behavior" description="Backlog, make-to-order, and catch-up behavior kept separate from replenishment controls.">
+        <OfxSectionCard v-if="!isProcessChain" :title="t('demandBehavior')" :description="t('demandBehaviorHelp')">
           <div class="grid gap-3">
             <OfxToggleField
               v-model="current.consolidateClientDemand"
-              label="Consolidate client demand on internal locations"
+              :label="t('consolidateDemand')"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxSelectField
               v-if="current.consolidateClientDemand"
               v-model="current.demandConsolidationMode"
-              label="Demand consolidation mode"
+              :label="t('consolidationMode')"
               :options="demandConsolidationOptions"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxToggleField
               v-model="current.considerForecastForMto"
-              label="Use forecast for MTO material and locations"
+              :label="t('forecastMto')"
               locked
               locked-label="Pro / Enterprise"
-              description="Community always uses the Demand Plan as its future direct-demand source."
+              :description="t('communityDemandHelp')"
             />
             <OfxToggleField
               v-model="current.allowBacklogCarryOver"
-              label="Allow backlog carry over"
+              :label="t('allowBacklog')"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxToggleField
               v-model="current.forceMakeToOrderModel"
-              label="Fully make-to-order operation"
+              :label="t('mto')"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxToggleField
               v-model="current.enableDemandCatchUpFromPastSellout"
-              label="Enable demand catch-up from past sell-out"
+              :label="t('demandCatchup')"
               locked
               locked-label="Pro / Enterprise"
             />
@@ -1840,20 +1837,20 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'optimizer' && isOptimizer" class="grid gap-4 xl:grid-cols-3">
-        <OfxSectionCard v-if="isOptimizer" title="Objective Function Sales Component" description="Sales component, tax handling, and fixed value per sold unit when quantity is selected.">
+        <OfxSectionCard v-if="isOptimizer" :title="t('objectiveSales')" :description="t('objectiveSalesHelp')">
           <div class="grid gap-4">
-            <OfxSelectField v-model="current.salesMeasure" label="Sales component" :options="salesMeasureOptions" />
-            <OfxSelectField v-model="current.taxApportionmentModel" label="Tax calculation model" :options="taxApportionmentOptions" />
+            <OfxSelectField v-model="current.salesMeasure" :label="t('salesComponent')" :options="salesMeasureOptions" />
+            <OfxSelectField v-model="current.taxApportionmentModel" :label="t('taxModel')" :options="taxApportionmentOptions" />
             <OfxSelectField
               v-if="current.salesMeasure === 'Quantity'"
               v-model="current.optimizationUom"
-              label="Optimization UOM"
-              :options="withPlaceholder('Select an optimization UOM', stringOptions(uomIds))"
+              :label="t('optimizationUom')"
+              :options="withPlaceholder(t('selectOptimizationUom'), stringOptions(uomIds))"
             />
             <OfxTextField
               v-if="current.salesMeasure === 'Quantity'"
               v-model="current.unitValueByOptimizationUom"
-              label="Fixed Value by Unit Sold"
+              :label="t('fixedSoldValue')"
               type="number"
             />
           </div>
@@ -1861,38 +1858,38 @@ onMounted(loadPage);
 
         <OfxSectionCard
           v-if="isOptimizer && !isProcessChain"
-          title="Temporal objective weighting"
-          description="Shared temporal multiplier applied to objective-function components such as met demand, safety stock, and inventory carrying costs."
+          :title="t('objectiveWeighting')"
+          :description="t('objectiveWeightingHelp')"
         >
           <div class="grid gap-4">
             <OfxToggleField
               v-model="current.increaseObjectiveFunctionImpactInEarlierPeriods"
-              label="Increase objective impact in earlier periods"
-              description="Earlier buckets receive a higher objective-function multiplier so current-period decisions dominate later-period trade-offs."
+              :label="t('increaseEarlier')"
+              :description="t('earlierHelp')"
             />
             <OfxTextField
               v-if="current.increaseObjectiveFunctionImpactInEarlierPeriods"
               v-model="current.maximumPercentageIncreaseObjectiveFunctionImpactAtFirstPeriod"
-              label="Maximum percentage increase in the first period"
+              :label="t('firstPeriodIncrease')"
               format="fraction-percent"
-              help-text="This is the multiplier increment applied at the start of the horizon before temporal decay is evaluated."
+              :help-text="t('firstPeriodHelp')"
             />
             <OfxSelectField
               v-if="current.increaseObjectiveFunctionImpactInEarlierPeriods"
               v-model="current.objectiveFunctionTemporalImpactDecayModel"
-              label="Temporal decay model"
+              :label="t('temporalDecay')"
               :options="temporalImpactDecayOptions"
             />
             <OfxTextField
               v-if="current.increaseObjectiveFunctionImpactInEarlierPeriods && current.objectiveFunctionTemporalImpactDecayModel === 'Exponential'"
               v-model="current.objectiveFunctionTemporalImpactExponentialDecayFactor"
-              label="Exponential decay factor"
+              :label="t('decayFactor')"
               type="number"
             />
             <OfxTextField
               v-if="current.increaseObjectiveFunctionImpactInEarlierPeriods && current.objectiveFunctionTemporalImpactDecayModel === 'Exponential'"
               v-model="current.objectiveFunctionTemporalImpactMinimumMultiplier"
-              label="Minimum temporal objective multiplier"
+              :label="t('minimumTemporal')"
               type="number"
             />
           </div>
@@ -1901,51 +1898,51 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'constraints' && !isProcessChain" class="grid gap-4 xl:grid-cols-2">
-        <OfxSectionCard title="Capacity and logistics constraints" description="Physical constraints and capacity granularity kept separate from costs and outputs.">
+        <OfxSectionCard :title="t('constraints')" :description="t('constraintsHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.considerProductionConstraints" label="Consider production constraints" />
+            <OfxToggleField v-model="current.considerProductionConstraints" :label="t('considerProduction')" />
             <OfxSelectField
               v-model="current.productiveCapacityType"
-              label="Production capacity type"
+              :label="t('capacityType')"
               :options="productiveCapacityOptions"
               locked
               locked-label="Pro / Enterprise"
-              help-text="Community uses Total Hours / Day."
+              :help-text="t('communityCapacityHelp')"
             />
             <OfxSelectField
               v-model="current.logisticsCapacityLevel"
-              label="Logistics capacity level"
+              :label="t('logisticsCapacity')"
               :options="logisticsCapacityOptions"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxToggleField
               v-model="current.considerStorageConstraints"
-              label="Consider storage constraints"
+              :label="t('considerStorage')"
               locked
               locked-label="Pro / Enterprise"
             />
-            <OfxToggleField v-if="isOptimizer" v-model="current.considerInboundConstraints" label="Consider inbound constraints" />
-            <OfxToggleField v-if="isOptimizer" v-model="current.considerOutboundConstraints" label="Consider outbound constraints" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.considerInboundConstraints" :label="t('considerInbound')" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.considerOutboundConstraints" :label="t('considerOutbound')" />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="isOptimizer" title="Stocking permissions" description="Stock availability permissions across clients and transshipment points.">
+        <OfxSectionCard v-if="isOptimizer" :title="t('stocking')" :description="t('stockingHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-if="isOptimizer && !current.consolidateClientDemand" v-model="current.allowStockAtClients" label="Allow stock at clients" />
-            <OfxToggleField v-if="isOptimizer" v-model="current.allowStockAtTransshipmentPoints" label="Allow stock at transshipment points" />
+            <OfxToggleField v-if="isOptimizer && !current.consolidateClientDemand" v-model="current.allowStockAtClients" :label="t('stockClients')" />
+            <OfxToggleField v-if="isOptimizer" v-model="current.allowStockAtTransshipmentPoints" :label="t('stockTransshipment')" />
           </div>
         </OfxSectionCard>
 
         <OfxSectionCard
           v-if="isHeuristic"
-          title="Constraint Diagnostics"
-          description="Diagnostic output generated while evaluating the heuristic constrained plan."
+          :title="t('diagnostics')"
+          :description="t('diagnosticsHelp')"
         >
           <div class="grid gap-3">
             <OfxToggleField
               v-model="current.saveConstraintBacktracking"
-              label="Generate constraint backtracking"
+              :label="t('generateBacktracking')"
               locked
               locked-label="Pro / Enterprise"
             />
@@ -1955,22 +1952,22 @@ onMounted(loadPage);
 
       <section v-if="selectedSection === 'resources' && !isProcessChain" class="space-y-4">
         <OfxSectionCard
-          title="Production-resource exceptions"
-          description="Resources not listed remain active by default and have no hard occupation target."
+          :title="t('resourceExceptions')"
+          :description="t('resourceExceptionsHelp')"
         >
           <template #actions>
             <OfxButton variant="secondary" icon="add"
               type="button"
               disabled
             >
-              <span>Add resources</span>
+              <span>{{ t('addResourcesAction') }}</span>
               <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="dark" :size="12" />
             </OfxButton>
           </template>
 
           <div class="mb-4 flex items-center gap-2 text-sm text-[color:var(--ofx-text-muted)]">
             <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" :size="12" />
-            <span>Per-profile resource activation and hard-occupation overrides are available in Pro.</span>
+            <span>{{ t('proResources') }}</span>
           </div>
 
           <OfxDataTable
@@ -1985,14 +1982,14 @@ onMounted(loadPage);
                   type="checkbox"
                   class="h-4 w-4 rounded border-white/20 bg-transparent accent-[color:var(--ofx-primary)]"
                   :checked="(row as SupplyExecutionProfileProductionResourceConfiguration).active !== false"
-                  :aria-label="`Activate ${(row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId}`"
+                  :aria-label="t('activateResource', { id: (row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId })"
                   @change="setProductionResourceActive(row as SupplyExecutionProfileProductionResourceConfiguration, ($event.target as HTMLInputElement).checked)"
                 />
                 <span
                   v-if="(row as SupplyExecutionProfileProductionResourceConfiguration).active === null"
                   class="text-xs text-white/48"
                 >
-                  Default
+                  {{ t('defaultValue') }}
                 </span>
               </div>
             </template>
@@ -2006,7 +2003,7 @@ onMounted(loadPage);
                   class="h-9 w-28 rounded-[8px] border border-white/10 bg-white/[0.04] px-3 text-sm text-white/86 outline-none transition focus:border-[color:var(--ofx-primary)]"
                   :value="hardOccupationPercent(row as SupplyExecutionProfileProductionResourceConfiguration)"
                   :disabled="(row as SupplyExecutionProfileProductionResourceConfiguration).active === false"
-                  :aria-label="`Hard occupation percentage for ${(row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId}`"
+                  :aria-label="t('hardOccupationAria', { id: (row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId })"
                   @input="setProductionResourceHardOccupationPercent(row as SupplyExecutionProfileProductionResourceConfiguration, ($event.target as HTMLInputElement).value)"
                 />
                 <span class="text-xs text-white/48">%</span>
@@ -2015,10 +2012,10 @@ onMounted(loadPage);
             <template #cell-removeAction="{ row }">
               <OfxButton variant="danger" icon="delete" size="table"
                 type="button"
-                :aria-label="`Remove ${(row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId} exception`"
+                :aria-label="t('removeException', { id: (row as SupplyExecutionProfileProductionResourceConfiguration).productionResourceId })"
                 @click="removeProductionResourceConfiguration(row as SupplyExecutionProfileProductionResourceConfiguration)"
               >
-                Remove
+                {{ t('remove') }}
               </OfxButton>
             </template>
           </OfxDataTable>
@@ -2026,23 +2023,23 @@ onMounted(loadPage);
           <div v-if="isAddingProductionResources" class="mt-4 rounded-[10px] border border-white/10 bg-white/[0.03] p-4">
             <OfxEntityMultiSelect
               v-model="selectedProductionResourceIds"
-              label="Add production resources"
+              :label="t('addResources')"
               :options="availableProductionResourceSelectOptions"
-              placeholder="Select resources that need an explicit profile exception"
+              :placeholder="t('resourcePlaceholder')"
             />
             <div class="mt-4 flex justify-end gap-2 flex-wrap items-center">
               <OfxButton variant="secondary" icon="close"
                 type="button"
                 @click="isAddingProductionResources = false"
               >
-                Cancel
+                {{ t('cancel') }}
               </OfxButton>
               <OfxButton variant="create" icon="add"
                 type="button"
                 :disabled="selectedProductionResourceIds.length === 0"
                 @click="addSelectedProductionResources"
               >
-                Add selected resources
+                {{ t('addSelectedResources') }}
               </OfxButton>
             </div>
           </div>
@@ -2050,123 +2047,123 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'costs' && isOptimizer && !isProcessChain" class="grid gap-4 xl:grid-cols-3">
-        <OfxSectionCard title="Working capital and policy costs" description="Inventory-policy and working-capital cost drivers.">
+        <OfxSectionCard :title="t('workingCapital')" :description="t('workingCapitalHelp')">
           <div class="grid gap-4">
             <OfxToggleField
               v-model="current.estimateUnitCogsForWorkingCapitalAndInventoryPolicy"
-              label="Estimate unit COGS for working capital and inventory policy"
+              :label="t('estimateCogs')"
             />
             <OfxTextField
               v-model="current.workingCapitalPercentualCost"
-              label="Working capital yearly cost as percentage of COGS"
+              :label="t('annualWorkingCapital')"
               format="fraction-percent"
             />
             <OfxTextField
               v-if="current.safetyStockFairShare === false"
               v-model="current.safetyStockGapPercentualCost"
-              label="Safety stock gap cost per period as percentage of COGS"
+              :label="t('safetyGapCost')"
               format="fraction-percent"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Variable and fixed costs" description="Production, transfer, storage, supplier, and fixed-cost switches.">
+        <OfxSectionCard :title="t('variableFixedCosts')" :description="t('variableFixedHelp')">
           <div class="grid gap-3">
-            <OfxToggleField v-model="current.considerSupplierPrices" label="Consider supplier prices" />
-            <OfxToggleField v-model="current.considerProductionResourceFixedCost" label="Consider fixed production costs" />
-            <OfxToggleField v-model="current.considerProductionCost" label="Consider variable production costs" />
-            <OfxToggleField v-model="current.considerLocationFixedCost" label="Consider fixed location costs" />
-            <OfxToggleField v-model="current.considerStorageCost" label="Consider storage costs" />
-            <OfxToggleField v-model="current.considerTransferCost" label="Consider transfer costs" />
+            <OfxToggleField v-model="current.considerSupplierPrices" :label="t('supplierPrices')" />
+            <OfxToggleField v-model="current.considerProductionResourceFixedCost" :label="t('fixedProduction')" />
+            <OfxToggleField v-model="current.considerProductionCost" :label="t('variableProduction')" />
+            <OfxToggleField v-model="current.considerLocationFixedCost" :label="t('fixedLocation')" />
+            <OfxToggleField v-model="current.considerStorageCost" :label="t('storageCosts')" />
+            <OfxToggleField v-model="current.considerTransferCost" :label="t('transferCosts')" />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Logistics curves and taxes" description="Taxes, inbound and outbound costs, and optional logistics cost curves.">
+        <OfxSectionCard :title="t('logisticsTaxes')" :description="t('logisticsTaxesHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.considerTaxesInTransportationLines" label="Consider transportation line taxes" />
-            <OfxToggleField v-model="current.considerInboundOutboundCosts" label="Consider inbound and outbound costs" />
+            <OfxToggleField v-model="current.considerTaxesInTransportationLines" :label="t('transportTaxes')" />
+            <OfxToggleField v-model="current.considerInboundOutboundCosts" :label="t('inboundOutboundCosts')" />
             <OfxSelectField
               v-model="current.logisticsCostCurvesId"
-              label="Logistics cost curves model"
-              :options="withPlaceholder('No logistics cost curves selected', dtoOptions(logisticsCurves))"
+              :label="t('logisticsCurves')"
+              :options="withPlaceholder(t('noLogisticsCurves'), dtoOptions(logisticsCurves))"
             />
-            <OfxToggleField v-if="current.logisticsCostCurvesId" v-model="current.applyFreightCostCurves" label="Replace freight costs with curve estimation" />
-            <OfxToggleField v-if="current.logisticsCostCurvesId" v-model="current.applyLocationCostCurves" label="Replace location costs with curve estimation" />
+            <OfxToggleField v-if="current.logisticsCostCurvesId" v-model="current.applyFreightCostCurves" :label="t('replaceFreight')" />
+            <OfxToggleField v-if="current.logisticsCostCurvesId" v-model="current.applyLocationCostCurves" :label="t('replaceLocation')" />
           </div>
         </OfxSectionCard>
       </section>
 
       <section v-if="selectedSection === 'penalties' && isOptimizer && !isProcessChain" class="grid gap-4 xl:grid-cols-3">
-        <OfxSectionCard title="Unmet demand penalties" description="Demand non-fulfillment penalties kept apart from pure cost switches.">
+        <OfxSectionCard :title="t('unmetPenalties')" :description="t('unmetPenaltiesHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.penalizeUnmetDemand" label="Penalize unmet demand" />
+            <OfxToggleField v-model="current.penalizeUnmetDemand" :label="t('penalizeUnmet')" />
             <OfxTextField
               v-if="current.penalizeUnmetDemand"
               v-model="current.unmetDemandPenalizationAsFractionOfGrossSales"
-              label="Penalty as percentage of gross unmet demand"
+              :label="t('grossDemandPenalty')"
               format="fraction-percent"
             />
             <OfxTextField
               v-if="current.penalizeUnmetDemand"
               v-model="current.unmetDemandPenalizationAsUnitImpact"
-              label="Penalty as unit impact of unmet demand"
+              :label="t('unitDemandPenalty')"
               type="number"
             />
             <OfxSelectField
               v-if="current.penalizeUnmetDemand"
               v-model="current.unmetDemandPenalizationAsUnitImpactUomId"
-              label="Unmet demand unit impact UOM"
-              :options="withPlaceholder('Select a unit impact UOM', stringOptions(uomIds))"
+              :label="t('demandPenaltyUom')"
+              :options="withPlaceholder(t('selectImpactUom'), stringOptions(uomIds))"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Fair share and stock smoothing" description="Linearization and penalty controls related to fair share and stock smoothing.">
+        <OfxSectionCard :title="t('fairShare')" :description="t('fairShareHelp')">
           <div class="grid gap-4">
-            <OfxToggleField v-model="current.directDemandFairShare" label="Apply direct demand fair share" />
+            <OfxToggleField v-model="current.directDemandFairShare" :label="t('fairShareDemand')" />
             <OfxTextField
               v-if="current.directDemandFairShare"
               v-model="current.numberSegmentsDirectDemandGapLinearization"
-              label="Direct demand gap linearization segments"
+              :label="t('demandGapSegments')"
               type="number"
             />
             <OfxTextField
               v-if="current.directDemandFairShare"
               v-model="current.fairShareMaximumPercentagePenaltyUnmetDemand"
-              label="Maximum percentage penalty over demand gap"
+              :label="t('maxGapPenalty')"
               format="fraction-percent"
             />
-            <OfxToggleField v-model="current.safetyStockFairShare" label="Apply stock smoothing" />
+            <OfxToggleField v-model="current.safetyStockFairShare" :label="t('smoothing')" />
             <OfxTextField
               v-if="current.safetyStockFairShare"
               v-model="current.numberSegmentsSafetyStockGapLinearization"
-              label="Safety stock deviation linearization segments"
+              :label="t('safetyDeviationSegments')"
               type="number"
             />
             <OfxTextField
               v-if="current.safetyStockFairShare"
               v-model="current.fairShareMaximumPercentagePenaltySafetyStockGap"
-              label="Percentage penalty for deviation of one safety stock"
+              :label="t('safetyDeviationPenalty')"
               format="fraction-percent"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Soft targets" description="Soft-target penalties for preset values and pre-defined constraints.">
+        <OfxSectionCard :title="t('softTargets')" :description="t('softTargetsHelp')">
           <div class="grid gap-4">
             <OfxTextField
               v-model="current.softTargetMaximumPercentPenalty"
-              label="Soft target maximum percentage penalty"
+              :label="t('softMaxPenalty')"
               format="fraction-percent"
             />
             <OfxTextField
               v-model="current.softTargetDeviationAmplitudeAsTargetPercent"
-              label="Soft target linearization range amplitude as percentage of target"
+              :label="t('softRange')"
               format="fraction-percent"
             />
             <OfxTextField
               v-model="current.softTargetDeviationLinearizationNumberSegments"
-              label="Soft target linearization segments"
+              :label="t('softSegments')"
               type="number"
             />
           </div>
@@ -2178,31 +2175,31 @@ onMounted(loadPage);
           v-for="group in transactionGroups"
           :key="group.id"
           :title="group.title"
-          description="Choose whether to include overdue and upcoming orders in the plan."
+          :description="t('ordersHelp')"
         >
           <div class="grid gap-3">
             <OfxToggleField
               :model-value="getBooleanValue(current, group.backlogKey)"
-              label="Consider backlog orders"
+              :label="t('backlogOrders')"
               locked
               locked-label="Pro / Enterprise"
             />
           <OfxToggleField
             :model-value="getBooleanValue(current, group.futureKey)"
-            label="Consider future orders"
+            :label="t('futureOrders')"
             locked
             locked-label="Pro / Enterprise"
           />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Inventory starting point" description="Choose whether transactional inventory should be used as the starting point of the simulation.">
+        <OfxSectionCard :title="t('startingInventory')" :description="t('inventoryStartHelp')">
           <div class="grid gap-3">
-            <OfxToggleField v-model="current.considerInitialStock" label="Use transactional inventory as the starting point of the simulation" />
+            <OfxToggleField v-model="current.considerInitialStock" :label="t('useInitialStock')" />
             <OfxSelectField
               model-value="AGREGADO"
-              label="Initial stock type"
-              :options="[{ value: 'AGREGADO', label: 'Aggregated' }]"
+              :label="t('initialStockType')"
+              :options="[{ value: 'AGREGADO', label: t('initialStockAggregated') }]"
               disabled
             />
           </div>
@@ -2210,13 +2207,13 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'operations' && isProcessChain" class="space-y-4">
-        <OfxSectionCard title="Process chain steps" description="Full-width process-chain orchestration table.">
+        <OfxSectionCard :title="t('processChain')" :description="t('chainHelp')">
           <template #actions>
             <OfxButton variant="create" icon="new"
               type="button"
               @click="startNewProcessChainStep"
             >
-              New step
+              {{ t('newStep') }}
             </OfxButton>
           </template>
 
@@ -2231,7 +2228,7 @@ onMounted(loadPage);
                 type="button"
                 @click="editProcessChainStep(row as SupplyExecutionProfileProcessChainStep)"
               >
-                Edit
+                {{ t('edit') }}
               </OfxButton>
             </template>
           </OfxDataTable>
@@ -2240,33 +2237,33 @@ onMounted(loadPage);
         <OfxSectionCard
           v-if="selectedProcessChainStep"
           :title="selectedProcessChainStep.step ? `Step ${selectedProcessChainStep.step}` : 'New process-chain step'"
-          description="Review the referenced execution profile and the reuse flags for the selected step."
+          :description="t('chainStepHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
-            <OfxTextField v-model="selectedProcessChainStep.step" label="Step" type="number" />
+            <OfxTextField v-model="selectedProcessChainStep.step" :label="t('step')" type="number" />
             <OfxSelectField
               v-model="selectedProcessChainStep.referencedProcessChainExecutionProfileId"
-              label="Referenced execution profile"
-              :options="withPlaceholder('Select an execution profile', processChainReferenceOptions)"
+              :label="t('referencedProfile')"
+              :options="withPlaceholder(t('selectReferencedProfile'), processChainReferenceOptions)"
             />
-            <OfxToggleField v-model="selectedProcessChainStep.considerPreviousStepRequisitions" label="Consider previous-step requisitions" />
+            <OfxToggleField v-model="selectedProcessChainStep.considerPreviousStepRequisitions" :label="t('previousRequisitions')" />
             <OfxToggleField
               v-model="selectedProcessChainStep.considerPreviousStepPlannedProductionOrders"
-              label="Consider previous-step planned production"
+              :label="t('previousProduction')"
             />
             <div class="md:col-span-2 flex justify-end gap-2 flex-wrap items-center">
               <OfxButton variant="secondary" icon="close"
                 type="button"
                 @click="selectedProcessChainStep = null"
               >
-                Cancel
+                {{ t('cancel') }}
               </OfxButton>
               <OfxButton variant="primary" icon="save"
                 type="button"
                 :disabled="isSavingProcessChain"
                 @click="handleSaveProcessChainStep"
               >
-                {{ isSavingProcessChain ? 'Saving step...' : 'Save process-chain step' }}
+                {{ isSavingProcessChain ? t('savingStep') : t('saveStep') }}
               </OfxButton>
             </div>
           </div>
@@ -2274,20 +2271,20 @@ onMounted(loadPage);
       </section>
 
       <section v-if="selectedSection === 'location' && !isProcessChain" class="space-y-4">
-        <OfxSectionCard title="Location-level configuration" description="Use the full horizontal space to scan and edit location overrides.">
+        <OfxSectionCard :title="t('locationConfig')" :description="t('locationsHelp')">
           <template #actions>
             <OfxButton variant="secondary" icon="new"
               type="button"
               disabled
             >
-              <span>New location</span>
+              <span>{{ t('newLocation') }}</span>
               <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="dark" :size="12" />
             </OfxButton>
           </template>
 
           <div class="mb-4 flex items-center gap-2 text-sm text-[color:var(--ofx-text-muted)]">
             <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" :size="12" />
-            <span>Location-level scope and parameter overrides are available in Pro.</span>
+            <span>{{ t('proLocations') }}</span>
           </div>
 
           <OfxDataTable
@@ -2301,7 +2298,7 @@ onMounted(loadPage);
                 type="button"
                 @click="editLocationOverride(row as SupplyExecutionProfileLocation)"
               >
-                Edit
+                {{ t('edit') }}
               </OfxButton>
             </template>
             <template #cell-removeAction="{ row }">
@@ -2310,7 +2307,7 @@ onMounted(loadPage);
                 :disabled="isSavingLocation"
                 @click="handleRemoveLocationOverride(row as SupplyExecutionProfileLocation)"
               >
-                Remove
+                {{ t('remove') }}
               </OfxButton>
             </template>
           </OfxDataTable>
@@ -2319,55 +2316,55 @@ onMounted(loadPage);
         <OfxSectionCard
           v-if="selectedLocationOverride"
           :title="isNewLocationOverride ? 'Add new locations' : `Location ${selectedLocationOverride.locationId}`"
-          description="Edit the selected location override below the grid instead of splitting the table into two narrow columns."
+          :description="t('locationEditHelp')"
         >
           <div class="grid gap-4 md:grid-cols-2">
             <div v-if="isNewLocationOverride" class="md:col-span-2">
               <OfxEntityMultiSelect
                 v-model="selectedLocationOverrideIds"
-                label="Add new locations"
+                :label="t('addLocations')"
                 :options="availableLocationSelectOptions"
-                placeholder="Select locations not yet configured"
+                :placeholder="t('locationPlaceholder')"
               />
             </div>
             <OfxTextField
               v-else
               :model-value="selectedLocationOverride.locationId"
-              label="Location"
+              :label="t('location')"
               locked
               locked-label="Configured"
             />
-            <OfxTextField v-model="selectedLocationOverride.planHorizonInDays" label="SNP horizon in days" type="number" />
-            <OfxTextField v-model="selectedLocationOverride.maximumReplenishmentLeadTimeInDays" label="Maximum replenishment lead time in days" type="number" />
+            <OfxTextField v-model="selectedLocationOverride.planHorizonInDays" :label="t('snpHorizon')" type="number" />
+            <OfxTextField v-model="selectedLocationOverride.maximumReplenishmentLeadTimeInDays" :label="t('maxReplenishment')" type="number" />
             <OfxSelectField
               v-model="selectedLocationOverride.productiveCapacityType"
-              label="Production capacity type"
+              :label="t('capacityType')"
               :options="productiveCapacityOptions"
             />
             <OfxSelectField
               v-model="selectedLocationOverride.customerOrdersAndForecastReconciliationModelForProjectedInventory"
-              label="Demand source for inventory balance calculation"
+              :label="t('inventoryDemandSource')"
               :options="reconciliationOptions"
             />
             <OfxSelectField
               v-model="selectedLocationOverride.customerOrdersAndForecastReconciliationModelForSafetyStock"
-              label="Demand source for safety-stock calculation"
+              :label="t('safetyDemandSource')"
               :options="reconciliationOptions"
             />
-            <OfxTextField v-model="selectedLocationOverride.customerOrderHorizonInDays" label="Client order horizon in days" type="number" />
-            <OfxToggleField v-model="selectedLocationOverride.alwaysUseDrp" label="Always use DRP for replenishment" />
-            <OfxToggleField v-model="selectedLocationOverride.executeSupplyPlan" label="Execute supply plan" />
-            <OfxToggleField v-model="selectedLocationOverride.generatePlannedInboundOrders" label="Generate planned inbound orders" />
-            <OfxToggleField v-model="selectedLocationOverride.generatePlannedProductionOrders" label="Generate planned production orders" />
-            <OfxToggleField v-model="selectedLocationOverride.considerProductionConstraints" label="Consider production constraints" />
-            <OfxToggleField v-model="selectedLocationOverride.considerStorageConstraints" label="Consider storage constraints" />
-            <OfxToggleField v-model="selectedLocationOverride.considerInboundConstraints" label="Consider inbound constraints" />
-            <OfxToggleField v-model="selectedLocationOverride.considerOutboundConstraints" label="Consider outbound constraints" />
-            <OfxToggleField v-model="selectedLocationOverride.greenfieldLocation" label="Is greenfield location" />
+            <OfxTextField v-model="selectedLocationOverride.customerOrderHorizonInDays" :label="t('clientOrderHorizon')" type="number" />
+            <OfxToggleField v-model="selectedLocationOverride.alwaysUseDrp" :label="t('useDrp')" />
+            <OfxToggleField v-model="selectedLocationOverride.executeSupplyPlan" :label="t('executePlan')" />
+            <OfxToggleField v-model="selectedLocationOverride.generatePlannedInboundOrders" :label="t('inboundOrders')" />
+            <OfxToggleField v-model="selectedLocationOverride.generatePlannedProductionOrders" :label="t('productionOrders')" />
+            <OfxToggleField v-model="selectedLocationOverride.considerProductionConstraints" :label="t('considerProduction')" />
+            <OfxToggleField v-model="selectedLocationOverride.considerStorageConstraints" :label="t('considerStorage')" />
+            <OfxToggleField v-model="selectedLocationOverride.considerInboundConstraints" :label="t('considerInbound')" />
+            <OfxToggleField v-model="selectedLocationOverride.considerOutboundConstraints" :label="t('considerOutbound')" />
+            <OfxToggleField v-model="selectedLocationOverride.greenfieldLocation" :label="t('isGreenfield')" />
             <OfxTextField
               v-if="selectedLocationOverride.greenfieldLocation"
               v-model="selectedLocationOverride.greenfieldLocationActivationCost"
-              label="Greenfield activation cost"
+              :label="t('activationCost')"
               type="number"
             />
             <div class="md:col-span-2 flex justify-end gap-2 flex-wrap items-center">
@@ -2375,14 +2372,14 @@ onMounted(loadPage);
                 type="button"
                 @click="selectedLocationOverride = null"
               >
-                Cancel
+                {{ t('cancel') }}
               </OfxButton>
               <OfxButton variant="primary" icon="save"
                 type="button"
                 :disabled="isSavingLocation"
                 @click="handleSaveLocationOverride"
               >
-                {{ isSavingLocation ? 'Saving location...' : 'Save location override' }}
+                {{ isSavingLocation ? t('savingLocation') : t('saveLocation') }}
               </OfxButton>
             </div>
           </div>
@@ -2393,7 +2390,7 @@ onMounted(loadPage);
 
   <OfxModalDialog
     :open="isCopyProfileDialogOpen"
-    title="Copy supply execution profile"
+    :title="t('copyProfile')"
     :description="current ? `Create a new profile from ${current.id} without changing the source profile.` : ''"
     size="md"
     @close="closeCopyProfileDialog"
@@ -2401,19 +2398,19 @@ onMounted(loadPage);
     <div class="grid gap-4">
       <OfxTextField
         v-model="copiedProfileId"
-        label="New profile id"
+        :label="t('newId')"
         placeholder="SNP_NORTHEAST"
-        help-text="The new id must not already exist."
+        :help-text="t('uniqueId')"
       />
       <OfxTextField
         v-model="copiedProfileDescription"
-        label="New profile description"
-        placeholder="Supply execution profile description"
+        :label="t('newDescription')"
+        :placeholder="t('copyDescriptionPlaceholder')"
       />
       <p class="text-sm text-[color:var(--ofx-text-muted)]">
-        The available heuristic configuration is copied into an independent Community profile.
+        {{ t('copyHelp') }}
       </p>
-      <div v-if="isCopyingProfile" class="text-sm text-[color:var(--ofx-text-muted)]">Copying profile...</div>
+      <div v-if="isCopyingProfile" class="text-sm text-[color:var(--ofx-text-muted)]">{{ t('copyingProfile') }}</div>
     </div>
 
     <template #footer>
@@ -2423,52 +2420,46 @@ onMounted(loadPage);
           :disabled="isCopyingProfile"
           @click="closeCopyProfileDialog"
         >
-          Cancel
+          {{ t('cancel') }}
         </OfxButton>
         <OfxButton variant="copy" icon="copy"
           type="button"
           :disabled="isCopyingProfile"
           @click="handleCopyProfile"
         >
-          {{ isCopyingProfile ? 'Copying...' : 'Copy profile' }}
+          {{ isCopyingProfile ? t('copying') : t('copyAction') }}
         </OfxButton>
       </div>
     </template>
   </OfxModalDialog>
   <OfxModalDialog
     :open="isCpSatPrecisionInfoOpen"
-    title="CP-SAT continuous-variable precision"
-    description="How the selected scale affects resolution, search domains, and numerical safety."
+    :title="t('quantityPrecision')"
+    :description="t('precisionHelp')"
     size="md"
     @close="isCpSatPrecisionInfoOpen = false"
   >
     <div class="space-y-4 text-sm leading-6 text-[color:var(--ofx-text-muted)]">
       <p>
-        CP-SAT represents continuous planning quantities as integers. The scale
-        determines how many integer units represent one original unit.
+        {{ t('precisionIntro') }}
       </p>
       <div class="rounded-[12px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] p-4">
         <div class="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ofx-text-subtle)]">
-          Current profile
+          {{ t('currentProfile') }}
         </div>
         <div class="mt-2 text-base font-semibold text-[color:var(--ofx-text)]">
-          Scale {{ currentCpSatContinuousVariableScale.toLocaleString('en-US') }}
-          → resolution {{ currentCpSatResolution.toLocaleString('en-US', { maximumFractionDigits: 12 }) }}
+          {{ t('scale') }} {{ currentCpSatContinuousVariableScale.toLocaleString(locale) }}
+          → {{ t('resolution') }} {{ currentCpSatResolution.toLocaleString(locale, { maximumFractionDigits: 12 }) }}
         </div>
         <p class="mt-2">
-          For example, with scale 1,000, a quantity from 0 to 110 is represented
-          by the integer domain 0 to 110,000, with steps of 0.001.
+          {{ t('precisionExample') }}
         </p>
       </div>
       <p>
-        Higher scales improve numerical resolution, but enlarge integer domains,
-        may slow the combinatorial search, and increase the risk of reaching
-        CP-SAT int64 activity limits. Lower scales reduce the domain at the cost
-        of coarser quantities.
+        {{ t('precisionTradeoff') }}
       </p>
       <p>
-        The recommended value is 1,000. The accepted range is 1 to 1,000,000.
-        This setting applies only to CP-SAT; Linear and MIP executions are not affected.
+        {{ t('precisionRecommendation') }}
       </p>
     </div>
 
@@ -2478,7 +2469,7 @@ onMounted(loadPage);
           type="button"
           @click="isCpSatPrecisionInfoOpen = false"
         >
-          Close
+          {{ t('close') }}
         </OfxButton>
       </div>
     </template>

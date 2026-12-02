@@ -31,3 +31,15 @@ test('Location Cluster Criteria Catalog transport excludes clusters, members, al
     assert.equal(source.toLowerCase().includes(forbiddenFragment), false, `Catalog must not use ${forbiddenFragment}`);
   }
 });
+
+test('Cluster criteria and parameter messages support both interface languages', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { locationCriteriaMessages } = await import('../src/modules/location-cluster-criteria/location-criteria-messages.ts');
+  const { clusterLocationParameterMessages } = await import('../src/modules/cluster-location-planning-parameters/cluster-location-parameter-messages.ts');
+  const criteria = createI18n({ legacy: false, locale: 'pt-BR', messages: locationCriteriaMessages });
+  const parameters = createI18n({ legacy: false, locale: 'pt-BR', messages: clusterLocationParameterMessages });
+  assert.equal(criteria.global.t('countryState'), 'País / Estado');
+  assert.equal(parameters.global.t('manyClusters', { count: 2 }), '2 agrupamentos');
+  criteria.global.locale.value = 'en';
+  assert.equal(criteria.global.t('countryState'), 'Country / State');
+});

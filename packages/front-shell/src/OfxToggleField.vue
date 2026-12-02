@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import OfxEditionAvailabilityMark from './OfxEditionAvailabilityMark.vue';
 import OfxLockedControlIcon from './OfxLockedControlIcon.vue';
+
+const { t } = useI18n({ useScope: 'local', inheritLocale: true, messages: {
+  en: { on: 'On', off: 'Off', locked: 'locked' },
+  'pt-BR': { on: 'Ativado', off: 'Desativado', locked: 'bloqueado' },
+} });
 
 const props = defineProps<{
   label: string;
@@ -60,7 +66,7 @@ const emit = defineEmits<{
         :disabled="disabled || locked"
         :aria-pressed="Boolean(modelValue)"
         :data-locked="isLockedVisual ? 'true' : undefined"
-        :aria-label="isLockedVisual ? `${label}: ${modelValue ? 'On' : 'Off'}, locked` : label"
+        :aria-label="isLockedVisual ? `${label}: ${t(modelValue ? 'on' : 'off')}, ${t('locked')}` : label"
         class="relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition"
         :class="isLockedVisual ? (modelValue ? 'cursor-not-allowed border-[color:var(--ofx-border-selected)] bg-[color:rgb(75_124_255_/_0.28)]' : 'cursor-not-allowed border-[color:var(--ofx-border-strong)] bg-[color:var(--ofx-muted)]') : disabled ? (modelValue ? 'cursor-not-allowed border-[color:var(--ofx-border-selected)] bg-[color:rgb(75_124_255_/_0.18)]' : 'cursor-not-allowed border-[color:var(--ofx-border)] bg-[color:var(--ofx-muted)]') : (modelValue ? 'border-[color:var(--ofx-border-selected)] bg-[color:var(--ofx-accent)] shadow-[0_10px_22px_rgb(33_71_160_/_0.2)]' : 'border-[color:var(--ofx-border-strong)] bg-[color:var(--ofx-muted)]')"
         @click="locked || disabled ? undefined : emit('update:modelValue', !modelValue)"

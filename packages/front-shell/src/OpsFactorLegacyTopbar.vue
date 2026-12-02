@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { shellInterfaceMessages } from './shell-interface-messages';
+
+const { t } = useI18n({ useScope: 'local', messages: shellInterfaceMessages });
 defineProps<{
   brandLogoUrl: string;
   currentModule?: string;
@@ -19,7 +23,7 @@ defineEmits<{ quickActions: [] }>();
       <!-- Keep the complete lockup visible in the wide shell; the standalone symbol is reserved for compact navigation and browser chrome. -->
       <img :src="brandLogoUrl" alt="OpsFactor" class="h-9 w-auto shrink-0 opacity-100 sm:h-10" />
       <h1 class="text-lg font-semibold lg:w-[13rem] lg:shrink-0" :class="themeMode === 'light' ? 'text-[color:var(--ofx-text)]' : 'text-white/92'">
-        {{ currentModule ?? 'Workspace Home' }}
+        {{ currentModule ?? t('home') }}
       </h1>
       <slot name="search" />
       <button
@@ -30,7 +34,7 @@ defineEmits<{ quickActions: [] }>();
           : 'border-white/8 bg-white/5 text-white/64 hover:bg-white/8 hover:text-white/92'"
         @click="$emit('quickActions')"
       >
-        Quick actions
+        {{ t('quickActions') }}
       </button>
     </div>
   </header>

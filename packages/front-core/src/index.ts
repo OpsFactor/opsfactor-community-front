@@ -4,9 +4,10 @@ export { decodeArrowDocument, decodeArrowRecords, encodeArrowRows } from './api/
 export type { ArrowRecordDocument, ArrowPivotColumnType } from './api/arrow-records.js';
 export { decodeDataResponse, decodeDataPayload, decodeJsonData, restoreDataDocument, decodeParquetDocument, decodeParquetRecords } from './api/data-format-reader.js';
 export type { DataResponseFormat, DataResponseOptions, DataDocument, ParquetDataDocument } from './api/data-format-reader.js';
-export { dataExportFileName, assertDataExportContentType, dataExportDescriptor, dataExportQuery, dataImportContentType, resolveDataExportPath } from './api/data-export-format.js';
+export { dataExportFileName, assertDataExportContentType, DataExportContentTypeError, dataExportDescriptor, dataExportQuery, dataImportContentType, resolveDataExportPath } from './api/data-export-format.js';
 export type { DataExportFormat, DataCsvOptions } from './api/data-export-format.js';
 export { ApiRequestError, HttpClient } from './api/http.js';
+export { readableApiError } from './api/readable-api-error.js';
 export type { ApiBlobResponse, ApiRequestOptions, HttpClientTransport } from './api/http.js';
 export {
   resolveCanonicalDataIntegrationPath,
@@ -29,6 +30,19 @@ export { RuntimeInfoService } from './runtime/runtime-info.service.js';
 export { bootstrapRuntimeInfo } from './runtime/bootstrap-runtime-info.js';
 export { buildAppAssetPath } from './runtime/public-path.js';
 export { bootstrapFrontendApplication } from './runtime/frontend-bootstrap.js';
+export { processStatusMessages } from './i18n/process-status.js';
+export { planHistoryMessages } from './i18n/plan-history.js';
+export { dataOperationsMessages } from './i18n/data-operations.js';
+export { periodPickerMessages } from './i18n/period-picker.js';
+export { commonMessages } from './i18n/common.js';
+export { calendarBucketLabel, calendarTypeLabel } from './i18n/calendar-labels.js';
+export { calendarProfilesMessages } from './i18n/calendar-profiles.js';
+export { parseLocalizedNumber } from './i18n/number-input.js';
+export { localizeDemandPlanTemplate } from './i18n/demand-plan-template.js';
+export { localizePlatformError } from './i18n/platform-error.js';
+export { localizeTransportError } from './i18n/transport-error.js';
+export { translateDataCatalogText } from './i18n/data-catalog-text.js';
+export { navigationPt } from './runtime/navigation-pt.js';
 export type { FrontendBootstrapDependencies, FrontendBootstrapSession } from './runtime/frontend-bootstrap.js';
 export { renderBootstrapFailure } from './runtime/render-bootstrap-failure.js';
 export type { OpsFactorEdition, RuntimeInfo, RuntimeInfoOption } from './runtime/runtime-info.types.js';
@@ -57,3 +71,5 @@ export type { ProcessStatusTask, ProcessStatusTransport, ProcessTaskState } from
 
 export { planningDataJobApiPath, readPlanningDataJobReceipt, planningDataJobProgress, watchPlanningDataJob } from './planning/planning-data-jobs.service.js';
 export type { PlanningDataJobReceipt, PlanningDataTaskStatus, PlanningDataJobState, PlanningDataJobProgress } from './planning/planning-data-jobs.service.js';
+
+export { localizeProductionPivotLabel, localizeProductionPivotRows, remapProductionPivotFilter } from './i18n/production-pivot.js';

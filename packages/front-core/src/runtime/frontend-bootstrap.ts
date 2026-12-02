@@ -18,6 +18,8 @@ export interface FrontendBootstrapDependencies {
   createPinia: () => Pinia;
   createRouter: () => Router;
   installPrimeVue: (application: App) => void;
+  installI18n?: (application: App) => void;
+  bootstrapLocale?: () => Promise<void>;
   bootstrapTheme: () => void;
   bootstrapRuntimeInfo: () => Promise<unknown>;
   ensurePerspectiveViewerRuntime: () => Promise<void>;
@@ -43,10 +45,12 @@ export async function bootstrapFrontendApplication(dependencies: FrontendBootstr
 
   application.use(pinia);
   dependencies.installPrimeVue(application);
+  dependencies.installI18n?.(application);
   application.use(router);
 
   // Apply host appearance before the first application frame.
   dependencies.bootstrapTheme();
+  await dependencies.bootstrapLocale?.();
   await dependencies.bootstrapRuntimeInfo();
   await dependencies.ensurePerspectiveViewerRuntime();
   await router.isReady();

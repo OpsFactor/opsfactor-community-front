@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   OfxConfirmDialog,
   OfxEditionAvailabilityMark,
@@ -17,6 +18,7 @@ import OfxToggleField from '@/components/ofx/forms/OfxToggleField.vue';
 import { useNotificationsStore } from '@/stores/app/notifications.store';
 import { httpClient } from '../../services/community-authentication.service';
 import { CommunityUserAdministrationService } from './user-administration.service';
+import { userAdministrationMessages } from './user-administration-messages';
 import {
   COMMUNITY_ADMIN_ROLE,
   buildCommunityUserDraft,
@@ -26,6 +28,7 @@ import {
 } from './user-administration.types';
 
 const notifications = useNotificationsStore();
+const { t } = useI18n({ useScope: 'local', messages: userAdministrationMessages });
 const communityUserAdministrationService = new CommunityUserAdministrationService(httpClient);
 
 /** Community has no delete, bootstrap, SSO, tenant, lockout, password reset, token, or granular role management. */
@@ -50,7 +53,7 @@ const newUser = reactive({
 });
 
 const userOptions = computed(() => [
-  { label: 'Select a user', value: '' },
+  { label: t('selectUser'), value: '' },
   ...users.value.map((user) => ({
     label: formatUserLabel(user),
     value: user.id,
@@ -58,7 +61,7 @@ const userOptions = computed(() => [
 ]);
 
 const roleOptions = computed(() => publishedRoles.value.map((role) => ({
-  label: role,
+  label: role === COMMUNITY_ADMIN_ROLE ? t('roleAdmin') : role,
   value: role,
 })));
 
@@ -78,7 +81,7 @@ function formatUserLabel(user: CommunityUser): string {
     .filter((value) => value.length > 0)
     .join(' ');
   const suffix = fullName ? ` - ${fullName}` : '';
-  const status = user.active === false ? ' (inactive)' : '';
+  const status = user.active === false ? ` (${t('inactive')})` : '';
   return `${user.id}${suffix}${status}`;
 }
 
@@ -90,7 +93,7 @@ function sortUsers(userList: CommunityUser[]): CommunityUser[] {
 function validatePublishedRoles(roleList: string[]): void {
 
   if (roleList.length !== 1 || roleList[0] !== COMMUNITY_ADMIN_ROLE) {
-    throw new Error('The Community runtime must publish exactly ROLE_ADMIN for user administration.');
+    throw new Error(t('invalidRoles'));
   }
 }
 
@@ -145,7 +148,7 @@ async function bootstrapPage(): Promise<void> {
       : '';
     syncDraftFromSelection();
   } catch (error) {
-    loadError.value = toErrorMessage(error, 'The user administration contracts could not be loaded from the backend.');
+    loadError.value = toErrorMessage(error, t('loadFallback'));
   } finally {
     isBootstrapping.value = false;
   }
@@ -164,20 +167,20 @@ async function handleCreateUser(): Promise<void> {
       email: newUser.email,
       active: true,
       newPassword: newUser.password,
-    });
+    }, { requiredId: t('requiredId'), requiredPassword: t('requiredPassword') });
     await communityUserAdministrationService.saveUser(request);
     createDialogOpen.value = false;
     resetNewUserForm();
     await loadUsers(request.id);
     notifications.push({
-      title: 'User created',
-      description: `${request.id} is now available for access configuration.`,
+      title: t('created'),
+      description: t('createdDescription', { id: request.id }),
       tone: 'success',
     });
   } catch (error) {
     notifications.push({
-      title: 'Unable to create user',
-      description: toErrorMessage(error, 'The backend rejected the new user request.'),
+      title: t('createError'),
+      description: toErrorMessage(error, t('createFallback')),
       tone: 'error',
     });
   } finally {
@@ -194,18 +197,20 @@ async function handleSaveUser(): Promise<void> {
   isSaving.value = true;
 
   try {
-    const request = buildCommunityUserSaveRequest(draft.value);
+    const request = buildCommunityUserSaveRequest(draft.value, {
+      requiredId: t('requiredId'), requiredPassword: t('requiredPassword'),
+    });
     await communityUserAdministrationService.saveUser(request);
     await loadUsers(request.id);
     notifications.push({
-      title: 'User saved',
-      description: `${request.id} was updated successfully.`,
+      title: t('saved'),
+      description: t('savedDescription', { id: request.id }),
       tone: 'success',
     });
   } catch (error) {
     notifications.push({
-      title: 'Unable to save user',
-      description: toErrorMessage(error, 'The backend rejected the user update.'),
+      title: t('saveError'),
+      description: toErrorMessage(error, t('saveFallback')),
       tone: 'error',
     });
   } finally {
@@ -221,9 +226,9 @@ onMounted(() => {
 <template>
   <TaskPageLayout class="admin-users-page">
     <OfxPageHeader
-      eyebrow="Admin"
-      title="Users"
-      description="Create users, edit identity and access, and maintain active accounts in one workspace."
+      :eyebrow="t('admin')"
+      :title="t('title')"
+      :description="t('description')"
     >
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
@@ -232,7 +237,7 @@ onMounted(() => {
             :disabled="isBootstrapping || !!loadError"
             @click="createDialogOpen = true"
           >
-            New User
+            {{ t('newUser') }}
           </OfxButton>
 
           <OfxButton variant="primary" icon="save"
@@ -240,7 +245,7 @@ onMounted(() => {
             :disabled="!draft || isSaving"
             @click="handleSaveUser"
           >
-            {{ isSaving ? 'Saving...' : 'Save User' }}
+            {{ isSaving ? t('saving') : t('saveUser') }}
           </OfxButton>
 
           <OfxButton variant="secondary" icon="open"
@@ -249,7 +254,7 @@ onMounted(() => {
             disabled
             aria-disabled="true"
           >
-            Unlock All Blocked IPs
+            {{ t('unlock') }}
             <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="light" :size="12" />
           </OfxButton>
 
@@ -258,101 +263,101 @@ onMounted(() => {
     </OfxPageHeader>
 
     <template v-if="isBootstrapping">
-      <OfxLoadingState label="Loading user administration contracts, role catalog, and current accounts..." />
+      <OfxLoadingState :label="t('loading')" />
     </template>
 
     <template v-else-if="loadError">
-      <OfxEmptyState title="Users could not be loaded" :description="loadError">
+      <OfxEmptyState :title="t('loadError')" :description="loadError">
         <OfxButton variant="secondary" icon="refresh"
           type="button"
           class="mt-3"
           @click="bootstrapPage"
         >
-          Retry
+          {{ t('retry') }}
         </OfxButton>
       </OfxEmptyState>
     </template>
 
     <template v-else>
-      <OfxSectionCard title="User Selection">
+      <OfxSectionCard :title="t('selection')">
         <OfxSelectField
           v-model="selectedUserId"
-          label="User"
+          :label="t('user')"
           :options="userOptions"
-          :help-text="isLoadingUsers ? 'Refreshing users from the backend...' : 'Users are loaded from the secured administration endpoint.'"
+          :help-text="isLoadingUsers ? t('refreshing') : t('usersHelp')"
         />
       </OfxSectionCard>
 
       <template v-if="!selectedUserId">
         <OfxEmptyState
-          title="Select a user to continue"
-          description="The access editor unlocks after choosing one user from the list."
+          :title="t('selectToContinue')"
+          :description="t('selectHelp')"
         />
       </template>
 
       <template v-else-if="!draft">
         <OfxEmptyState
-          title="Selected user could not be prepared"
-          description="The selected account is no longer available in the current backend response. Refresh the page state and try again."
+          :title="t('missingUser')"
+          :description="t('missingHelp')"
         >
           <OfxButton variant="secondary" icon="refresh"
             type="button"
             class="mt-3"
             @click="loadUsers(selectedUserId)"
           >
-            Refresh user list
+            {{ t('refresh') }}
           </OfxButton>
         </OfxEmptyState>
       </template>
 
       <template v-else>
-        <OfxSectionCard title="User Configuration">
+        <OfxSectionCard :title="t('configuration')">
           <div class="grid gap-4 lg:grid-cols-2">
             <div class="readonly-user-card rounded-[14px] border px-4 py-3.5">
-              <div class="readonly-user-label text-[11px] font-medium uppercase tracking-[0.16em]">User ID</div>
+              <div class="readonly-user-label text-[11px] font-medium uppercase tracking-[0.16em]">{{ t('userId') }}</div>
               <div class="readonly-user-value mt-2 text-base font-semibold">{{ draft.id }}</div>
             </div>
 
             <OfxToggleField
               v-model="draft.active"
-              label="Active user"
-              description="Disabling the user preserves the account but prevents normal operational access."
+              :label="t('active')"
+              :description="t('activeHelp')"
             />
 
             <OfxTextField
               v-model="draft.newPassword"
-              label="Change Password"
+              :label="t('passwordChange')"
               type="password"
-              placeholder="Leave blank to keep the current password"
+              :placeholder="t('passwordKeep')"
             />
 
-            <OfxTextField v-model="draft.firstName" label="First Name" placeholder="First name" />
-            <OfxTextField v-model="draft.lastName" label="Last Name" placeholder="Last name" />
-            <OfxTextField v-model="draft.email" label="Email" placeholder="name@company.com" />
+            <OfxTextField v-model="draft.firstName" :label="t('firstName')" :placeholder="t('firstName')" />
+            <OfxTextField v-model="draft.lastName" :label="t('lastName')" :placeholder="t('lastName')" />
+            <OfxTextField v-model="draft.email" :label="t('email')" placeholder="name@company.com" />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="User Roles">
+        <OfxSectionCard :title="t('roles')">
           <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
             <OfxEntityMultiSelect
               :model-value="[COMMUNITY_ADMIN_ROLE]"
-              label="Assigned Roles"
+              :label="t('assignedRoles')"
               :options="roleOptions"
-              placeholder="No roles assigned"
-              help-text="The Community runtime assigns the Administrator role to every account."
+              :placeholder="t('noRoles')"
+              :help-text="t('rolesHelp')"
               required-edition="Pro / Enterprise"
               disabled
             />
 
             <div class="role-summary-card rounded-[14px] border p-4">
-              <div class="role-summary-label text-[11px] font-medium uppercase tracking-[0.16em]">Selected Roles</div>
+              <div class="role-summary-label text-[11px] font-medium uppercase tracking-[0.16em]">{{ t('selectedRoles') }}</div>
               <div class="mt-3 flex flex-wrap gap-2">
                 <span class="role-summary-pill inline-flex rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em]">
-                  {{ COMMUNITY_ADMIN_ROLE }}
+                  {{ t('roleAdmin') }}
                 </span>
               </div>
               <p class="role-summary-copy mt-3 text-sm leading-6">
-                Granular role assignment is available in Pro / Enterprise.
+                {{ t('granularRoles') }}
               </p>
             </div>
           </div>
@@ -363,31 +368,31 @@ onMounted(() => {
     <OfxConfirmDialog
       :open="createDialogOpen"
       confirm-tone="create"
-      title="Create new User"
-      description="Create the user first, then continue access configuration in the same workspace."
-      confirm-label="Create user"
-      cancel-label="Cancel"
+      :title="t('createTitle')"
+      :description="t('createHelp')"
+      :confirm-label="t('create')"
+      :cancel-label="t('cancel')"
       @cancel="createDialogOpen = false"
       @confirm="handleCreateUser"
     >
       <div class="space-y-4">
         <OfxTextField
           v-model="newUser.id"
-          label="User ID"
-          placeholder="Example: jdoe"
-          help-text="Required by the backend."
+          :label="t('userId')"
+          :placeholder="t('idExample')"
+          :help-text="t('required')"
         />
         <OfxTextField
           v-model="newUser.password"
-          label="User Password"
+          :label="t('password')"
           type="password"
-          placeholder="Required password"
-          help-text="Required by the backend."
+          :placeholder="t('passwordRequired')"
+          :help-text="t('required')"
         />
-        <OfxTextField v-model="newUser.firstName" label="First Name" placeholder="Optional" />
-        <OfxTextField v-model="newUser.lastName" label="Last Name" placeholder="Optional" />
-        <OfxTextField v-model="newUser.email" label="Email" placeholder="Optional email" />
-        <div v-if="isCreatingUser" class="text-sm text-white/58">Creating user...</div>
+        <OfxTextField v-model="newUser.firstName" :label="t('firstName')" :placeholder="t('optional')" />
+        <OfxTextField v-model="newUser.lastName" :label="t('lastName')" :placeholder="t('optional')" />
+        <OfxTextField v-model="newUser.email" :label="t('email')" :placeholder="t('optionalEmail')" />
+        <div v-if="isCreatingUser" class="text-sm text-white/58">{{ t('creating') }}</div>
       </div>
     </OfxConfirmDialog>
   </TaskPageLayout>

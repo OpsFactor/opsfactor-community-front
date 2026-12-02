@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   OfxActiveFilterChips,
   OfxButton,
@@ -63,6 +64,8 @@ interface ScheduledCronRow extends ProcessStatusRow {
 }
 
 const notifications = props.notifications;
+const { t } = useI18n({ useScope: 'global' });
+const stateLabel = (state: string) => t(`processStatus.states.${state.replace(/\s/g, '')}`, state);
 const executionTableRef = ref<InstanceType<typeof OfxDataTable> | null>(null);
 const cronTableRef = ref<InstanceType<typeof OfxDataTable> | null>(null);
 
@@ -82,32 +85,32 @@ const selectedOwners = ref<string[]>([]);
 const selectedStates = ref<string[]>([]);
 const searchTerm = ref('');
 
-const executionColumns: OfxTableColumn[] = [
-  { field: 'taskId', header: 'Task Id', width: '10%', dataType: 'text' },
-  { field: 'processType', header: 'Process Type', width: '14%', dataType: 'text' },
-  { field: 'taskType', header: 'Task Type', width: '14%', dataType: 'text' },
-  { field: 'description', header: 'Description', width: '23%', dataType: 'text' },
-  { field: 'state', header: 'State', width: '10%', dataType: 'text' },
-  { field: 'userId', header: 'User', width: '10%', dataType: 'text' },
-  { field: 'scheduledExecutionTime', header: 'Scheduled', width: '11%', dataType: 'datetime' },
-  { field: 'startTime', header: 'Start', width: '10%', dataType: 'datetime' },
-  { field: 'endTime', header: 'End', width: '10%', dataType: 'datetime' },
-  { field: 'errorMessage', header: 'Error Message', width: '18%', dataType: 'text', agGridColDef: { wrapText: true, autoHeight: true }, cellStyle: { whiteSpace: 'normal', lineHeight: '1.5', paddingTop: '8px', paddingBottom: '8px' } },
-];
+const executionColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'taskId', header: t('processStatus.columns.taskId'), width: '10%', dataType: 'text' },
+  { field: 'processType', header: t('processStatus.columns.processType'), width: '14%', dataType: 'text' },
+  { field: 'taskType', header: t('processStatus.columns.taskType'), width: '14%', dataType: 'text' },
+  { field: 'description', header: t('processStatus.columns.description'), width: '23%', dataType: 'text' },
+  { field: 'state', header: t('processStatus.columns.state'), width: '10%', dataType: 'text' },
+  { field: 'userId', header: t('processStatus.columns.userId'), width: '10%', dataType: 'text' },
+  { field: 'scheduledExecutionTime', header: t('processStatus.columns.scheduledExecutionTime'), width: '11%', dataType: 'datetime' },
+  { field: 'startTime', header: t('processStatus.columns.startTime'), width: '10%', dataType: 'datetime' },
+  { field: 'endTime', header: t('processStatus.columns.endTime'), width: '10%', dataType: 'datetime' },
+  { field: 'errorMessage', header: t('processStatus.columns.errorMessage'), width: '18%', dataType: 'text', agGridColDef: { wrapText: true, autoHeight: true }, cellStyle: { whiteSpace: 'normal', lineHeight: '1.5', paddingTop: '8px', paddingBottom: '8px' } },
+]);
 
-const cronColumns: OfxTableColumn[] = [
-  { field: 'taskId', header: 'Task Id', width: '12%', dataType: 'text' },
-  { field: 'processType', header: 'Process Type', width: '16%', dataType: 'text' },
-  { field: 'description', header: 'Description', width: '22%', dataType: 'text' },
-  { field: 'state', header: 'State', width: '10%', dataType: 'text' },
-  { field: 'cronExpression', header: 'Cron', width: '12%', dataType: 'text' },
-  { field: 'timeZone', header: 'Timezone', width: '10%', dataType: 'text' },
-  { field: 'userId', header: 'User', width: '10%', dataType: 'text' },
-  { field: 'taskCreationTime', header: 'Created', width: '11%', dataType: 'datetime' },
-  { field: 'lastStartTime', header: 'Last Start', width: '11%', dataType: 'datetime' },
-  { field: 'lastEndTime', header: 'Last End', width: '11%', dataType: 'datetime' },
-  { field: 'lastErrorMessage', header: 'Last Error', width: '18%', dataType: 'text', agGridColDef: { wrapText: true, autoHeight: true }, cellStyle: { whiteSpace: 'normal', lineHeight: '1.5', paddingTop: '8px', paddingBottom: '8px' } },
-];
+const cronColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'taskId', header: t('processStatus.columns.taskId'), width: '12%', dataType: 'text' },
+  { field: 'processType', header: t('processStatus.columns.processType'), width: '16%', dataType: 'text' },
+  { field: 'description', header: t('processStatus.columns.description'), width: '22%', dataType: 'text' },
+  { field: 'state', header: t('processStatus.columns.state'), width: '10%', dataType: 'text' },
+  { field: 'cronExpression', header: t('processStatus.columns.cronExpression'), width: '12%', dataType: 'text' },
+  { field: 'timeZone', header: t('processStatus.columns.timeZone'), width: '10%', dataType: 'text' },
+  { field: 'userId', header: t('processStatus.columns.userId'), width: '10%', dataType: 'text' },
+  { field: 'taskCreationTime', header: t('processStatus.columns.taskCreationTime'), width: '11%', dataType: 'datetime' },
+  { field: 'lastStartTime', header: t('processStatus.columns.lastStartTime'), width: '11%', dataType: 'datetime' },
+  { field: 'lastEndTime', header: t('processStatus.columns.lastEndTime'), width: '11%', dataType: 'datetime' },
+  { field: 'lastErrorMessage', header: t('processStatus.columns.lastErrorMessage'), width: '18%', dataType: 'text', agGridColDef: { wrapText: true, autoHeight: true }, cellStyle: { whiteSpace: 'normal', lineHeight: '1.5', paddingTop: '8px', paddingBottom: '8px' } },
+]);
 
 const executionRows = computed<ProcessStatusRow[]>(() =>
   getProcessExecutionRows(tasks.value).map((task) => ({
@@ -154,7 +157,7 @@ const ownerOptions = computed<OfxSelectOption[]>(() =>
     .map((value) => ({ label: value, value })),
 );
 
-const stateOptions: OfxSelectOption[] = [
+const stateOptions = computed<OfxSelectOption[]>(() => [
   { label: 'Running', value: 'Running' },
   { label: 'Active', value: 'Active' },
   { label: 'Paused', value: 'Paused' },
@@ -163,7 +166,7 @@ const stateOptions: OfxSelectOption[] = [
   { label: 'Failed', value: 'Failed' },
   { label: 'Last Failed', value: 'Last Failed' },
   { label: 'Queued', value: 'Queued' },
-];
+].map(({ value }) => ({ label: stateLabel(value), value })));
 
 function matchesFilters(row: ProcessStatusRow | ScheduledCronRow) {
   const query = searchTerm.value.trim().toLowerCase();
@@ -191,18 +194,18 @@ const filteredExecutionRows = computed(() => executionRows.value.filter(matchesF
 const filteredCronRows = computed(() => scheduledCronRows.value.filter(matchesFilters));
 
 const activeChips = computed<OfxFilterChip[]>(() => [
-  ...selectedProcessTypes.value.map((value) => ({ key: `process:${value}`, label: `Process: ${value}` })),
-  ...selectedTaskTypes.value.map((value) => ({ key: `task:${value}`, label: `Task: ${value}` })),
-  ...selectedOwners.value.map((value) => ({ key: `owner:${value}`, label: `User: ${value}` })),
-  ...selectedStates.value.map((value) => ({ key: `state:${value}`, label: `State: ${value}` })),
-  ...(searchTerm.value.trim() ? [{ key: 'query', label: `Search: ${searchTerm.value.trim()}` }] : []),
+  ...selectedProcessTypes.value.map((value) => ({ key: `process:${value}`, label: `${t('processStatus.process')}: ${value}` })),
+  ...selectedTaskTypes.value.map((value) => ({ key: `task:${value}`, label: `${t('processStatus.task')}: ${value}` })),
+  ...selectedOwners.value.map((value) => ({ key: `owner:${value}`, label: `${t('processStatus.columns.userId')}: ${value}` })),
+  ...selectedStates.value.map((value) => ({ key: `state:${value}`, label: `${t('processStatus.columns.state')}: ${stateLabel(value)}` })),
+  ...(searchTerm.value.trim() ? [{ key: 'query', label: `${t('processStatus.search')}: ${searchTerm.value.trim()}` }] : []),
 ]);
 
 const selectedIdsLabel = computed(() => selectedRows.value.map((row) => row.taskId).filter(Boolean).join(', '));
 
 function formatError(error: unknown) {
   if (error instanceof Error && error.message) return error.message;
-  return 'An unexpected error interrupted the process-status workflow.';
+  return t('processStatus.unexpectedError');
 }
 
 async function loadTasks(options: { silent?: boolean } = {}) {
@@ -220,7 +223,7 @@ async function loadTasks(options: { silent?: boolean } = {}) {
     if (options.silent) {
       notifications.push({
         tone: 'error',
-        title: 'Unable to refresh process status',
+        title: t('processStatus.refreshFailed'),
         description: loadError.value,
       });
     }
@@ -305,13 +308,13 @@ async function confirmDeleteSelection() {
 
     notifications.push({
       tone: 'success',
-      title: 'Tasks deletion submitted',
-      description: responseMessage || 'The selected scheduler tasks were submitted for deletion.',
+      title: t('processStatus.deleteSubmitted'),
+      description: responseMessage || t('processStatus.deleteSubmittedDescription'),
     });
   } catch (error) {
     notifications.push({
       tone: 'error',
-      title: 'Unable to delete selected tasks',
+      title: t('processStatus.deleteFailed'),
       description: formatError(error),
     });
   } finally {
@@ -337,16 +340,16 @@ onMounted(() => {
 
 <template>
   <TaskPageLayout>
-    <OfxPageHeader eyebrow="Processes" title="Process Status" />
+    <OfxPageHeader :eyebrow="t('processStatus.processes')" :title="t('processStatus.title')" />
 
-    <OfxFilterBar title="Filters" description="Filter the task queue by process, task type, user, state, or text.">
-      <OfxEntityMultiSelect v-model="selectedProcessTypes" label="Process Type" :options="processTypeOptions" placeholder="All process types" />
-      <OfxEntityMultiSelect v-model="selectedTaskTypes" label="Task Type" :options="taskTypeOptions" placeholder="All task types" />
-      <OfxEntityMultiSelect v-model="selectedOwners" label="User" :options="ownerOptions" placeholder="All users" />
-      <OfxEntityMultiSelect v-model="selectedStates" label="State" :options="stateOptions" placeholder="All states" />
-      <OfxTextField v-model="searchTerm" label="Search" placeholder="Task id, instance, user, or error text" />
+    <OfxFilterBar :title="t('processStatus.filters')" :description="t('processStatus.filterDescription')">
+      <OfxEntityMultiSelect v-model="selectedProcessTypes" :label="t('processStatus.columns.processType')" :options="processTypeOptions" :placeholder="t('processStatus.allProcesses')" />
+      <OfxEntityMultiSelect v-model="selectedTaskTypes" :label="t('processStatus.columns.taskType')" :options="taskTypeOptions" :placeholder="t('processStatus.allTasks')" />
+      <OfxEntityMultiSelect v-model="selectedOwners" :label="t('processStatus.columns.userId')" :options="ownerOptions" :placeholder="t('processStatus.allUsers')" />
+      <OfxEntityMultiSelect v-model="selectedStates" :label="t('processStatus.columns.state')" :options="stateOptions" :placeholder="t('processStatus.allStates')" />
+      <OfxTextField v-model="searchTerm" :label="t('processStatus.search')" :placeholder="t('processStatus.searchPlaceholder')" />
       <template #actions>
-        <OfxButton variant="filter" icon="filter" size="compact" @click="clearFilters">Reset filters</OfxButton>
+        <OfxButton variant="filter" icon="filter" size="compact" @click="clearFilters">{{ t('processStatus.resetFilters') }}</OfxButton>
       </template>
     </OfxFilterBar>
 
@@ -355,15 +358,15 @@ onMounted(() => {
     <div class="space-y-4">
       <OfxSectionCard>
         <div v-if="isLoading" class="space-y-4">
-          <OfxLoadingState label="Loading scheduled tasks..." />
+          <OfxLoadingState :label="t('processStatus.loadingTasks')" />
         </div>
 
         <div v-else-if="loadError && !filteredExecutionRows.length && !filteredCronRows.length" class="space-y-4">
-          <OfxEmptyState title="Process status unavailable" :description="loadError">
+          <OfxEmptyState :title="t('processStatus.unavailable')" :description="loadError">
             <OfxButton variant="secondary" icon="refresh"
               @click="loadTasks()"
             >
-              Try again
+              {{ t('processStatus.retry') }}
             </OfxButton>
           </OfxEmptyState>
         </div>
@@ -376,9 +379,9 @@ onMounted(() => {
             {{ loadError }}
           </div>
 
-          <div class="text-sm font-semibold text-[color:var(--ofx-text)]">Process executions</div>
+          <div class="text-sm font-semibold text-[color:var(--ofx-text)]">{{ t('processStatus.executions') }}</div>
           <OfxTableToolbar
-            :results-label="`${filteredExecutionRows.length} execution${filteredExecutionRows.length === 1 ? '' : 's'}`"
+            :results-label="t('processStatus.executionCount', filteredExecutionRows.length)"
             :download-format="exportFormat"
             @update:download-format="exportFormat = $event"
             @download="handleExecutionExport"
@@ -388,13 +391,13 @@ onMounted(() => {
                 :disabled="isLoading || isDeleting"
                 @click="loadTasks({ silent: true })"
               >
-                {{ isLoading ? 'Loading...' : 'Refresh list' }}
+                {{ isLoading ? t('processStatus.loading') : t('processStatus.refresh') }}
               </OfxButton>
               <OfxButton variant="danger" icon="delete"
                 :disabled="!selectedRows.length || isDeleting"
                 @click="confirmDeleteOpen = true"
               >
-                {{ isDeleting ? 'Deleting...' : `Delete selected${selectedRows.length ? ` (${selectedRows.length})` : ''}` }}
+                {{ isDeleting ? t('processStatus.deleting') : `${t('processStatus.deleteSelected')}${selectedRows.length ? ` (${selectedRows.length})` : ''}` }}
               </OfxButton>
             </template>
           </OfxTableToolbar>
@@ -416,22 +419,22 @@ onMounted(() => {
           >
             <template #empty>
               <OfxEmptyState
-                title="No process executions match the current filters"
-                description="Clear the active filters or refresh the list to see more executions."
+                :title="t('processStatus.noExecutions')"
+                :description="t('processStatus.noExecutionsDescription')"
               />
             </template>
 
             <template #cell-taskId="{ row }">
-              <OfxTableCellText :value="String(row.taskId || row.taskInstance || '')" fallback="No id" />
+              <OfxTableCellText :value="String(row.taskId || row.taskInstance || '')" :fallback="t('processStatus.noId')" />
             </template>
 
             <template #cell-description="{ row }">
-              <OfxTableCellText :value="String(row.description || row.cronExpression || '')" fallback="Scheduler task without description" />
+              <OfxTableCellText :value="String(row.description || row.cronExpression || '')" :fallback="t('processStatus.noDescription')" />
             </template>
 
             <template #cell-state="{ value }">
               <span :class="['inline-flex rounded-[var(--ofx-radius-pill)] border px-2.5 py-1 text-xs font-medium', stateTone(String(value))]">
-                {{ value }}
+                {{ stateLabel(String(value)) }}
               </span>
             </template>
 
@@ -440,15 +443,15 @@ onMounted(() => {
                 class="whitespace-normal break-words text-sm"
                 :class="value ? 'text-[color:var(--ofx-text-danger)]' : 'text-[color:var(--ofx-text-muted)]'"
               >
-                {{ String(value || '').trim() || 'No errors reported' }}
+                {{ String(value || '').trim() || t('processStatus.noErrors') }}
               </div>
             </template>
           </OfxDataTable>
 
           <div class="border-t border-[color:var(--ofx-border)] pt-4">
-            <div class="mb-4 text-sm font-semibold text-[color:var(--ofx-text)]">Scheduled cron tasks</div>
+            <div class="mb-4 text-sm font-semibold text-[color:var(--ofx-text)]">{{ t('processStatus.cronTasks') }}</div>
             <OfxTableToolbar
-              :results-label="`${filteredCronRows.length} cron${filteredCronRows.length === 1 ? '' : 's'}`"
+              :results-label="t('processStatus.cronCount', filteredCronRows.length)"
               :download-format="exportFormat"
               @update:download-format="exportFormat = $event"
               @download="handleCronExport"
@@ -471,22 +474,22 @@ onMounted(() => {
             >
               <template #empty>
                 <OfxEmptyState
-                  title="No scheduled cron tasks match the current filters"
-                  description="Clear the active filters or refresh the list to see more scheduled tasks."
+                  :title="t('processStatus.noCronTasks')"
+                  :description="t('processStatus.noCronTasksDescription')"
                 />
               </template>
 
               <template #cell-taskId="{ row }">
-                <OfxTableCellText :value="String(row.taskId || '')" fallback="No id" />
+                <OfxTableCellText :value="String(row.taskId || '')" :fallback="t('processStatus.noId')" />
               </template>
 
               <template #cell-description="{ row }">
-                <OfxTableCellText :value="String(row.description || row.cronExpression || '')" fallback="Scheduled task without description" />
+                <OfxTableCellText :value="String(row.description || row.cronExpression || '')" :fallback="t('processStatus.noDescription')" />
               </template>
 
               <template #cell-state="{ value }">
                 <span :class="['inline-flex rounded-[var(--ofx-radius-pill)] border px-2.5 py-1 text-xs font-medium', stateTone(String(value))]">
-                  {{ value }}
+                  {{ stateLabel(String(value)) }}
                 </span>
               </template>
 
@@ -495,7 +498,7 @@ onMounted(() => {
                   class="whitespace-normal break-words text-sm"
                   :class="value ? 'text-[color:var(--ofx-text-danger)]' : 'text-[color:var(--ofx-text-muted)]'"
                 >
-                  {{ String(value || '').trim() || 'No errors reported' }}
+                  {{ String(value || '').trim() || t('processStatus.noErrors') }}
                 </div>
               </template>
             </OfxDataTable>
@@ -506,24 +509,24 @@ onMounted(() => {
 
     <OfxConfirmDialog
       :open="confirmDeleteOpen"
-      title="Delete selected scheduler tasks?"
+      :title="t('processStatus.confirmDelete')"
       confirm-tone="danger"
-      :confirm-label="isDeleting ? 'Submitting...' : 'Delete selected tasks'"
-      cancel-label="Keep tasks"
+      :confirm-label="isDeleting ? t('processStatus.submitting') : t('processStatus.confirmDeleteButton')"
+      :cancel-label="t('processStatus.keepTasks')"
       @cancel="!isDeleting ? (confirmDeleteOpen = false) : undefined"
       @confirm="!isDeleting ? confirmDeleteSelection() : undefined"
     >
       <div class="space-y-4">
         <div class="rounded-lg border border-[color:rgb(211_155_42_/_0.24)] bg-[color:rgb(211_155_42_/_0.08)] px-4 py-3 text-sm text-[color:var(--ofx-text-warning)]">
-          Deletion runs in the background. The same rows may remain visible briefly while the cleanup finishes.
+          {{ t('processStatus.deleteBackground') }}
         </div>
 
         <div class="rounded-lg border border-[color:rgb(208_69_95_/_0.24)] bg-[color:rgb(208_69_95_/_0.08)] px-4 py-3 text-sm text-[color:var(--ofx-text-danger)]">
-          This action removes the selected scheduler tasks from the operational queue and should be used only after review.
+          {{ t('processStatus.deleteWarning') }}
         </div>
 
         <div class="rounded-lg border border-[color:var(--ofx-border)] bg-[color:var(--ofx-bg-subtle)] px-4 py-3">
-          <div class="text-xs uppercase tracking-[0.14em] text-[color:var(--ofx-text-subtle)]">Selected ids</div>
+          <div class="text-xs uppercase tracking-[0.14em] text-[color:var(--ofx-text-subtle)]">{{ t('processStatus.selectedIds') }}</div>
           <div class="mt-2 text-sm font-medium text-[color:var(--ofx-text)]">
             {{ selectedIdsLabel }}
           </div>

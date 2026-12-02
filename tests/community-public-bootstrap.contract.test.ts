@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { bootstrapFailureMessages } from '../packages/front-core/src/runtime/render-bootstrap-failure.ts';
 
 function readSource(relativePath: string): string {
 
@@ -51,6 +52,16 @@ test('Community and Enterprise share a readable bootstrap failure boundary from 
   assert.match(source, /Unable to validate the selected backend/);
   assert.match(source, /The application stopped before sign in/);
   assert.match(source, /applicationRoot\.replaceChildren\(frame\)/);
+
+});
+
+test('bootstrap failures use the resolved language or default to Brazilian Portuguese', () => {
+
+  assert.equal(bootstrapFailureMessages('en', 'enterprise').heading, 'Unable to validate the selected backend');
+  assert.match(bootstrapFailureMessages('pt-BR', 'community').heading, /Não foi possível/);
+  assert.match(bootstrapFailureMessages(undefined, 'enterprise').generic, /OpsFactor Enterprise/);
+  assert.match(bootstrapFailureMessages('invalid', 'community').description, /aplicação/);
+  assert.match(readSource('../index.html'), /<html lang="pt-BR">/);
 
 });
 

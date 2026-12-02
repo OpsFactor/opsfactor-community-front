@@ -18,7 +18,8 @@
     "@opsfactor/front-core": "0.1.0",
     "@perspective-dev/client": "4.3.0",
     "@perspective-dev/server": "4.3.0",
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "vue-i18n": "^11.0.0"
   },
   "devDependencies": {
     "@opsfactor/front-core": "file:../front-core",

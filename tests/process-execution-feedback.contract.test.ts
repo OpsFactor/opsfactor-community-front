@@ -17,7 +17,9 @@ test('Process Execution reuses the application notification center for its sched
   assert.match(service, /processExecutionOutcome\?: ProcessExecutionOutcome/);
   assert.match(page, /useNotificationsStore/);
   assert.match(page, /notifications\.push/);
-  assert.match(page, /\$\{selectedJob\.value\.title\} submitted/);
+  assert.match(page, /t\('submitted', \{ job: processText\(job\.title\) \}\)/);
+  const messages = readSource('../src/modules/processes/pages/process-execution-form-messages.ts');
+  assert.match(messages, /submitted: \"\{job\} submitted\"/);
   assert.doesNotMatch(page, /<OfxModalDialog/);
 
 });

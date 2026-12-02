@@ -14,8 +14,6 @@ const props = withDefaults(
   }>(),
   {
     description: '',
-    confirmLabel: 'Confirm',
-    cancelLabel: 'Cancel',
     confirmTone: 'primary',
     processing: false,
   },
@@ -44,8 +42,8 @@ const confirmIcons = {
           <slot />
         </div>
         <div class="mt-6 flex flex-wrap justify-end gap-2">
-          <OfxButton :disabled="props.processing" @click="emit('cancel')" variant="secondary" icon="close" size="compact">{{ props.cancelLabel }}</OfxButton>
-          <OfxButton :disabled="props.processing" @click="emit('confirm')" :variant="props.confirmTone" :icon="confirmIcons[props.confirmTone]" size="compact"><OfxActionLabel :label="props.confirmLabel" :processing="props.processing" /></OfxButton>
+          <OfxButton :disabled="props.processing" @click="emit('cancel')" variant="secondary" icon="close" size="compact">{{ props.cancelLabel ?? $t('common.cancel') }}</OfxButton>
+          <OfxButton :disabled="props.processing" @click="emit('confirm')" :variant="props.confirmTone" :icon="confirmIcons[props.confirmTone]" size="compact"><OfxActionLabel :label="props.confirmLabel ?? $t('common.confirm')" :processing="props.processing" /></OfxButton>
         </div>
       </div>
     </div>

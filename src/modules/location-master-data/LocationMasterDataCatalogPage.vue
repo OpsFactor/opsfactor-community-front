@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { locationCatalogMessages } from './location-catalog-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -6,16 +8,18 @@ import { httpClient } from '../../services/community-authentication.service';
 import { LocationMasterDataCatalogService } from './location-master-data.service';
 import type { CommunityLocationMasterData } from './location-master-data.types';
 
+const { t } = useI18n({ useScope: 'local', messages: locationCatalogMessages });
+
 const locationMasterDataCatalogService = new LocationMasterDataCatalogService(httpClient);
 const locations = ref<CommunityLocationMasterData[] | null>(null);
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
-const locationCountLabel = computed(() => locations.value === null ? '' : `${locations.value.length} locations`);
+const locationCountLabel = computed(() => locations.value === null ? '' : t(locations.value.length === 1 ? 'oneLocation' : 'manyLocations', { count: locations.value.length }));
 
 function formatValue(value: string | boolean | null): string {
 
   if (value === null || value === '') return '—';
-  return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+  return typeof value === 'boolean' ? t(value ? 'yes' : 'no') : value;
 
 }
 
@@ -29,7 +33,7 @@ async function loadLocations(): Promise<void> {
   try {
     locations.value = await locationMasterDataCatalogService.getLocations();
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load locations.';
+    errorMessage.value = error instanceof Error ? error.message : t('loadError');
   } finally {
     isLoading.value = false;
   }
@@ -40,38 +44,38 @@ async function loadLocations(): Promise<void> {
 <template>
   <TaskPageLayout class="location-master-data-catalog-page">
     <OfxPageHeader
-      eyebrow="Master Data"
-      title="Location Master-Data Catalog"
-      description="Read the published location snapshot without duplicating Data lifecycle operations."
+      :eyebrow="t('eyebrow')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Available information">
-      <p>This catalog is read-only. Creation, update, activation, deactivation, and import remain in Data Operations.</p>
-      <p>Clusters, allocation rules, characteristics, coordinates and deployment settings are managed in their own workspaces when available.</p>
+    <OfxSectionCard class="boundary-card" :title="t('available')">
+      <p>{{ t('readOnly') }}</p>
+      <p>{{ t('otherSettings') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard class="catalog-card" title="Locations">
+    <OfxSectionCard class="catalog-card" :title="t('locations')">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Catalog</p>
-          <p v-if="locations !== null" class="muted">{{ locationCountLabel }} returned by the authoritative snapshot.</p>
-          <p v-else class="muted">The catalog remains unloaded until requested.</p>
+          <p class="eyebrow">{{ t('catalog') }}</p>
+          <p v-if="locations !== null" class="muted">{{ t('snapshot', { count: locationCountLabel }) }}</p>
+          <p v-else class="muted">{{ t('unloaded') }}</p>
         </div>
         <OfxButton variant="secondary" icon="refresh" type="button" :disabled="isLoading" @click="void loadLocations()">
-          {{ isLoading ? 'Loading…' : locations === null ? 'Load locations' : 'Reload locations' }}
+          {{ isLoading ? t('loading') : locations === null ? t('load') : t('reload') }}
         </OfxButton>
       </div>
 
       <div v-if="locations !== null" class="table-scroll">
-        <p v-if="locations.length === 0" class="empty-state">No locations were returned.</p>
+        <p v-if="locations.length === 0" class="empty-state">{{ t('empty') }}</p>
         <table v-else>
           <thead>
             <tr>
-              <th>Location</th><th>Description</th><th>Type</th><th>Active</th><th>Country</th><th>State</th><th>City</th>
-              <th>Supply Planning Book</th><th>Production Planning Book</th><th>Inbound constraints</th>
-              <th>Safety-stock indirect demand</th><th>Production constraints</th>
+              <th>{{ t('location') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('type') }}</th><th>{{ t('active') }}</th><th>{{ t('country') }}</th><th>{{ t('state') }}</th><th>{{ t('city') }}</th>
+              <th>{{ t('supplyBook') }}</th><th>{{ t('productionBook') }}</th><th>{{ t('inboundConstraints') }}</th>
+              <th>{{ t('safetyIndirect') }}</th><th>{{ t('productionConstraints') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,7 +88,7 @@ async function loadLocations(): Promise<void> {
           </tbody>
         </table>
       </div>
-      <p v-else class="empty-state">Load locations to retrieve the complete catalog.</p>
+      <p v-else class="empty-state">{{ t('loadHint') }}</p>
     </OfxSectionCard>
   </TaskPageLayout>
 </template>

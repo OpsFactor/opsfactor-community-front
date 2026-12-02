@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { demandPlanningBookMessages } from './demand-planning-book-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import {
@@ -30,6 +32,8 @@ import type { PlanningBook, PlanningBookCellUpdate, PlanningBookSelection, Plann
 /** Location identity participates in draft matching; the Community POST remains unchanged. */
 type CommunityPlanningBookDraft = PlanningBookCellUpdate & { locationId?: string | null };
 
+const { t } = useI18n({ useScope: 'local', messages: demandPlanningBookMessages });
+
 const demandPlans = ref<DemandPlan[]>([]);
 const planningBookViews = ref<PlanningBookView[]>([]);
 const selectedPlanId = ref('');
@@ -49,14 +53,14 @@ const discardDialogOpen = ref(false);
 const errorMessage = ref<string | null>(null);
 
 const demandPlanOptions = computed(() => [
-  { label: 'Select a demand plan', value: '' },
+  { label: t('selectPlan'), value: '' },
   ...demandPlans.value.map((plan) => ({
-    label: `${plan.demandPlanId} - ${plan.description || 'Unnamed demand plan'}`,
+    label: `${plan.demandPlanId} - ${plan.description || t('unnamedPlan')}`,
     value: String(plan.demandPlanId),
   })),
 ]);
 const planningBookViewOptions = computed(() => [
-  { label: 'Select a user view', value: '' },
+  { label: t('selectView'), value: '' },
   ...planningBookViews.value.map((view) => ({ label: view.viewName, value: view.viewName })),
 ]);
 const canOpenPlanningBook = computed(() => selectedPlanId.value !== '' && selectedViewName.value !== '');
@@ -73,7 +77,7 @@ const conflictDescription = computed(() => {
   const proposal = conflictingEditProposal.value;
   if (!proposal) return '';
   const keyFigures = [...new Set(proposal.conflicts.map((edit) => edit.keyFigure))].join(', ');
-  return `To edit this cell, we need to remove your unsaved adjustment${proposal.conflicts.length === 1 ? '' : 's'} to ${keyFigures} for overlapping items in this period. These edits affect the same Direct Demand total. Replace the previous adjustment${proposal.conflicts.length === 1 ? '' : 's'}?`;
+  return t(proposal.conflicts.length === 1 ? 'conflictOne' : 'conflictMany', { keyFigures });
 });
 const workspaceLogEntries = computed(() => [
   ...(planningBook.value?.errorMessage ?? []),
@@ -86,7 +90,7 @@ async function loadOptions(): Promise<void> {
   try {
     const [plans, views] = await Promise.all([getDemandPlans(), getPlanningBookViews()]);
     demandPlans.value = plans; planningBookViews.value = views;
-  } catch (error) { errorMessage.value = errorText(error, 'Unable to load Planning Book options.'); }
+  } catch (error) { errorMessage.value = errorText(error, t('loadOptionsError')); }
   finally { isLoadingOptions.value = false; }
 }
 
@@ -98,7 +102,7 @@ async function openPlanningBook(): Promise<void> {
     planningBook.value = await loadPlanningBook(selection);
     openedPlanningBookSelection.value = selection;
   }
-  catch (error) { errorMessage.value = errorText(error, 'Unable to load the Planning Book.'); }
+  catch (error) { errorMessage.value = errorText(error, t('loadBookError')); }
   finally { isLoadingBook.value = false; }
 }
 
@@ -135,7 +139,7 @@ async function exportOpenedPlanningBook(): Promise<void> {
   try {
     downloadPlanningBookSpreadsheet(await exportPlanningBookXlsx(selection));
   } catch (error) {
-    errorMessage.value = errorText(error, 'Unable to export the Demand Planning Book spreadsheet.');
+    errorMessage.value = errorText(error, t('exportError'));
   } finally {
     isExporting.value = false;
   }
@@ -297,7 +301,7 @@ async function savePendingChanges(cells = Array.from(pendingCells.value.values()
     pendingCells.value = new Map();
   }
   catch (error) {
-    const failureMessage = errorText(error, 'Unable to save Planning Book changes.');
+    const failureMessage = errorText(error, t('saveError'));
     /* A rejected update can leave local input values divergent from the server.
        Reload the authoritative Planning Book before allowing another edit. */
     try {
@@ -318,35 +322,35 @@ onMounted(loadOptions);
 
 <template>
   <DashboardPageLayout class="demand-planning-book-page">
-    <OfxLoadingState v-if="isLoadingOptions" label="Loading demand plans and configured views" />
+    <OfxLoadingState v-if="isLoadingOptions" :label="t('loadingOptions')" />
 
     <OfxEmptyState
       v-else-if="errorMessage && demandPlans.length === 0"
-      title="Planning Book metadata unavailable"
+      :title="t('metadataUnavailable')"
       :description="errorMessage"
     >
-      <OfxButton variant="secondary" icon="refresh" @click="loadOptions">Try again</OfxButton>
+      <OfxButton variant="secondary" icon="refresh" @click="loadOptions">{{ t('tryAgain') }}</OfxButton>
     </OfxEmptyState>
 
     <template v-else>
-      <OfxPageHeader v-if="!planningBook" eyebrow="Demand Planning" title="Planning Book">
+      <OfxPageHeader v-if="!planningBook" :eyebrow="t('eyebrow')" :title="t('title')">
         <template #actions>
-          <OfxButton variant="secondary" icon="refresh" :disabled="isLoadingOptions" @click="loadOptions">Refresh options</OfxButton>
+          <OfxButton variant="secondary" icon="refresh" :disabled="isLoadingOptions" @click="loadOptions">{{ t('refreshOptions') }}</OfxButton>
         </template>
       </OfxPageHeader>
 
       <div v-if="!planningBook" class="planning-book-selection-stack">
-        <OfxSectionCard title="Plan context" description="Choose the Demand Plan and view that define the Planning Book.">
+        <OfxSectionCard :title="t('planContext')" :description="t('planContextHelp')">
           <div class="selection-grid">
             <OfxSelectField
-              label="Demand plan"
+              :label="t('demandPlan')"
               :model-value="selectedPlanId"
               :options="demandPlanOptions"
               :disabled="isLoadingOptions || isLoadingBook"
               @update:model-value="selectedPlanId = $event"
             />
             <OfxSelectField
-              label="User view"
+              :label="t('userView')"
               :model-value="selectedViewName"
               :options="planningBookViewOptions"
               :disabled="isLoadingOptions || isLoadingBook"
@@ -354,29 +358,29 @@ onMounted(loadOptions);
             />
             <OfxToggleField
               :model-value="false"
-              label="Include a reference plan"
-              description="Reference-plan comparison is not available in the current edition."
+              :label="t('referencePlan')"
+              :description="t('referenceHelp')"
               disabled
               required-edition="Pro / Enterprise"
             />
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Collaboration workflow" description="Use the Planning Book directly or collaborate through an Excel workbook.">
+        <OfxSectionCard :title="t('collaboration')" :description="t('collaborationHelp')">
           <div class="workflow-grid">
             <button type="button" class="workflow-option workflow-option--selected text-left">
-              <span class="workflow-option__title">Edit in Planning Book</span>
-              <span>Open the interactive planning grid and submit the supported adjustments.</span>
+              <span class="workflow-option__title">{{ t('editBook') }}</span>
+              <span>{{ t('editBookHelp') }}</span>
             </button>
             <button type="button" class="workflow-option workflow-option--locked text-left" disabled>
-              <span class="workflow-option__title">Collaborate via Excel <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
-              <span>Workbook collaboration is not available in the current edition.</span>
+              <span class="workflow-option__title">{{ t('excelCollaboration') }} <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" theme-mode="light" :size="12" /></span>
+              <span>{{ t('excelHelp') }}</span>
             </button>
           </div>
 
           <template #actions>
             <OfxButton variant="secondary" icon="open" :disabled="!canOpenPlanningBook || isLoadingBook" @click="openPlanningBook">
-              {{ isLoadingBook ? 'Opening...' : 'Open Planning Book' }}
+              {{ isLoadingBook ? t('opening') : t('openBook') }}
             </OfxButton>
           </template>
         </OfxSectionCard>
@@ -385,17 +389,17 @@ onMounted(loadOptions);
       <p v-if="errorMessage" class="message message-error" role="alert">{{ errorMessage }}</p>
       <OfxEmptyState
         v-if="!planningBook && !planningBookViews.length"
-        title="No Planning Book views available"
-        description="No Planning Book view is assigned to this account. Ask an administrator to configure one before opening the workbook."
+        :title="t('noViews')"
+        :description="t('noViewsHelp')"
       />
-      <OfxLoadingState v-else-if="!planningBook && isLoadingBook" label="Preparing the Planning Book workspace" />
+      <OfxLoadingState v-else-if="!planningBook && isLoadingBook" :label="t('preparing')" />
 
       <section v-if="planningBook" class="planning-book-workspace-header">
         <div>
-          <div class="planning-book-workspace-eyebrow">Demand Planning Workspace</div>
+          <div class="planning-book-workspace-eyebrow">{{ t('workspace') }}</div>
           <div class="planning-book-workspace-meta">{{ planningBook.viewName }} <span>•</span> {{ openedPlanningBookSelection?.planId }}</div>
         </div>
-        <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isExporting || Boolean(conflictingEditProposal)" @click="leavePlanningBook">Reopen selection</OfxButton>
+        <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isExporting || Boolean(conflictingEditProposal)" @click="leavePlanningBook">{{ t('reopenSelection') }}</OfxButton>
       </section>
 
       <div v-if="planningBook" class="planning-book-workspace-body">
@@ -414,10 +418,10 @@ onMounted(loadOptions);
           <template #header-actions>
             <OfxButton variant="secondary" icon="open" size="compact" type="button" @click="logDialogOpen = true">Log</OfxButton>
             <OfxButton variant="secondary" icon="download" size="compact" type="button" :disabled="!canExportPlanningBook" @click="exportOpenedPlanningBook">
-              {{ isExporting ? 'Exporting...' : 'Export XLSX' }}
+              {{ isExporting ? t('exporting') : t('exportXlsx') }}
             </OfxButton>
             <OfxButton variant="secondary" icon="refresh" size="compact" type="button" :disabled="isLoadingBook || isSaving || isExporting || Boolean(conflictingEditProposal)" @click="requestReload">
-              {{ pendingCells.size ? 'Discard local changes' : 'Reload workbook' }}
+              {{ pendingCells.size ? t('discardLocal') : t('reload') }}
             </OfxButton>
             <OfxButton variant="primary" icon="save" size="compact"
               v-if="!planningBook.autoSubmitChanges"
@@ -425,7 +429,7 @@ onMounted(loadOptions);
               :disabled="!pendingCells.size || isSaving || isExporting || Boolean(conflictingEditProposal)"
               @click="savePendingChanges()"
             >
-              {{ isSaving ? 'Saving...' : `Save in batch${pendingCells.size ? ` (${pendingCells.size})` : ''}` }}
+              {{ isSaving ? t('saving') : pendingCells.size ? t('saveBatchCount', { count: pendingCells.size }) : t('saveBatch') }}
             </OfxButton>
           </template>
         </LegacyPlanningBookGrid>
@@ -434,34 +438,34 @@ onMounted(loadOptions);
 
     <OfxConfirmDialog
       :open="Boolean(conflictingEditProposal)"
-      title="Replace conflicting adjustments?"
+      :title="t('conflictTitle')"
       :description="conflictDescription"
-      confirm-label="Replace previous adjustments"
-      cancel-label="Keep previous adjustments"
+      :confirm-label="t('replaceAdjustments')"
+      :cancel-label="t('keepAdjustments')"
       @cancel="conflictingEditProposal = null"
       @confirm="confirmConflictingEdit"
     />
 
     <OfxConfirmDialog
       :open="discardDialogOpen"
-      title="Discard local planning-book changes?"
-      description="Unsaved cell edits will be lost and the workbook will be reloaded from the backend."
-      confirm-label="Discard changes"
-      cancel-label="Keep editing"
+      :title="t('discardTitle')"
+      :description="t('discardHelp')"
+      :confirm-label="t('discard')"
+      :cancel-label="t('keepEditing')"
       @cancel="discardDialogOpen = false"
       @confirm="confirmDiscardChanges"
     />
 
     <OfxModalDialog
       :open="logDialogOpen"
-      title="Planning Book Log"
-      description="Messages returned by the current workbook context."
+      :title="t('logTitle')"
+      :description="t('logHelp')"
       @close="logDialogOpen = false"
     >
       <div v-if="workspaceLogEntries.length" class="space-y-2">
         <div v-for="entry in workspaceLogEntries" :key="entry" class="log-entry">{{ entry }}</div>
       </div>
-      <div v-else class="log-empty">No log entries were returned for this planning book.</div>
+      <div v-else class="log-empty">{{ t('emptyLog') }}</div>
     </OfxModalDialog>
   </DashboardPageLayout>
 </template>

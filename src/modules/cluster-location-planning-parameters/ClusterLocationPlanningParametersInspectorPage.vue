@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { clusterLocationParameterMessages } from './cluster-location-parameter-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
 import { httpClient } from '../../services/community-authentication.service';
 import { ClusterLocationPlanningParametersInspectorService } from './cluster-location-planning-parameters.service';
 import type { CommunityClusterLocationPlanningParameter } from './cluster-location-planning-parameters.types';
+
+const { t } = useI18n({ useScope: 'local', messages: clusterLocationParameterMessages });
 
 const clusterLocationPlanningParametersInspectorService =
   new ClusterLocationPlanningParametersInspectorService(httpClient);
@@ -16,7 +20,8 @@ const hasSnapshot = computed(() => parameters.value !== null);
 
 function formatRawValue(value: string | number | boolean | null | undefined): string {
 
-  return value === null || value === undefined || value === '' ? 'Not informed' : String(value);
+  if (typeof value === 'boolean') return t(value ? 'yes' : 'no');
+  return value === null || value === undefined || value === '' ? t('notInformed') : String(value);
 }
 
 /** Captures the full administrative snapshot once; it intentionally has no refresh action. */
@@ -33,7 +38,7 @@ async function loadParameters(): Promise<void> {
   } catch (error) {
     errorMessage.value = error instanceof Error
       ? error.message
-      : 'Unable to load Location Cluster planning parameters.';
+      : t('loadError');
   } finally {
     loading.value = false;
   }
@@ -42,41 +47,41 @@ async function loadParameters(): Promise<void> {
 
 <template>
   <TaskPageLayout class="cluster-location-planning-parameters-page">
-    <OfxPageHeader eyebrow="Administration" title="Location Cluster Planning Parameters" description="Inspect the registered Demand Planning inclusion flags for Location Clusters." />
+    <OfxPageHeader :eyebrow="t('eyebrow')" :title="t('title')" :description="t('description')" />
 
-    <OfxSectionCard class="boundary-card" title="Read-only administrative snapshot">
-      <p>This explicit GET returns the complete administrative list and is not paginated. It is not a list of members, DFUs, or currently eligible records.</p>
+    <OfxSectionCard class="boundary-card" :title="t('snapshot')">
+      <p>{{ t('snapshotHelp') }}</p>
       <OfxButton variant="secondary" icon="open" v-if="!hasSnapshot" type="button" :disabled="loading" @click="loadParameters">
-        {{ loading ? 'Loading parameters…' : 'Load Location Cluster Parameters' }}
+        {{ loading ? t('loading') : t('load') }}
       </OfxButton>
-      <p v-else class="captured-message" role="status">Administrative snapshot captured. Refresh is intentionally unavailable on this page.</p>
-      <p class="boundary-note">Pricing is not editable in this view. The published value is shown as returned by the service.</p>
+      <p v-else class="captured-message" role="status">{{ t('captured') }}</p>
+      <p class="boundary-note">{{ t('pricingHelp') }}</p>
     </OfxSectionCard>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
     <template v-if="parameters">
       <OfxSectionCard v-if="parameters.length === 0" class="empty-state">
-        The server returned no Location Cluster planning parameters.
+        {{ t('empty') }}
       </OfxSectionCard>
 
       <OfxSectionCard v-else class="results-card">
         <header class="results-header">
           <div>
-            <h2>Registered parameters</h2>
-            <p>Raw server values only. This page does not resolve cluster members, DFUs, allocation, or effective planning eligibility.</p>
+            <h2>{{ t('registered') }}</h2>
+            <p>{{ t('registeredHelp') }}</p>
           </div>
-          <span>{{ parameters.length }} cluster{{ parameters.length === 1 ? '' : 's' }}</span>
+          <span>{{ t(parameters.length === 1 ? 'oneCluster' : 'manyClusters', { count: parameters.length }) }}</span>
         </header>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Parameter ID</th>
-                <th>Location Cluster</th>
-                <th>Location Cluster ID</th>
-                <th>Plan Demand Planning</th>
-                <th>Plan Pricing</th>
+                <th>{{ t('parameterId') }}</th>
+                <th>{{ t('locationCluster') }}</th>
+                <th>{{ t('locationClusterId') }}</th>
+                <th>{{ t('planDemand') }}</th>
+                <th>{{ t('planPricing') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -94,7 +99,7 @@ async function loadParameters(): Promise<void> {
     </template>
 
     <OfxSectionCard v-else-if="!loading" class="empty-state">
-      Load the administrative snapshot to inspect Location Cluster planning parameters.
+      {{ t('loadPrompt') }}
     </OfxSectionCard>
   </TaskPageLayout>
 </template>

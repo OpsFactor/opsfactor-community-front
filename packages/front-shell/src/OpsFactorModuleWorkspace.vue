@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { workspaceNavigationMessages, workspaceNavigationKeys } from './workspace-navigation-messages';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { AppModuleCardLink, AppModuleSummary } from './legacy-navigation';
@@ -9,6 +11,15 @@ import OfxNavigationIcon from './OpsFactorNavigationIcon.vue';
 import OfxPageHeader from './OfxPageHeader.vue';
 import OfxSectionCard from './OfxSectionCard.vue';
 import ReportPageLayout from './ReportPageLayout.vue';
+
+const { t } = useI18n({ useScope: 'local', messages: workspaceNavigationMessages });
+function navigationText(value: string): string;
+function navigationText(value: string | undefined): string | undefined;
+function navigationText(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const key = workspaceNavigationKeys[value];
+  return key ? t(key) : value;
+}
 
 const props = defineProps<{
   moduleInfo?: AppModuleSummary;
@@ -69,13 +80,13 @@ function handleItemNavigation(event: MouseEvent, item: AppModuleCardLink) {
 
 <template>
   <ReportPageLayout>
-    <OfxPageHeader :eyebrow="props.moduleInfo?.label" :title="props.title" :description="props.description" />
+    <OfxPageHeader :eyebrow="props.moduleInfo?.label" :title="navigationText(props.title)" :description="navigationText(props.description)" />
 
     <div class="grid gap-6">
       <OfxSectionCard
         v-for="section in props.moduleInfo?.sections ?? []"
         :key="section.label"
-        :title="section.label"
+        :title="navigationText(section.label)"
         :style="sectionCardStyle"
       >
         <template #header-actions>
@@ -101,8 +112,8 @@ function handleItemNavigation(event: MouseEvent, item: AppModuleCardLink) {
                   <OfxNavigationIcon :name="getPageIconName(item.label)" :size="17" />
                 </div>
                 <div class="min-w-0">
-                  <div class="text-base font-semibold" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/92 group-hover:text-white'">{{ item.label }}</div>
-                  <div class="mt-2 text-sm leading-6" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/54'">{{ item.description }}</div>
+                  <div class="text-base font-semibold" :class="isLightTheme ? 'text-[color:var(--ofx-text)]' : 'text-white/92 group-hover:text-white'">{{ $t('navigation.' + item.key, item.label) }}</div>
+                  <div class="mt-2 text-sm leading-6" :class="isLightTheme ? 'text-[color:var(--ofx-text-muted)]' : 'text-white/54'">{{ navigationText(item.description) }}</div>
                 </div>
               </div>
               <OfxEditionAvailabilityMark v-if="isUnavailable(item)" :edition-label="unavailableEditionLabel(props.moduleInfo?.key ?? '')" :theme-mode="props.themeMode" />

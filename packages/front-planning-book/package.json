@@ -19,10 +19,13 @@
     "test:contracts": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "peerDependencies": {
+    "@ag-grid-community/locale": "^35.1.0",
+    "@opsfactor/front-core": "^0.1.0",
     "@opsfactor/front-shell": "^0.1.0",
     "ag-grid-community": "^35.1.0",
     "ag-grid-vue3": "^35.1.0",
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "vue-i18n": "^11.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

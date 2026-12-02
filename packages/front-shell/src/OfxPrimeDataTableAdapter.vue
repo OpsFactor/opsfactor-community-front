@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import { OFX_TABLE_COMPACT_TEXT_SIZE } from './data-table.defaults.js';
 import { formatDisplayValue } from './data-table.formatters.js';
 import type { OfxTableColumn } from './data-table.types.js';
+
+const { locale, t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -70,10 +73,10 @@ function bodyClass(column: OfxTableColumn) {
     <Column v-for="column in props.columns" :key="column.field" :field="column.field" :header="column.header" :style="column.width ? { width: column.width } : undefined" :pt="{ headerCell: { class: headerClass(column) }, bodyCell: { class: bodyClass(column) } }">
       <template #body="slotProps">
         <slot :name="`cell-${column.field}`" :row="slotProps.data" :value="slotProps.data[column.field]" :column="column">
-          {{ formatDisplayValue(column.dataType, slotProps.data[column.field], column.emptyValueLabel) }}
+          {{ formatDisplayValue(column.dataType, slotProps.data[column.field], column.emptyValueLabel, locale) }}
         </slot>
       </template>
     </Column>
-    <template #empty><slot name="empty"><div class="px-4 py-8 text-center text-sm text-[color:var(--ofx-text-muted)]">No rows available.</div></slot></template>
+    <template #empty><slot name="empty"><div class="px-4 py-8 text-center text-sm text-[color:var(--ofx-text-muted)]">{{ t('common.noRows') }}</div></slot></template>
   </DataTable>
 </template>

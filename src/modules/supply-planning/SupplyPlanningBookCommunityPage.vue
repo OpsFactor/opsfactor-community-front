@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { planningBookCommunityMessages } from '../planning-books/planning-book-community-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRuntimeInfoStore } from '@opsfactor/front-core';
@@ -38,6 +40,8 @@ const COMMUNITY_EDITABLE_KEY_FIGURES = new Set([
 
 const runtimeInfoStore = useRuntimeInfoStore();
 const navigationStore = useNavigationStore();
+const { t } = useI18n({ useScope: 'local', messages: planningBookCommunityMessages });
+
 const supplyPlans = ref<SupplyPlanOption[]>([]);
 const planningBookViews = ref<SupplyPlanningBookView[]>([]);
 const locations = ref<SupplyPlanningBookLocation[]>([]);
@@ -58,15 +62,15 @@ const pendingCells = ref(new Map<string, SupplyPlanningBookCellUpdate>());
 const backendEditableKeyFigures = computed(() => new Set(runtimeInfoStore.runtimeInfo?.editableSupplyPlanningBookKeyFigures ?? []));
 const canOpenPlanningBook = computed(() => selectedPlanId.value !== '' && selectedViewName.value !== '' && selectedLocationId.value !== '' && runtimeInfoStore.runtimeInfo !== null);
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a supply plan', value: '' },
-  ...supplyPlans.value.map((plan) => ({ label: `${plan.supplyPlanId} — ${plan.description || 'Unnamed supply plan'}`, value: String(plan.supplyPlanId) })),
+  { label: t('selectSupplyPlan'), value: '' },
+  ...supplyPlans.value.map((plan) => ({ label: `${plan.supplyPlanId} — ${plan.description || t('unnamedSupplyPlan')}`, value: String(plan.supplyPlanId) })),
 ]);
 const locationOptions = computed(() => [
-  { label: 'Select a planning location', value: '' },
-  ...locations.value.map((location) => ({ label: `${location.id} — ${location.description || 'Unnamed location'}`, value: location.id })),
+  { label: t('selectPlanningLocation'), value: '' },
+  ...locations.value.map((location) => ({ label: `${location.id} — ${location.description || t('unnamedLocation')}`, value: location.id })),
 ]);
 const planningBookViewOptions = computed(() => [
-  { label: 'Select a view', value: '' },
+  { label: t('selectView'), value: '' },
   ...planningBookViews.value.map((view) => ({ label: view.viewName, value: view.viewName })),
 ]);
 const canSaveDetails = computed(() => detailSelection.value !== null
@@ -135,7 +139,7 @@ async function loadOptions(): Promise<void> {
     planningBookViews.value = catalog.views;
     locations.value = catalog.locations;
   } catch (error) {
-    errorMessage.value = errorText(error, 'Unable to load Supply Planning Book options.');
+    errorMessage.value = errorText(error, t('supplyOptionsError'));
   } finally {
     isLoadingOptions.value = false;
   }
@@ -159,7 +163,7 @@ async function openPlanningBook(): Promise<void> {
     pendingCells.value = new Map();
   } catch (error) {
     planningBook.value = null;
-    errorMessage.value = errorText(error, 'Unable to load the Supply Planning Book.');
+    errorMessage.value = errorText(error, t('supplyLoadError'));
   } finally {
     isLoadingBook.value = false;
   }
@@ -182,7 +186,7 @@ async function openCellDetails(payload: { row: CanonicalPlanningBookRow; field: 
 
   const selectedValue = typeof row[field] === 'number' ? row[field] : Number(row[field]);
   if (!Number.isFinite(selectedValue)) {
-    errorMessage.value = 'The selected Planning Book cell does not contain a valid numeric quantity.';
+    errorMessage.value = t('invalidSupplyQuantity');
     return;
   }
 
@@ -208,7 +212,7 @@ async function openCellDetails(payload: { row: CanonicalPlanningBookRow; field: 
   } catch (error) {
     cellDetails.value = null;
     detailSelection.value = null;
-    errorMessage.value = errorText(error, 'Unable to load the Supply Planning Book cell details.');
+    errorMessage.value = errorText(error, t('loadDetailsError'));
   } finally {
     isLoadingDetails.value = false;
   }
@@ -252,7 +256,7 @@ async function submitCellDetails(): Promise<void> {
     cellDetails.value = null;
     detailSelection.value = null;
   } catch (error) {
-    errorMessage.value = errorText(error, 'Unable to save the Supply Planning Book cell details.');
+    errorMessage.value = errorText(error, t('saveDetailsError'));
   } finally {
     isSavingDetails.value = false;
   }
@@ -323,7 +327,7 @@ async function savePendingCells(cells = pendingCellList.value): Promise<void> {
     planningBook.value = refreshedBook;
     pendingCells.value = new Map();
   } catch (error) {
-    const failureMessage = errorText(error, 'Unable to save the Supply Planning Book change.');
+    const failureMessage = errorText(error, t('saveSupplyError'));
     await reloadPlanningBookAfterFailure();
     errorMessage.value = failureMessage;
   } finally {
@@ -350,21 +354,21 @@ watch(
 
 <template>
   <DashboardPageLayout class="supply-planning-book-page">
-    <OfxPageHeader v-if="!planningBook" eyebrow="Supply Planning" title="Planning Book" description="Material/location adjustments in the current Working Plan.">
-      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingOptions" @click="loadOptions">Refresh options</OfxButton></template>
+    <OfxPageHeader v-if="!planningBook" :eyebrow="t('supplyPlanning')" :title="t('title')" :description="t('supplyHelp')">
+      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingOptions" @click="loadOptions">{{ t('refreshOptions') }}</OfxButton></template>
     </OfxPageHeader>
 
     <p v-if="errorMessage" class="message message-error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard v-if="!planningBook" title="Workbook Selection" description="Select the Working Plan, planning location and configured view.">
-      <div class="selection-grid"><OfxSelectField v-model="selectedPlanId" label="Supply Plan" :options="supplyPlanOptions" :disabled="isLoadingOptions || isSaving" /><OfxSelectField v-model="selectedLocationId" label="Planning location" :options="locationOptions" :disabled="isLoadingOptions || isSaving" /><OfxSelectField v-model="selectedViewName" label="User view" :options="planningBookViewOptions" :disabled="isLoadingOptions || isSaving" /><div class="selection-open"><OfxButton variant="secondary" icon="open" :disabled="!canOpenPlanningBook || isLoadingBook || isSaving" @click="openPlanningBook">{{ isLoadingBook ? 'Opening…' : 'Open Planning Book' }}</OfxButton></div></div>
+    <OfxSectionCard v-if="!planningBook" :title="t('selection')" :description="t('supplySelectionHelp')">
+      <div class="selection-grid"><OfxSelectField v-model="selectedPlanId" :label="t('supplyPlan')" :options="supplyPlanOptions" :disabled="isLoadingOptions || isSaving" /><OfxSelectField v-model="selectedLocationId" :label="t('planningLocation')" :options="locationOptions" :disabled="isLoadingOptions || isSaving" /><OfxSelectField v-model="selectedViewName" :label="t('userView')" :options="planningBookViewOptions" :disabled="isLoadingOptions || isSaving" /><div class="selection-open"><OfxButton variant="secondary" icon="open" :disabled="!canOpenPlanningBook || isLoadingBook || isSaving" @click="openPlanningBook">{{ isLoadingBook ? t('opening') : t('open') }}</OfxButton></div></div>
     </OfxSectionCard>
 
-    <p v-if="!planningBook && !isLoadingOptions && !planningBookViews.length" class="muted">No Supply Planning Book view is assigned to this account. Ask an administrator to configure one before opening the workbook.</p>
+    <p v-if="!planningBook && !isLoadingOptions && !planningBookViews.length" class="muted">{{ t('noSupplyViews') }}</p>
 
     <section v-if="planningBook" class="planning-book-workspace-header">
-      <div><div class="planning-book-workspace-eyebrow">Supply Planning Workspace</div><div class="planning-book-workspace-meta">{{ planningBook.viewName }} <span>•</span> {{ selectedPlanId }} <span>•</span> {{ selectedLocationId }}</div></div>
-      <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isLoadingDetails || isSavingDetails" @click="leavePlanningBook">Reopen selection</OfxButton>
+      <div><div class="planning-book-workspace-eyebrow">{{ t('supplyWorkspace') }}</div><div class="planning-book-workspace-meta">{{ planningBook.viewName }} <span>•</span> {{ selectedPlanId }} <span>•</span> {{ selectedLocationId }}</div></div>
+      <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isLoadingDetails || isSavingDetails" @click="leavePlanningBook">{{ t('reopen') }}</OfxButton>
     </section>
 
     <div v-if="planningBook" class="planning-book-workspace-body">
@@ -382,25 +386,25 @@ watch(
         @request-details="openCellDetails"
       >
         <template #header-actions>
-          <OfxButton variant="secondary" icon="refresh" :disabled="isLoadingBook || isSaving || isLoadingDetails || isSavingDetails" @click="openPlanningBook">Reload</OfxButton>
+          <OfxButton variant="secondary" icon="refresh" :disabled="isLoadingBook || isSaving || isLoadingDetails || isSavingDetails" @click="openPlanningBook">{{ t('reload') }}</OfxButton>
           <OfxButton variant="primary" icon="save"
             v-if="!planningBook.autoSubmitChanges"
             :disabled="pendingCells.size === 0 || isSaving || isLoadingDetails || isSavingDetails"
             @click="savePendingCells()"
           >
-            {{ isSaving ? 'Saving…' : `Save in batch${pendingCells.size ? ` (${pendingCells.size})` : ''}` }}
+            {{ isSaving ? t('saving') : pendingCells.size ? t('saveBatchCount', { count: pendingCells.size }) : t('saveBatch') }}
           </OfxButton>
         </template>
       </LegacyPlanningBookGrid>
     </div>
 
     <div v-if="cellDetails && detailSelection" class="drawer-backdrop" @click.self="closeCellDetails">
-      <aside class="detail-drawer" aria-label="Supply Planning Book cell details">
-        <header class="section-header"><div><p class="eyebrow">Cell details</p><h2>{{ detailSelection.keyFigure }}</h2><p class="muted">{{ detailSelection.materialDescriptionCols.materialId }} · {{ detailSelection.locationId }} · {{ detailSelection.period }}</p></div><OfxButton variant="secondary" icon="close" :disabled="isSavingDetails" @click="closeCellDetails">Close</OfxButton></header>
-        <p v-if="detailSelection.keyFigure.startsWith('Indirect Demand-')" class="muted">Indirect Demand is read-only.</p>
-        <p v-else-if="!canSaveDetails" class="muted">This detail is read-only in the current edition.</p>
+      <aside class="detail-drawer" :aria-label="t('cellDetailsAria')">
+        <header class="section-header"><div><p class="eyebrow">{{ t('cellDetails') }}</p><h2>{{ detailSelection.keyFigure }}</h2><p class="muted">{{ detailSelection.materialDescriptionCols.materialId }} · {{ detailSelection.locationId }} · {{ detailSelection.period }}</p></div><OfxButton variant="secondary" icon="close" :disabled="isSavingDetails" @click="closeCellDetails">{{ t('close') }}</OfxButton></header>
+        <p v-if="detailSelection.keyFigure.startsWith('Indirect Demand-')" class="muted">{{ t('indirectReadOnly') }}</p>
+        <p v-else-if="!canSaveDetails" class="muted">{{ t('detailsReadOnly') }}</p>
         <div class="table-scroll"><table><thead><tr><th v-for="column in cellDetails.columnDefs" :key="column.field">{{ column.headerName }}</th></tr></thead><tbody><tr v-for="(detailLine, detailLineIndex) in cellDetails.detailLines" :key="detailLineIndex"><td v-for="column in cellDetails.columnDefs" :key="column.field"><input v-if="column.field === 'Quantity' && isSupplyPlanningBookDetailQuantityEditable(detailSelection.keyFigure, detailLine)" :value="detailLine[column.field]" type="number" min="0" step="any" :disabled="isSavingDetails" @change="setDetailQuantity(detailLineIndex, ($event.target as HTMLInputElement).value)" /><span v-else>{{ detailLine[column.field] ?? '—' }}</span></td></tr></tbody></table></div>
-        <footer v-if="canSaveDetails" class="drawer-actions"><OfxButton variant="primary" icon="save" :disabled="isSavingDetails" @click="submitCellDetails">{{ isSavingDetails ? 'Saving…' : 'Save quantities' }}</OfxButton></footer>
+        <footer v-if="canSaveDetails" class="drawer-actions"><OfxButton variant="primary" icon="save" :disabled="isSavingDetails" @click="submitCellDetails">{{ isSavingDetails ? t('saving') : t('saveQuantities') }}</OfxButton></footer>
       </aside>
     </div>
   </DashboardPageLayout>

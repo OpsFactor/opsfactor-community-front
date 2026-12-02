@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { deploymentMessages } from './deployment-messages';
+import { i18n } from '@/app/i18n';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -9,6 +12,8 @@ import {
   updateDeploymentOperationalInbound,
 } from './deployment-operational.service';
 import { buildDeploymentOperationalUpdate, type DeploymentOperationalLine } from './deployment-operational.types';
+
+const { t } = useI18n({ useScope: 'local', messages: deploymentMessages });
 
 const supplyPlans = ref<Array<{ supplyPlanId: number; description: string | null }>>([]);
 const locations = ref<Array<{ id: string; description: string | null; active: boolean | null }>>([]);
@@ -46,19 +51,19 @@ const canUpdate = computed(() => (
 const activeLocations = computed(() => locations.value.filter((location) => location.active !== false));
 const activeMaterials = computed(() => materials.value.filter((material) => material.active !== false));
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a Supply Plan', value: '' },
+  { label: t('selectPlan'), value: '' },
   ...supplyPlans.value.map((supplyPlan) => ({ label: supplyPlanLabel(supplyPlan), value: supplyPlan.supplyPlanId })),
 ]);
 const originLocationOptions = computed(() => [
-  { label: 'Select an origin', value: '' },
+  { label: t('selectOrigin'), value: '' },
   ...activeLocations.value.map((location) => ({ label: optionLabel(location), value: location.id })),
 ]);
 const destinationLocationOptions = computed(() => [
-  { label: 'Select a destination', value: '' },
+  { label: t('selectDestination'), value: '' },
   ...activeLocations.value.map((location) => ({ label: optionLabel(location), value: location.id })),
 ]);
 const materialOptions = computed(() => [
-  { label: 'Select a material', value: '' },
+  { label: t('selectMaterial'), value: '' },
   ...activeMaterials.value.map((material) => ({ label: optionLabel(material), value: material.id })),
 ]);
 
@@ -72,14 +77,14 @@ function supplyPlanLabel(supplyPlan: { supplyPlanId: number; description: string
 
   return supplyPlan.description?.trim()
     ? `#${supplyPlan.supplyPlanId} — ${supplyPlan.description}`
-    : `Supply Plan #${supplyPlan.supplyPlanId}`;
+    : t('planNumber', { id: supplyPlan.supplyPlanId });
 
 }
 
 function formatDate(value: string): string {
 
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium' }).format(date);
 
 }
 
@@ -88,13 +93,13 @@ function formatDateTime(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 
 }
 
 function formatQuantity(value: number): string {
 
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(value);
+  return new Intl.NumberFormat(i18n.global.locale.value, { maximumFractionDigits: 4 }).format(value);
 
 }
 
@@ -114,7 +119,7 @@ async function loadSelectors(): Promise<void> {
     destinationLocationId.value ||= selectors.locations.find((location) => location.active !== false && location.id !== originLocationId.value)?.id ?? '';
     materialId.value ||= selectors.materials.find((material) => material.active !== false)?.id ?? '';
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load deployment selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('selectorsError');
   } finally {
     isLoadingSelectors.value = false;
   }
@@ -140,7 +145,7 @@ async function loadDeployment(): Promise<void> {
     });
     plannedInboundQuantity.value = deployment.value.plannedInboundQuantity;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the deployment route.';
+    errorMessage.value = error instanceof Error ? error.message : t('loadError');
   } finally {
     isLoadingLine.value = false;
   }
@@ -165,9 +170,9 @@ async function confirmUpdate(): Promise<void> {
     }, plannedInboundQuantity.value));
     plannedInboundQuantity.value = deployment.value.plannedInboundQuantity;
     confirmationOpen.value = false;
-    resultMessage.value = 'Planned inbound quantity was updated from the current Working Plan snapshot.';
+    resultMessage.value = t('updated');
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to update the deployment route.';
+    errorMessage.value = error instanceof Error ? error.message : t('updateError');
   } finally {
     isUpdating.value = false;
   }
@@ -179,8 +184,8 @@ onMounted(loadSelectors);
 
 <template>
   <TaskPageLayout class="deployment-operational-page">
-    <OfxPageHeader eyebrow="Supply Planning" title="Deployment" description="Review and replace planned inbound for one current Working Plan route.">
-      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingSelectors || isLoadingLine || isUpdating" @click="loadSelectors">Refresh selectors</OfxButton></template>
+    <OfxPageHeader :eyebrow="t('eyebrow')" :title="t('title')" :description="t('description')">
+      <template #actions><OfxButton variant="secondary" icon="refresh" :disabled="isLoadingSelectors || isLoadingLine || isUpdating" @click="loadSelectors">{{ t('refresh') }}</OfxButton></template>
     </OfxPageHeader>
 
     <p v-if="resultMessage" class="success-message" role="status">{{ resultMessage }}</p>
@@ -189,41 +194,41 @@ onMounted(loadSelectors);
     <OfxSectionCard class="filters" aria-labelledby="deployment-selection-title">
       <div class="section-header">
         <div>
-          <h2 id="deployment-selection-title">Physical route</h2>
-          <p>All four selectors are required. Route viability remains validated by the backend.</p>
+          <h2 id="deployment-selection-title">{{ t('physicalRoute') }}</h2>
+          <p>{{ t('physicalHelp') }}</p>
         </div>
       </div>
-      <OfxSelectField v-model.number="supplyPlanId" label="Supply Plan" help-text="Required" :options="supplyPlanOptions" :disabled="isLoadingSelectors" />
-      <OfxSelectField v-model="originLocationId" label="Origin" help-text="Required" :options="originLocationOptions" :disabled="isLoadingSelectors" />
-      <OfxSelectField v-model="destinationLocationId" label="Destination" help-text="Required" :options="destinationLocationOptions" :disabled="isLoadingSelectors" />
-      <OfxSelectField v-model="materialId" label="Material" help-text="Required" :options="materialOptions" :disabled="isLoadingSelectors" />
-      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="!canLoadLine || isLoadingLine || isUpdating" @click="loadDeployment">{{ isLoadingLine ? 'Loading…' : 'Load route' }}</OfxButton></div>
+      <OfxSelectField v-model.number="supplyPlanId" :label="t('supplyPlan')" :help-text="t('required')" :options="supplyPlanOptions" :disabled="isLoadingSelectors" />
+      <OfxSelectField v-model="originLocationId" :label="t('origin')" :help-text="t('required')" :options="originLocationOptions" :disabled="isLoadingSelectors" />
+      <OfxSelectField v-model="destinationLocationId" :label="t('destination')" :help-text="t('required')" :options="destinationLocationOptions" :disabled="isLoadingSelectors" />
+      <OfxSelectField v-model="materialId" :label="t('material')" :help-text="t('required')" :options="materialOptions" :disabled="isLoadingSelectors" />
+      <div class="actions"><OfxButton variant="secondary" icon="open" :disabled="!canLoadLine || isLoadingLine || isUpdating" @click="loadDeployment">{{ isLoadingLine ? t('loading') : t('loadRoute') }}</OfxButton></div>
     </OfxSectionCard>
 
     <OfxSectionCard v-if="deployment" aria-labelledby="deployment-result-title">
-      <div class="section-header"><div><h2 id="deployment-result-title">Current route snapshot</h2><p>Fields below are returned by the authoritative current Working Plan read.</p></div></div>
+      <div class="section-header"><div><h2 id="deployment-result-title">{{ t('currentRoute') }}</h2><p>{{ t('currentHelp') }}</p></div></div>
       <dl class="details">
-        <div><dt>Material</dt><dd>{{ deployment.materialId }}<span v-if="deployment.materialDescription"> — {{ deployment.materialDescription }}</span></dd></div>
-        <div><dt>Origin</dt><dd>{{ deployment.originLocationId }}</dd></div>
-        <div><dt>Destination</dt><dd>{{ deployment.destinationLocationId }}</dd></div>
-        <div><dt>Current period end</dt><dd>{{ formatDateTime(deployment.currentPeriodEndDate) }}</dd></div>
-        <div><dt>Lead time</dt><dd>{{ deployment.leadTimeDays }} day{{ deployment.leadTimeDays === 1 ? '' : 's' }}</dd></div>
-        <div><dt>Expected receipt</dt><dd>{{ formatDate(deployment.expectedReceiptDate) }}</dd></div>
-        <div><dt>Unit of measure</dt><dd>{{ deployment.unitOfMeasureId }}</dd></div>
-        <div><dt>Current planned inbound</dt><dd>{{ formatQuantity(deployment.plannedInboundQuantity) }}</dd></div>
+        <div><dt>{{ t('material') }}</dt><dd>{{ deployment.materialId }}<span v-if="deployment.materialDescription"> — {{ deployment.materialDescription }}</span></dd></div>
+        <div><dt>{{ t('origin') }}</dt><dd>{{ deployment.originLocationId }}</dd></div>
+        <div><dt>{{ t('destination') }}</dt><dd>{{ deployment.destinationLocationId }}</dd></div>
+        <div><dt>{{ t('periodEnd') }}</dt><dd>{{ formatDateTime(deployment.currentPeriodEndDate) }}</dd></div>
+        <div><dt>{{ t('leadTime') }}</dt><dd>{{ t(deployment.leadTimeDays === 1 ? 'oneDay' : 'manyDays', { count: deployment.leadTimeDays }) }}</dd></div>
+        <div><dt>{{ t('receipt') }}</dt><dd>{{ formatDate(deployment.expectedReceiptDate) }}</dd></div>
+        <div><dt>{{ t('unit') }}</dt><dd>{{ deployment.unitOfMeasureId }}</dd></div>
+        <div><dt>{{ t('currentInbound') }}</dt><dd>{{ formatQuantity(deployment.plannedInboundQuantity) }}</dd></div>
       </dl>
-      <label class="quantity-input">Planned inbound quantity <small>must be zero or greater; {{ deployment.unitOfMeasureId }}</small><input v-model.number="plannedInboundQuantity" type="number" min="0" step="any" :disabled="isUpdating" /></label>
-      <p v-if="plannedInboundQuantity !== null && !canUpdate" class="validation-message">Enter a finite planned inbound quantity that is zero or greater.</p>
-      <div class="actions"><OfxButton variant="primary" icon="save" :disabled="!canUpdate || isUpdating" @click="confirmationOpen = true">Update planned inbound</OfxButton></div>
+      <label class="quantity-input">{{ t('inboundQuantity') }} <small>must be zero or greater; {{ deployment.unitOfMeasureId }}</small><input v-model.number="plannedInboundQuantity" type="number" min="0" step="any" :disabled="isUpdating" /></label>
+      <p v-if="plannedInboundQuantity !== null && !canUpdate" class="validation-message">{{ t('invalidQuantity') }}</p>
+      <div class="actions"><OfxButton variant="primary" icon="save" :disabled="!canUpdate || isUpdating" @click="confirmationOpen = true">{{ t('updateInbound') }}</OfxButton></div>
     </OfxSectionCard>
 
     <OfxSectionCard v-if="confirmationOpen && deployment" class="confirmation" role="dialog" aria-modal="true" aria-labelledby="deployment-confirmation-title">
-      <h2 id="deployment-confirmation-title">Update planned inbound?</h2>
-      <p>This replaces the planned inbound quantity for {{ originLocationId }} → {{ destinationLocationId }}, material {{ materialId }}, in the current Working Plan.</p>
-      <p class="muted">New quantity: {{ plannedInboundQuantity === null ? '—' : formatQuantity(plannedInboundQuantity) }} {{ deployment.unitOfMeasureId }}</p>
+      <h2 id="deployment-confirmation-title">{{ t('confirmTitle') }}</h2>
+      <p>{{ t('confirmDescription', { origin: originLocationId, destination: destinationLocationId, material: materialId }) }}</p>
+      <p class="muted">{{ t('newQuantity') }}: {{ plannedInboundQuantity === null ? '—' : formatQuantity(plannedInboundQuantity) }} {{ deployment.unitOfMeasureId }}</p>
       <div class="actions">
-        <OfxButton variant="secondary" icon="close" :disabled="isUpdating" @click="confirmationOpen = false">Cancel</OfxButton>
-        <OfxButton variant="primary" icon="save" :disabled="!canUpdate || isUpdating" @click="confirmUpdate">{{ isUpdating ? 'Updating…' : 'Confirm update' }}</OfxButton>
+        <OfxButton variant="secondary" icon="close" :disabled="isUpdating" @click="confirmationOpen = false">{{ t('cancel') }}</OfxButton>
+        <OfxButton variant="primary" icon="save" :disabled="!canUpdate || isUpdating" @click="confirmUpdate">{{ isUpdating ? t('updating') : t('confirm') }}</OfxButton>
       </div>
     </OfxSectionCard>
   </TaskPageLayout>

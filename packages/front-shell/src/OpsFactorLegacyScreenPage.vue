@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import TaskPageLayout from './TaskPageLayout.vue';
 import OfxPageHeader from './OfxPageHeader.vue';
 import OfxSectionCard from './OfxSectionCard.vue';
+
+const { t } = useI18n({ useScope: 'local', messages: {
+  en: {"reference": "Reference", "overview": "What you can do here", "overviewDescription": "Review the available activities and choose the action that matches your task.", "empty": "This route is available in the new shell and ready for deeper migration work.", "terms": "Related terms", "termsDescription": "Use these terms to find this page from the global search.", "related": "Related pages"},
+  'pt-BR': {"reference": "Referência", "overview": "O que você pode fazer aqui", "overviewDescription": "Consulte as atividades disponíveis e escolha a ação adequada à sua tarefa.", "empty": "Esta rota está disponível na nova interface e aguarda a migração completa.", "terms": "Termos relacionados", "termsDescription": "Use estes termos para encontrar a página na busca global.", "related": "Páginas relacionadas"},
+} });
 
 type Tone = 'default' | 'success' | 'warning' | 'info';
 type ThemeMode = 'light' | 'dark';
@@ -89,7 +95,7 @@ const noteClass = computed(() => (isLightTheme.value ? 'text-[color:var(--ofx-te
     <OfxPageHeader :eyebrow="props.eyebrow" :title="props.title" :description="props.description">
       <template #actions>
         <div v-if="props.legacyPath" :class="['rounded-[10px] border px-3 py-2 text-xs', legacyPathClass]">
-          Reference: {{ props.legacyPath }}
+          {{ t('reference') }}: {{ props.legacyPath }}
         </div>
       </template>
     </OfxPageHeader>
@@ -102,17 +108,17 @@ const noteClass = computed(() => (isLightTheme.value ? 'text-[color:var(--ofx-te
     </div>
 
     <div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-      <OfxSectionCard title="What you can do here" description="Review the available activities and choose the action that matches your task.">
+      <OfxSectionCard :title="t('overview')" :description="t('overviewDescription')">
         <ul v-if="props.summary?.length" :class="['space-y-3 text-sm leading-6', bodyTextClass]">
           <li v-for="item in props.summary" :key="item" :class="['rounded-[12px] border px-4 py-3', bodyItemClass]">{{ item }}</li>
         </ul>
-        <p v-else :class="['text-sm leading-6', bodyTextClass]">This route is available in the new shell and ready for deeper migration work.</p>
+        <p v-else :class="['text-sm leading-6', bodyTextClass]">{{ t('empty') }}</p>
       </OfxSectionCard>
 
-      <OfxSectionCard title="Related terms" description="Use these terms to find this page from the global search.">
+      <OfxSectionCard :title="t('terms')" :description="t('termsDescription')">
         <div class="flex flex-wrap gap-2"><span v-for="keyword in props.keywords ?? []" :key="keyword" :class="['rounded-full border px-2.5 py-1 text-[11px]', keywordClass]">{{ keyword }}</span></div>
         <div v-if="props.relatedLinks?.length" class="mt-5 space-y-2">
-          <div :class="['text-[11px] uppercase tracking-[0.16em]', relatedLabelClass]">Related pages</div>
+          <div :class="['text-[11px] uppercase tracking-[0.16em]', relatedLabelClass]">{{ t('related') }}</div>
           <RouterLink v-for="link in props.relatedLinks" :key="link.to" :to="link.to" :class="['block rounded-[10px] border px-3 py-2 text-sm transition', relatedLinkClass]">{{ link.label }}</RouterLink>
         </div>
       </OfxSectionCard>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   OfxLocationCharacteristicsFilter,
   OfxLocationsFilter,
@@ -13,14 +14,25 @@ import type {
   MaterialLocationScopeCatalog,
 } from './material-location-scope.types';
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   catalog: MaterialLocationScopeCatalog;
   title?: string;
   description?: string;
-}>(), {
-  title: 'Material and location scope',
-  description: 'Use public master-data characteristics to restrict the initial selection.',
-});
+}>();
+const { t } = useI18n({ useScope: 'local', inheritLocale: true, messages: {
+  en: {
+    title: 'Material and location scope', description: 'Use public master-data characteristics to restrict the initial selection.',
+    materials: 'Material Filters', materialsHelp: 'Restrict the extraction by individual materials or material characteristics.',
+    locations: 'Location Filters', locationsHelp: 'Restrict the extraction by individual locations or location characteristics.',
+    allMaterials: 'All active materials', allLocations: 'All active locations', allValues: 'All values',
+  },
+  'pt-BR': {
+    title: 'Escopo de produto e localidade', description: 'Use características públicas dos cadastros para restringir a seleção inicial.',
+    materials: 'Filtros de produto', materialsHelp: 'Restrinja a extração por produtos ou características de produto.',
+    locations: 'Filtros de localidade', locationsHelp: 'Restrinja a extração por localidades ou características de localidade.',
+    allMaterials: 'Todos os produtos ativos', allLocations: 'Todas as localidades ativas', allValues: 'Todos os valores',
+  },
+} });
 
 const model = defineModel<MaterialLocationScope>({ required: true });
 const materialOptions = computed(() => props.catalog.materials
@@ -63,13 +75,13 @@ function updateLocationCharacteristic(characteristicId: string, values: string[]
 <template>
   <div class="space-y-4">
     <div>
-      <h3 class="text-sm font-semibold text-white/88">{{ title }}</h3>
-      <p v-if="description" class="mt-1 text-sm text-white/54">{{ description }}</p>
+      <h3 class="text-sm font-semibold text-white/88">{{ props.title ?? t('title') }}</h3>
+      <p v-if="props.description ?? t('description')" class="mt-1 text-sm text-white/54">{{ props.description ?? t('description') }}</p>
     </div>
 
     <OfxOperationFilters
-      title="Material Filters"
-      description="Restrict the extraction by individual materials or material characteristics."
+      :title="t('materials')"
+      :description="t('materialsHelp')"
       :show-date="false"
       :show-locations="false"
       :show-location-characteristics="false"
@@ -80,7 +92,7 @@ function updateLocationCharacteristic(characteristicId: string, values: string[]
         <OfxMaterialsFilter
           :model-value="model.materialIds"
           :options="materialOptions"
-          placeholder="All active materials"
+          :placeholder="t('allMaterials')"
           @update:model-value="updateScope({ materialIds: $event })"
         />
       </template>
@@ -92,15 +104,15 @@ function updateLocationCharacteristic(characteristicId: string, values: string[]
           :model-value="model.valuesByMaterialCharacteristicId[characteristic.caracteristicaId] ?? []"
           :label="characteristic.descricao"
           :options="characteristic.listaAtributos.map((value) => ({ value, label: value }))"
-          placeholder="All values"
+          :placeholder="t('allValues')"
           @update:model-value="updateMaterialCharacteristic(characteristic.caracteristicaId, $event)"
         />
       </template>
     </OfxOperationFilters>
 
     <OfxOperationFilters
-      title="Location Filters"
-      description="Restrict the extraction by individual locations or location characteristics."
+      :title="t('locations')"
+      :description="t('locationsHelp')"
       :show-date="false"
       :show-materials="false"
       :show-material-characteristics="false"
@@ -111,7 +123,7 @@ function updateLocationCharacteristic(characteristicId: string, values: string[]
         <OfxLocationsFilter
           :model-value="model.locationIds"
           :options="locationOptions"
-          placeholder="All active locations"
+          :placeholder="t('allLocations')"
           @update:model-value="updateScope({ locationIds: $event })"
         />
       </template>
@@ -123,7 +135,7 @@ function updateLocationCharacteristic(characteristicId: string, values: string[]
           :model-value="model.valuesByLocationCharacteristicId[characteristic.caracteristicaId] ?? []"
           :label="characteristic.descricao"
           :options="characteristic.listaAtributos.map((value) => ({ value, label: value }))"
-          placeholder="All values"
+          :placeholder="t('allValues')"
           @update:model-value="updateLocationCharacteristic(characteristic.caracteristicaId, $event)"
         />
       </template>

@@ -197,7 +197,7 @@ async function verifyCommunityLegacyNavigationCut() {
     'PriceSimulationPage.vue', 'ElasticityPage.vue', 'AssortmentPage.vue',
     'PlanningAgentChatPage.vue', 'SalesCurvesPage.vue', 'TransportationLinePage.vue', 'ProductLocationPage.vue',
     'ConfigurationProductionPage.vue', 'ClusteringPage.vue', 'MaterialFilterPage.vue', 'ProductDetailsPage.vue',
-    'UserSettingsPage.vue', 'SettingsPage.vue',
+    '/admin/pages/UserSettingsPage.vue', '/admin/pages/SettingsPage.vue',
   ];
 
   for (const pageLoader of forbiddenPageLoaders) {
@@ -260,7 +260,7 @@ async function verifyCommunityLegacyNavigationCut() {
     'production-line-scheduling',
     'configuration-sales-curves', 'configuration-transportation-line', 'configuration-product-location',
     'configuration-production', 'configuration-material-filter', 'configuration-product-details',
-    'admin-user-settings', 'admin-settings',
+    'admin-settings',
   ];
   for (const expectedEnterprisePolicyEntry of expectedEnterprisePolicyEntries) {
     if (!navigationPolicySource.includes(expectedEnterprisePolicyEntry)) {

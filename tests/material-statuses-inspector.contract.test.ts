@@ -30,3 +30,12 @@ test('Material Status Catalog Inspector transport excludes lifecycle resolution 
     assert.equal(source.toLowerCase().includes(forbiddenFragment), false, `Inspector must not use ${forbiddenFragment}`);
   }
 });
+
+test('Material status labels follow locale while retaining canonical enum codes', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const { materialStatusMessages } = await import('../src/modules/material-statuses/material-status-messages.ts');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: materialStatusMessages });
+  assert.equal(i18n.global.t('notLaunched'), 'Não lançado');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('notLaunched'), 'Not Launched');
+});

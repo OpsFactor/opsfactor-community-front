@@ -13,7 +13,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: (moduleId) => moduleId === 'vue'
+      external: (moduleId) => moduleId === 'vue' || moduleId === 'vue-i18n'
         || moduleId === '@opsfactor/front-core'
         || moduleId === '@opsfactor/front-shell',
       output: {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { uomConversionMessages } from './uom-conversion-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import { OfxPageHeader, OfxSectionCard, TaskPageLayout } from '@opsfactor/front-shell';
@@ -21,6 +23,8 @@ import {
   type UomConversionGap,
   type UomConversionGapMode,
 } from './uom-conversion-gaps.types';
+
+const { t } = useI18n({ useScope: 'local', messages: uomConversionMessages });
 
 const mode = ref<UomConversionGapMode>('demand-planning');
 const demandPlanningProfiles = ref<ExecutionProfileOption[]>([]);
@@ -82,30 +86,30 @@ const canDiagnose = computed(() => {
   }
 });
 const demandPlanningProfileOptions = computed(() => [
-  { label: 'Select a profile', value: '' },
+  { label: t('selectProfile'), value: '' },
   ...demandPlanningProfiles.value.map((profile) => ({ label: optionLabel(profile, profile.id), value: profile.id })),
 ]);
-const bucketSizeOptions = [
-  { label: 'Select a bucket', value: '' },
-  { label: 'Yearly', value: 'Yearly' },
-  { label: 'Monthly', value: 'Monthly' },
-  { label: 'Weekly', value: 'Weekly' },
-  { label: 'Daily', value: 'Daily' },
-];
+const bucketSizeOptions = computed(() => [
+  { label: t('selectBucket'), value: '' },
+  { label: t('yearly'), value: 'Yearly' },
+  { label: t('monthly'), value: 'Monthly' },
+  { label: t('weekly'), value: 'Weekly' },
+  { label: t('daily'), value: 'Daily' },
+]);
 const supplyNetworkVersionOptions = computed(() => [
-  { label: 'Select a Supply Network Version', value: '' },
+  { label: t('selectNetwork'), value: '' },
   ...supplyNetworkVersions.value.map((version) => ({ label: optionLabel(version, version.id), value: version.id })),
 ]);
 const supplyPlanningProfileOptions = computed(() => [
-  { label: 'Select a profile', value: '' },
+  { label: t('selectProfile'), value: '' },
   ...supplyPlanningProfiles.value.map((profile) => ({ label: optionLabel(profile, profile.id), value: profile.id })),
 ]);
 const demandPlanOptions = computed(() => [
-  { label: 'Select a Demand Plan', value: '' },
+  { label: t('selectDemandPlan'), value: '' },
   ...demandPlans.value.map((demandPlan) => ({ label: demandPlanLabel(demandPlan), value: String(demandPlan.demandPlanId) })),
 ]);
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a Supply Plan', value: '' },
+  { label: t('selectSupplyPlan'), value: '' },
   ...supplyPlans.value.map((supplyPlan) => ({ label: supplyPlanLabel(supplyPlan), value: String(supplyPlan.supplyPlanId) })),
 ]);
 
@@ -169,7 +173,7 @@ async function loadSelectors(): Promise<void> {
     demandPlanId.value = selectors.demandPlans[0] ? String(selectors.demandPlans[0].demandPlanId) : '';
     supplyPlanId.value = selectors.supplyPlans[0] ? String(selectors.supplyPlans[0].supplyPlanId) : '';
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load UOM conversion diagnostic selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('gapSelectorsError');
   } finally {
     isLoadingSelectors.value = false;
   }
@@ -209,7 +213,7 @@ async function diagnose(): Promise<void> {
         break;
     }
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to diagnose UOM conversion gaps.';
+    errorMessage.value = error instanceof Error ? error.message : t('diagnoseError');
   } finally {
     isLoadingDiagnostics.value = false;
   }
@@ -227,7 +231,7 @@ async function openConversionDetail(gap: UomConversionGap): Promise<void> {
   try {
     conversionDetail.value = await getMaterialUomConversionDetail(gap);
   } catch (error) {
-    detailErrorMessage.value = error instanceof Error ? error.message : 'Unable to load material-specific UOM conversion detail.';
+    detailErrorMessage.value = error instanceof Error ? error.message : t('gapDetailError');
   } finally {
     isLoadingDetail.value = false;
   }
@@ -245,50 +249,50 @@ onMounted(loadSelectors);
 
 <template>
   <TaskPageLayout class="uom-conversion-gaps-page">
-    <OfxPageHeader eyebrow="Configuration diagnostics" title="UOM Conversion Gaps" description="Read missing conversions for one selected planning flow. This screen does not change conversion master data." />
+    <OfxPageHeader :eyebrow="t('diagnostics')" :title="t('gapsTitle')" :description="t('gapsHelp')" />
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
     <OfxSectionCard aria-labelledby="uom-gap-mode-title">
       <div class="section-header">
         <div>
-          <h2 id="uom-gap-mode-title">Diagnostic flow</h2>
-      <p>Choose one existing diagnostic. The result is loaded only after Diagnose is selected.</p>
+          <h2 id="uom-gap-mode-title">{{ t('diagnosticFlow') }}</h2>
+      <p>{{ t('chooseDiagnostic') }}</p>
         </div>
       </div>
-      <div class="mode-buttons" role="group" aria-label="Diagnostic flow">
-        <button :class="{ active: mode === 'demand-planning' }" @click="selectMode('demand-planning')">Demand Planning</button>
-        <button :class="{ active: mode === 'supply-planning' }" @click="selectMode('supply-planning')">Supply Planning</button>
-        <button :class="{ active: mode === 'deployment' }" @click="selectMode('deployment')">Deployment</button>
+      <div class="mode-buttons" role="group" :aria-label="t('diagnosticFlow')">
+        <button :class="{ active: mode === 'demand-planning' }" @click="selectMode('demand-planning')">{{ t('demandPlanning') }}</button>
+        <button :class="{ active: mode === 'supply-planning' }" @click="selectMode('supply-planning')">{{ t('supplyPlanning') }}</button>
+        <button :class="{ active: mode === 'deployment' }" @click="selectMode('deployment')">{{ t('deployment') }}</button>
       </div>
 
       <div v-if="mode === 'demand-planning'" class="selector-grid">
-        <OfxSelectField v-model="demandPlanningExecutionProfileId" label="Demand Planning profile" :options="demandPlanningProfileOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="demandPlanningExecutionProfileId" :label="t('demandProfile')" :options="demandPlanningProfileOptions" :disabled="isLoadingSelectors" />
         <label>
-          Reference period <span v-if="demandPlanningReferenceFormat">({{ demandPlanningReferenceFormat }})</span>
-          <input v-model="demandPlanningReferencePeriod" :disabled="!demandPlanningReferenceFormat" :placeholder="demandPlanningReferenceFormat ?? 'Unsupported profile bucket'">
+          {{ t('referencePeriod') }} <span v-if="demandPlanningReferenceFormat">({{ demandPlanningReferenceFormat }})</span>
+          <input v-model="demandPlanningReferencePeriod" :disabled="!demandPlanningReferenceFormat" :placeholder="demandPlanningReferenceFormat ?? t('unsupportedBucket')">
         </label>
       </div>
 
       <div v-else-if="mode === 'supply-planning'" class="selector-grid">
-        <OfxSelectField v-model="supplyPlanningBucketSize" label="Bucket" :options="bucketSizeOptions" />
+        <OfxSelectField v-model="supplyPlanningBucketSize" :label="t('bucket')" :options="bucketSizeOptions" />
         <label>
-          Reference period <span v-if="supplyPlanningReferenceFormat">({{ supplyPlanningReferenceFormat }})</span>
-          <input v-model="supplyPlanningReferencePeriod" :disabled="!supplyPlanningReferenceFormat" :placeholder="supplyPlanningReferenceFormat ?? 'Select a bucket'">
+          {{ t('referencePeriod') }} <span v-if="supplyPlanningReferenceFormat">({{ supplyPlanningReferenceFormat }})</span>
+          <input v-model="supplyPlanningReferencePeriod" :disabled="!supplyPlanningReferenceFormat" :placeholder="supplyPlanningReferenceFormat ?? t('selectBucket')">
         </label>
-        <OfxSelectField v-model="supplyNetworkVersionId" label="Supply Network Version" :options="supplyNetworkVersionOptions" :disabled="isLoadingSelectors" />
-        <OfxSelectField v-model="supplyPlanningExecutionProfileId" label="Supply Planning profile" :options="supplyPlanningProfileOptions" :disabled="isLoadingSelectors" />
-        <OfxSelectField v-model="demandPlanId" label="Demand Plan" :options="demandPlanOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="supplyNetworkVersionId" :label="t('networkVersion')" :options="supplyNetworkVersionOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="supplyPlanningExecutionProfileId" :label="t('supplyProfile')" :options="supplyPlanningProfileOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="demandPlanId" :label="t('demandPlan')" :options="demandPlanOptions" :disabled="isLoadingSelectors" />
       </div>
 
       <div v-else class="selector-grid">
-        <OfxSelectField v-model="supplyPlanId" label="Supply Plan" :options="supplyPlanOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="supplyPlanId" :label="t('supplyPlan')" :options="supplyPlanOptions" :disabled="isLoadingSelectors" />
       </div>
 
-      <p v-if="mode === 'supply-planning'" class="muted">SNP does not infer its bucket, network, profiles, or Demand Plan from another selection.</p>
+      <p v-if="mode === 'supply-planning'" class="muted">{{ t('snpHelp') }}</p>
       <div class="actions">
         <OfxButton variant="primary" icon="run" :disabled="!canDiagnose || isLoadingDiagnostics" @click="diagnose">
-          {{ isLoadingDiagnostics ? 'Diagnosing…' : 'Diagnose conversion gaps' }}
+          {{ isLoadingDiagnostics ? t('diagnosing') : t('diagnose') }}
         </OfxButton>
       </div>
     </OfxSectionCard>
@@ -296,17 +300,17 @@ onMounted(loadSelectors);
     <OfxSectionCard v-if="uomConversionGaps !== null" aria-labelledby="uom-gap-result-title">
       <div class="section-header">
         <div>
-          <h2 id="uom-gap-result-title">Missing conversions</h2>
-          <p>Rows are returned by the selected backend diagnostic without aggregation or inferred conversions.</p>
+          <h2 id="uom-gap-result-title">{{ t('missingConversions') }}</h2>
+          <p>{{ t('resultsHelp') }}</p>
         </div>
       </div>
-      <p v-if="uomConversionGaps.length === 0" class="muted">No conversion gap was returned for the selected flow.</p>
+      <p v-if="uomConversionGaps.length === 0" class="muted">{{ t('noGaps') }}</p>
       <div v-else class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th scope="col">Material</th><th scope="col">Origin UOM</th><th scope="col">Target UOM</th>
-              <th scope="col">Reason</th><th scope="col">Additional Information</th>
+              <th scope="col">{{ t('material') }}</th><th scope="col">{{ t('originUom') }}</th><th scope="col">{{ t('targetUom') }}</th>
+              <th scope="col">{{ t('reason') }}</th><th scope="col">{{ t('additionalInformation') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -315,7 +319,7 @@ onMounted(loadSelectors);
               <td class="conversion-context">{{ formatRawValue(gap.reason) }}</td>
               <td class="conversion-context">
                 <p>{{ formatRawValue(gap.additionalInformation) }}</p>
-                <OfxButton variant="secondary" icon="open" size="table" :disabled="!canOpenConversionDetail(gap) || isLoadingDetail" @click="openConversionDetail(gap)">View detail</OfxButton>
+                <OfxButton variant="secondary" icon="open" size="table" :disabled="!canOpenConversionDetail(gap) || isLoadingDetail" @click="openConversionDetail(gap)">{{ t('viewDetail') }}</OfxButton>
               </td>
             </tr>
           </tbody>
@@ -326,19 +330,19 @@ onMounted(loadSelectors);
     <OfxSectionCard v-if="selectedGap" class="detail" aria-labelledby="uom-gap-detail-title">
       <div class="section-header">
         <div>
-          <p class="eyebrow">Material-specific conversion</p>
+          <p class="eyebrow">{{ t('materialConversion') }}</p>
           <h2 id="uom-gap-detail-title">{{ formatRawValue(selectedGap.materialId) }}: {{ formatRawValue(selectedGap.originUnitOfMeasure) }} → {{ formatRawValue(selectedGap.targetUnitOfMeasure) }}</h2>
         </div>
-        <OfxButton variant="secondary" icon="close" @click="selectedGap = null; conversionDetail = null; detailErrorMessage = null">Close</OfxButton>
+        <OfxButton variant="secondary" icon="close" @click="selectedGap = null; conversionDetail = null; detailErrorMessage = null">{{ t('close') }}</OfxButton>
       </div>
-      <p v-if="isLoadingDetail" class="muted">Loading detail…</p>
+      <p v-if="isLoadingDetail" class="muted">{{ t('loadingDetail') }}</p>
       <p v-else-if="detailErrorMessage" class="error" role="alert">{{ detailErrorMessage }}</p>
       <dl v-else-if="conversionDetail" class="detail-grid">
-        <div><dt>Material</dt><dd>{{ formatRawValue(conversionDetail.materialId) }}</dd></div>
-        <div><dt>Origin UOM</dt><dd>{{ formatRawValue(conversionDetail.originUomId) }}</dd></div>
-        <div><dt>Target UOM</dt><dd>{{ formatRawValue(conversionDetail.targetUomId) }}</dd></div>
-        <div><dt>Coefficient</dt><dd>{{ formatRawValue(conversionDetail.conversionCoefficient) }}</dd></div>
-        <div class="full"><dt>Step by step</dt><dd>{{ formatRawValue(conversionDetail.stepByStep) }}</dd></div>
+        <div><dt>{{ t('material') }}</dt><dd>{{ formatRawValue(conversionDetail.materialId) }}</dd></div>
+        <div><dt>{{ t('originUom') }}</dt><dd>{{ formatRawValue(conversionDetail.originUomId) }}</dd></div>
+        <div><dt>{{ t('targetUom') }}</dt><dd>{{ formatRawValue(conversionDetail.targetUomId) }}</dd></div>
+        <div><dt>{{ t('coefficient') }}</dt><dd>{{ formatRawValue(conversionDetail.conversionCoefficient) }}</dd></div>
+        <div class="full"><dt>{{ t('stepByStep') }}</dt><dd>{{ formatRawValue(conversionDetail.stepByStep) }}</dd></div>
       </dl>
     </OfxSectionCard>
   </TaskPageLayout>

@@ -5,12 +5,13 @@ import { default as d } from "./index5.js";
 import { default as P } from "./index6.js";
 import { default as B } from "./index7.js";
 import { default as m } from "./index8.js";
-import { aggregatePlanningBookSubtotalField as u, getPlanningBookPeriodField as s, normalizePlanningBook as c, resolvePlanningBookPeriodFromField as x, selectPlanningBookSubtotalContributors as C, summarizePlanningBookPeriod as b } from "./index9.js";
-import { flattenPlanningBookGroups as y } from "./index10.js";
-import { displayPlanningBookGridCellValue as S } from "./index11.js";
-import { createDemandPlanningBookService as R } from "./index12.js";
-import { buildPlanningBookRowScopeKey as E, buildPlanningBookSelectedCellDto as z, buildPlanningBookSelectedCellKey as K, collectPlanningBookGroupMaterialIds as T, isPlanningBookReadOnlyColumn as V, resolvePlanningBookEditablePeriod as w } from "./index13.js";
-import { applyPendingPlanningBookEdits as L, createDemandPlanningBookConflictFinder as M, proposeDemandPlanningBookEdit as O } from "./index14.js";
+import { aggregatePlanningBookSubtotalField as p, getPlanningBookPeriodField as s, normalizePlanningBook as c, resolvePlanningBookPeriodFromField as x, selectPlanningBookSubtotalContributors as y, summarizePlanningBookPeriod as C } from "./index9.js";
+import { flattenPlanningBookGroups as b } from "./index10.js";
+import { displayPlanningBookGridCellValue as D } from "./index11.js";
+import { createDemandPlanningBookService as K } from "./index12.js";
+import { buildPlanningBookRowScopeKey as v, buildPlanningBookSelectedCellDto as z, buildPlanningBookSelectedCellKey as E, collectPlanningBookGroupMaterialIds as T, isPlanningBookReadOnlyColumn as V, resolvePlanningBookEditablePeriod as h } from "./index13.js";
+import { applyPendingPlanningBookEdits as I, createDemandPlanningBookConflictFinder as L, proposeDemandPlanningBookEdit as M } from "./index14.js";
+import { localizePlanningBookKeyFigure as j, matchesPlanningBookKeyFigureFilter as q } from "./index15.js";
 export {
   m as LegacyPlanningBookGrid,
   a as PlanningBookDetailsDialog,
@@ -19,22 +20,24 @@ export {
   d as PlanningBookVirtualGrid,
   B as ProductionPlanningBookGrid,
   P as ProductionPlanningTreeCellRenderer,
-  u as aggregatePlanningBookSubtotalField,
-  L as applyPendingPlanningBookEdits,
-  E as buildPlanningBookRowScopeKey,
+  p as aggregatePlanningBookSubtotalField,
+  I as applyPendingPlanningBookEdits,
+  v as buildPlanningBookRowScopeKey,
   z as buildPlanningBookSelectedCellDto,
-  K as buildPlanningBookSelectedCellKey,
+  E as buildPlanningBookSelectedCellKey,
   T as collectPlanningBookGroupMaterialIds,
-  M as createDemandPlanningBookConflictFinder,
-  R as createDemandPlanningBookService,
-  S as displayPlanningBookGridCellValue,
-  y as flattenPlanningBookGroups,
+  L as createDemandPlanningBookConflictFinder,
+  K as createDemandPlanningBookService,
+  D as displayPlanningBookGridCellValue,
+  b as flattenPlanningBookGroups,
   s as getPlanningBookPeriodField,
   V as isPlanningBookReadOnlyColumn,
+  j as localizePlanningBookKeyFigure,
+  q as matchesPlanningBookKeyFigureFilter,
   c as normalizePlanningBook,
-  O as proposeDemandPlanningBookEdit,
-  w as resolvePlanningBookEditablePeriod,
+  M as proposeDemandPlanningBookEdit,
+  h as resolvePlanningBookEditablePeriod,
   x as resolvePlanningBookPeriodFromField,
-  C as selectPlanningBookSubtotalContributors,
-  b as summarizePlanningBookPeriod
+  y as selectPlanningBookSubtotalContributors,
+  C as summarizePlanningBookPeriod
 };

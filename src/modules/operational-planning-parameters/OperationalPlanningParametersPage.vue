@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { operationalParameterMessages } from './operational-parameter-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from "vue";
 import {
@@ -28,6 +30,8 @@ import {
   type CommunityMaterialOperationalParameterSaveRequest,
   type CommunityOperationalParameterLocation,
 } from "./operational-planning-parameters.types";
+
+const { t } = useI18n({ useScope: 'local', messages: operationalParameterMessages });
 
 const operationalPlanningParametersService =
   new OperationalPlanningParametersService(httpClient);
@@ -86,37 +90,37 @@ const isBusy = computed(
     loadingLocations.value ||
     loadingMaterialLocations.value
 );
-const triStateOptions = [
-  { label: "Not informed", value: null },
-  { label: "Enabled", value: true },
-  { label: "Disabled", value: false },
-];
-const activeStateOptions = [
-  { label: "Not informed", value: null },
-  { label: "Active", value: true },
-  { label: "Inactive", value: false },
-];
-const inactiveStateOptions = [
-  { label: "Not informed", value: null },
-  { label: "Inactive", value: true },
-  { label: "Active", value: false },
-];
-const lifecycleStageOptions = [
-  { label: "Not informed", value: "" },
-  { label: "Not Launched", value: "Not Launched" },
-  { label: "New", value: "New" },
-  { label: "Regular", value: "Regular" },
-  { label: "Discontinued", value: "Discontinued" },
-];
+const triStateOptions = computed(() => [
+  { label: t('notInformed'), value: null },
+  { label: t('enabled'), value: true },
+  { label: t('disabled'), value: false },
+]);
+const activeStateOptions = computed(() => [
+  { label: t('notInformed'), value: null },
+  { label: t('active'), value: true },
+  { label: t('inactive'), value: false },
+]);
+const inactiveStateOptions = computed(() => [
+  { label: t('notInformed'), value: null },
+  { label: t('inactive'), value: true },
+  { label: t('active'), value: false },
+]);
+const lifecycleStageOptions = computed(() => [
+  { label: t('notInformed'), value: "" },
+  { label: t('notLaunched'), value: "Not Launched" },
+  { label: t('new'), value: "New" },
+  { label: t('regular'), value: "Regular" },
+  { label: t('discontinued'), value: "Discontinued" },
+]);
 const locationOptions = computed(() => [
-  { label: "Choose a Location", value: "" },
+  { label: t('chooseLocation'), value: "" },
   ...(locations.value ?? []).map((location) => ({
-    label: `${location.id ?? ""} — ${location.description ?? "Not informed"}`,
+    label: `${location.id ?? ""} — ${location.description ?? t('notInformed')}`,
     value: location.id ?? "",
   })),
 ]);
 const unitOfMeasureOptions = computed(() => [
-  { label: "No local override", value: "" },
+  { label: t('noOverride'), value: "" },
   ...unitOfMeasureIds.value.map((unitOfMeasureId) => ({ label: unitOfMeasureId, value: unitOfMeasureId })),
 ]);
 
@@ -132,8 +136,9 @@ function materialLocationKey(
 function formatRawValue(
   value: string | number | boolean | null | undefined
 ): string {
+  if (typeof value === 'boolean') return t(value ? 'yes' : 'no');
   return value === null || value === undefined || value === ""
-    ? "Not informed"
+    ? t('notInformed')
     : String(value);
 }
 
@@ -158,7 +163,7 @@ onMounted(async () => {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load units of measure for Material-Location parameters."
+      t('loadUomsError')
     );
   } finally {
     loadingUnitOfMeasureIds.value = false;
@@ -189,7 +194,7 @@ async function loadClusterParameters(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Location Cluster operational parameters."
+      t('loadClustersError')
     );
   } finally {
     loadingClusters.value = false;
@@ -213,7 +218,7 @@ async function loadMaterialParameters(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Material operational parameters."
+      t('loadMaterialsError')
     );
   } finally {
     loadingMaterials.value = false;
@@ -235,7 +240,7 @@ async function loadLocations(forceReload = false): Promise<void> {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Locations for material-location parameters."
+      t('loadLocationsError')
     );
   } finally {
     loadingLocations.value = false;
@@ -249,7 +254,7 @@ async function loadMaterialLocationParameters(
   const locationId = selectedLocationId.value.trim();
   if (locationId.length === 0) {
     errorMessage.value =
-      "Select a Location before loading material-location parameters.";
+      t('selectLocationError');
     return;
   }
   if (
@@ -270,7 +275,7 @@ async function loadMaterialLocationParameters(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Material-Location operational parameters."
+      t('loadMaterialLocationsError')
     );
   } finally {
     loadingMaterialLocations.value = false;
@@ -296,7 +301,7 @@ function startClusterEditing(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected Location Cluster parameter is incomplete."
+      t('incompleteCluster')
     );
   }
 }
@@ -320,7 +325,7 @@ function startMaterialEditing(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected Material parameter is incomplete."
+      t('incompleteMaterial')
     );
   }
 }
@@ -344,7 +349,7 @@ function startMaterialLocationEditing(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected Material-Location parameter is incomplete."
+      t('incompleteMaterialLocation')
     );
   }
 }
@@ -362,7 +367,7 @@ function requestClusterSaveConfirmation(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the Location Cluster parameter before saving."
+      t('reviewCluster')
     );
   }
 }
@@ -380,7 +385,7 @@ function requestMaterialSaveConfirmation(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the Material parameter before saving."
+      t('reviewMaterial')
     );
   }
 }
@@ -398,7 +403,7 @@ function requestMaterialLocationSaveConfirmation(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the Material-Location parameter before saving."
+      t('reviewMaterialLocation')
     );
   }
 }
@@ -430,7 +435,7 @@ async function confirmSave(): Promise<void> {
         selectedLocationId.value.trim()
       ) {
         throw new Error(
-          "The selected Material-Location parameter no longer belongs to the loaded Location snapshot."
+          t('locationChanged')
         );
       }
       await operationalPlanningParametersService.saveMaterialLocationParameter(
@@ -439,11 +444,11 @@ async function confirmSave(): Promise<void> {
       clearEditing();
       await loadMaterialLocationParameters(true);
     }
-    resultMessage.value = "Operational parameters saved and reloaded.";
+    resultMessage.value = t('saved');
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to save the selected operational parameters."
+      t('saveError')
     );
   } finally {
     saving.value = false;
@@ -454,21 +459,17 @@ async function confirmSave(): Promise<void> {
 <template>
   <TaskPageLayout class="operational-planning-parameters-page">
     <OfxPageHeader
-      eyebrow="Administration"
-      title="Operational Planning Parameters"
-      description="Configure operational parameters by Location Cluster, Material, or one explicitly selected Location."
+      :eyebrow="t('administration')"
+      :title="t('title')"
+      :description="t('description')"
     />
 
-    <OfxSectionCard class="boundary-card" title="Available configuration">
+    <OfxSectionCard class="boundary-card" :title="t('available')">
       <p>
-        Each section loads only after its own action. Material-Location
-        parameters always require one Location and never use the broad
-        all-location endpoint.
+        {{ t('scopeHelp') }}
       </p>
       <p>
-        No Data upload/download, bulk operation, Location CRUD, characteristics,
-        filters, aggregations, pricing, GIS, deployment, logistics constraints,
-        optimizer or planning execution is available here.
+        {{ t('limitsHelp') }}
       </p>
     </OfxSectionCard>
 
@@ -480,11 +481,10 @@ async function confirmSave(): Promise<void> {
     <OfxSectionCard class="section-card">
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Location Clusters</p>
-          <h2>Demand Planning inclusion</h2>
+          <p class="eyebrow">{{ t('locationClusters') }}</p>
+          <h2>{{ t('demandInclusion') }}</h2>
           <p>
-            Only the Demand Planning flag is editable; Pricing is
-            always saved as false.
+            {{ t('clusterHelp') }}
           </p>
         </div>
         <OfxButton variant="secondary" icon="refresh"
@@ -494,10 +494,10 @@ async function confirmSave(): Promise<void> {
         >
           {{
             loadingClusters
-              ? "Loading…"
+              ? t('loading')
               : clusterParameters
-              ? "Refresh clusters"
-              : "Load clusters"
+              ? t('refreshClusters')
+              : t('loadClusters')
           }}
         </OfxButton>
       </header>
@@ -505,10 +505,10 @@ async function confirmSave(): Promise<void> {
         <table>
           <thead>
             <tr>
-              <th>Cluster</th>
-              <th>Cluster ID</th>
-              <th>Plan Demand Planning</th>
-              <th>Action</th>
+              <th>{{ t('cluster') }}</th>
+              <th>{{ t('clusterId') }}</th>
+              <th>{{ t('planDemand') }}</th>
+              <th>{{ t('action') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -527,7 +527,7 @@ async function confirmSave(): Promise<void> {
                   "
                   @click="startClusterEditing(parameter)"
                 >
-                  Edit
+                  {{ t('edit') }}
                 </OfxButton>
               </td>
             </tr>
@@ -535,43 +535,42 @@ async function confirmSave(): Promise<void> {
         </table>
       </div>
       <p v-else-if="!loadingClusters" class="muted">
-        Load the registered Location Cluster parameters explicitly.
+        {{ t('loadClustersHelp') }}
       </p>
       <section v-if="clusterDraft" class="editor-card">
         <div class="editor-heading">
-          <h3>Edit Location Cluster parameter</h3>
+          <h3>{{ t('editCluster') }}</h3>
           <OfxButton variant="secondary" icon="close"
             type="button"
             :disabled="saving"
             @click="clearEditing"
           >
-            Cancel
+            {{ t('cancel') }}
           </OfxButton>
         </div>
         <div class="editor-grid">
           <label
-            >Cluster<input
+            >{{ t('cluster') }}<input
               :value="clusterDraft.clusterLocations ?? ''"
               disabled
               type="text" /></label
           ><label
-            >Cluster ID<input
+            >{{ t('clusterId') }}<input
               :value="clusterDraft.clusterLocationsID"
               disabled
               type="text" /></label
-          ><OfxSelectField v-model="clusterDraft.planejaDP" label="Plan Demand Planning" :options="triStateOptions" :disabled="saving" />
+          ><OfxSelectField v-model="clusterDraft.planejaDP" :label="t('planDemand')" :options="triStateOptions" :disabled="saving" />
         </div>
         <div class="editor-footer">
           <p>
-            Pricing is not shown or configurable; the saved payload fixes it
-            as false.
+            {{ t('pricingFixed') }}
           </p>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="saving"
             @click="requestClusterSaveConfirmation"
           >
-            Review save
+            {{ t('reviewSave') }}
           </OfxButton>
         </div>
       </section>
@@ -580,9 +579,9 @@ async function confirmSave(): Promise<void> {
     <OfxSectionCard class="section-card">
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Materials</p>
-          <h2>Basic material parameters</h2>
-          <p>Only the fields persisted by this service are editable.</p>
+          <p class="eyebrow">{{ t('materials') }}</p>
+          <h2>{{ t('basicParameters') }}</h2>
+          <p>{{ t('editableFieldsHelp') }}</p>
         </div>
         <OfxButton variant="secondary" icon="refresh"
           type="button"
@@ -591,10 +590,10 @@ async function confirmSave(): Promise<void> {
         >
           {{
             loadingMaterials
-              ? "Loading…"
+              ? t('loading')
               : materialParameters
-              ? "Refresh materials"
-              : "Load materials"
+              ? t('refreshMaterials')
+              : t('loadMaterials')
           }}
         </OfxButton>
       </header>
@@ -602,10 +601,10 @@ async function confirmSave(): Promise<void> {
         <table>
           <thead>
             <tr>
-              <th>Material ID</th>
-              <th>Description</th>
-              <th>Active</th>
-              <th>Action</th>
+              <th>{{ t('materialId') }}</th>
+              <th>{{ t('descriptionField') }}</th>
+              <th>{{ t('active') }}</th>
+              <th>{{ t('action') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -627,7 +626,7 @@ async function confirmSave(): Promise<void> {
                   "
                   @click="startMaterialEditing(parameter)"
                 >
-                  Edit
+                  {{ t('edit') }}
                 </OfxButton>
               </td>
             </tr>
@@ -635,44 +634,43 @@ async function confirmSave(): Promise<void> {
         </table>
       </div>
       <p v-else-if="!loadingMaterials" class="muted">
-        Load the registered Material parameters explicitly.
+        {{ t('loadMaterialsHelp') }}
       </p>
       <section v-if="materialDraft" class="editor-card">
         <div class="editor-heading">
-          <h3>Edit Material parameter</h3>
+          <h3>{{ t('editMaterial') }}</h3>
           <OfxButton variant="secondary" icon="close"
             type="button"
             :disabled="saving"
             @click="clearEditing"
           >
-            Cancel
+            {{ t('cancel') }}
           </OfxButton>
         </div>
         <div class="editor-grid">
           <label
-            >Material ID<input
+            >{{ t('materialId') }}<input
               :value="materialDraft.id"
               disabled
               type="text" /></label
           ><label
-            >Description<input
+            >{{ t('descriptionField') }}<input
               v-model="materialDraft.descricao"
               :disabled="saving"
               maxlength="255"
               type="text" /></label
-          ><OfxSelectField v-model="materialDraft.ativo" label="Active" :options="activeStateOptions" :disabled="saving" />
+          ><OfxSelectField v-model="materialDraft.ativo" :label="t('active')" :options="activeStateOptions" :disabled="saving" />
         </div>
         <div class="editor-footer">
           <p>
-            Lifecycle flags such as new and discontinued are not persisted by
-            this parameter endpoint.
+            {{ t('lifecycleNotPersisted') }}
           </p>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="saving"
             @click="requestMaterialSaveConfirmation"
           >
-            Review save
+            {{ t('reviewSave') }}
           </OfxButton>
         </div>
       </section>
@@ -681,11 +679,10 @@ async function confirmSave(): Promise<void> {
     <OfxSectionCard class="section-card">
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Material-Location</p>
-          <h2>Overrides at one Location</h2>
+          <p class="eyebrow">{{ t('materialLocation') }}</p>
+          <h2>{{ t('locationOverrides') }}</h2>
           <p>
-            The selected Location returns one row per registered Material. This
-            is not a global Material-Location catalog.
+            {{ t('locationHelp') }}
           </p>
         </div>
         <OfxButton variant="secondary" icon="refresh"
@@ -695,17 +692,17 @@ async function confirmSave(): Promise<void> {
         >
           {{
             loadingLocations
-              ? "Loading locations…"
+              ? t('loadingLocations')
               : locations
-              ? "Refresh locations"
-              : "Load locations"
+              ? t('refreshLocations')
+              : t('loadLocations')
           }}
         </OfxButton>
       </header>
       <div v-if="locations" class="location-selection">
         <OfxSelectField
           v-model="selectedLocationId"
-          label="Location"
+          :label="t('location')"
           :options="locationOptions"
           :disabled="isBusy || editingMaterialLocationKey !== null"
           @update:model-value="handleLocationSelectionChanged"
@@ -723,8 +720,8 @@ async function confirmSave(): Promise<void> {
         >
           {{
             loadingMaterialLocations
-              ? "Loading parameters…"
-              : "Load selected Location"
+              ? t('loadingParameters')
+              : t('loadSelectedLocation')
           }}
         </OfxButton>
       </div>
@@ -732,13 +729,13 @@ async function confirmSave(): Promise<void> {
         <table>
           <thead>
             <tr>
-              <th>Material</th>
-              <th>Minimum production</th>
-              <th>Production multiple</th>
-              <th>Inactive</th>
-              <th>Frozen DP horizon (days)</th>
-              <th>Default UOM</th>
-              <th>Action</th>
+              <th>{{ t('material') }}</th>
+              <th>{{ t('minimumProduction') }}</th>
+              <th>{{ t('productionMultiple') }}</th>
+              <th>{{ t('inactive') }}</th>
+              <th>{{ t('frozenHorizon') }}</th>
+              <th>{{ t('defaultUom') }}</th>
+              <th>{{ t('action') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -768,7 +765,7 @@ async function confirmSave(): Promise<void> {
                   "
                   @click="startMaterialLocationEditing(parameter)"
                 >
-                  Edit
+                  {{ t('edit') }}
                 </OfxButton>
               </td>
             </tr>
@@ -776,73 +773,72 @@ async function confirmSave(): Promise<void> {
         </table>
       </div>
       <p v-else-if="locations && !loadingMaterialLocations" class="muted">
-        Select one Location, then explicitly load its Material-Location
-        snapshot.
+        {{ t('loadMaterialLocation') }}
       </p>
       <section v-if="materialLocationDraft" class="editor-card">
         <div class="editor-heading">
-          <h3>Edit Material-Location override</h3>
+          <h3>{{ t('editMaterialLocation') }}</h3>
           <OfxButton variant="secondary" icon="close"
             type="button"
             :disabled="saving"
             @click="clearEditing"
           >
-            Cancel
+            {{ t('cancel') }}
           </OfxButton>
         </div>
         <div class="editor-grid">
           <label
-            >Location<input
+            >{{ t('location') }}<input
               :value="`${materialLocationDraft.locationID} — ${materialLocationDraft.location}`"
               disabled
               type="text" /></label
           ><label
-            >Material<input
+            >{{ t('material') }}<input
               :value="`${materialLocationDraft.materialID} — ${materialLocationDraft.material}`"
               disabled
               type="text" /></label
           ><label
-            >Production minimum quantity<input
+            >{{ t('minimumQuantity') }}<input
               v-model="materialLocationDraft.productionMinimumQuantity"
               :disabled="saving"
               step="any"
               type="number" /></label
           ><label
-            >Production multiple quantity<input
+            >{{ t('multipleQuantity') }}<input
               v-model="materialLocationDraft.productionMultipleQuantity"
               :disabled="saving"
               step="any"
               type="number" /></label
-          ><OfxSelectField v-model="materialLocationDraft.inativo" label="Inactive" :options="inactiveStateOptions" :disabled="saving" />
-          <OfxSelectField v-model="materialLocationDraft.lifecycleStage" label="Lifecycle stage" :options="lifecycleStageOptions" :disabled="saving" />
+          ><OfxSelectField v-model="materialLocationDraft.inativo" :label="t('inactive')" :options="inactiveStateOptions" :disabled="saving" />
+          <OfxSelectField v-model="materialLocationDraft.lifecycleStage" :label="t('lifecycleStage')" :options="lifecycleStageOptions" :disabled="saving" />
           <label
-            >Introduction date<input
+            >{{ t('introductionDate') }}<input
               v-model="materialLocationDraft.introductionDate"
               :disabled="saving"
               type="datetime-local" /></label
           ><label
-            >Discontinuation date<input
+            >{{ t('discontinuationDate') }}<input
               v-model="materialLocationDraft.discontinuationDate"
               :disabled="saving"
               type="datetime-local" /></label
           ><label
-            >Frozen Demand Planning horizon (days)<input
+            >{{ t('frozenDemand') }}<input
               v-model="materialLocationDraft.frozenHorizonDpInDays"
               :disabled="saving"
               min="0"
               step="1"
               type="number" /></label
-          ><OfxSelectField v-model="materialLocationDraft.defaultUomId" label="Default UOM" :options="unitOfMeasureOptions" :disabled="saving || loadingUnitOfMeasureIds" />
-          <OfxSelectField v-model="materialLocationDraft.productionMinimumMultipleUomId" label="Production minimum/multiple UOM" :options="unitOfMeasureOptions" :disabled="saving || loadingUnitOfMeasureIds" />
+          ><OfxSelectField v-model="materialLocationDraft.defaultUomId" :label="t('defaultUom')" :options="unitOfMeasureOptions" :disabled="saving || loadingUnitOfMeasureIds" />
+          <OfxSelectField v-model="materialLocationDraft.productionMinimumMultipleUomId" :label="t('productionUom')" :options="unitOfMeasureOptions" :disabled="saving || loadingUnitOfMeasureIds" />
         </div>
         <div class="editor-footer">
-          <p>Blank numerical, date or UOM values remove the local override.</p>
+          <p>{{ t('blankHelp') }}</p>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="saving || loadingUnitOfMeasureIds"
             @click="requestMaterialLocationSaveConfirmation"
           >
-            Review save
+            {{ t('reviewSave') }}
           </OfxButton>
         </div>
       </section>
@@ -855,22 +851,19 @@ async function confirmSave(): Promise<void> {
       aria-modal="true"
       aria-labelledby="operational-parameter-save-title"
       ><h2 id="operational-parameter-save-title">
-        Save selected operational parameter?
+        {{ t('confirmSave') }}
       </h2>
       <p>
-        The server must return <code>true</code>. After success, the page
-        discards the browser draft and reloads the same authoritative section.
+        {{ t('saveConfirmation') }}
       </p>
       <p class="muted" v-if="pendingSave.kind === 'cluster'">
-        Location Cluster ID: {{ pendingSave.request.clusterLocationsID }}.
-        Pricing remains false.
+        {{ t('clusterConfirmation', { id: pendingSave.request.clusterLocationsID }) }}
       </p>
       <p class="muted" v-else-if="pendingSave.kind === 'material'">
-        Material ID: {{ pendingSave.request.id }}.
+        {{ t('materialConfirmation', { id: pendingSave.request.id }) }}
       </p>
       <p class="muted" v-else>
-        Location {{ pendingSave.request.locationID }} · Material
-        {{ pendingSave.request.materialID }}.
+        {{ t('materialLocationConfirmation', { location: pendingSave.request.locationID, material: pendingSave.request.materialID }) }}
       </p>
       <div class="actions">
         <OfxButton variant="secondary" icon="close"
@@ -878,12 +871,12 @@ async function confirmSave(): Promise<void> {
           :disabled="saving"
           @click="pendingSave = null"
         >
-          Keep editing</OfxButton><OfxButton variant="primary" icon="save"
+          {{ t('keepEditing') }}</OfxButton><OfxButton variant="primary" icon="save"
                                     type="button"
                                     :disabled="saving"
                                     @click="confirmSave"
                                   >
-          {{ saving ? "Saving…" : "Save parameter" }}
+          {{ saving ? t('saving') : t('saveParameter') }}
         </OfxButton>
       </div></OfxSectionCard
     >

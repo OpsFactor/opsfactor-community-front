@@ -1,17 +1,28 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { calendarProfilesMessages } from '@opsfactor/front-core';
+import { calendarBucketLabel } from '@opsfactor/front-core';
 import { TaskPageLayout, OfxPageHeader, OfxSectionCard, OfxSelectField, OfxTextField } from '@opsfactor/front-shell';
 import { fetchCalendarProfiles, saveCalendarProfile, type CalendarProfile } from './calendar-profiles.service';
 
+const { t } = useI18n({ useScope: 'local', messages: calendarProfilesMessages });
 const profiles = ref<CalendarProfile[]>([]);
 const selectedId = ref('');
 const busy = ref(false);
 const error = ref('');
 const message = ref('');
 const draft = ref<CalendarProfile>(emptyProfile());
-const options = computed(() => profiles.value.map((profile) => ({ value: profile.id, label: `${profile.id} — ${profile.baseBucketSize} · ${profile.numberOfBasePeriods} periods` })));
-const bucketOptions = ['Yearly', 'Monthly', 'Weekly', 'Daily', '8-hour turn', 'Hourly'].map((value) => ({ value, label: value }));
+const options = computed(() => profiles.value.map((profile) => {
+  const count = profile.numberOfBasePeriods;
+  const numericCount = count == null || String(count).trim() === '' ? NaN : Number(count);
+  const periodLabel = Number.isFinite(numericCount)
+    ? t('common.calendarPeriods', numericCount)
+    : `${count ?? '—'} ${t('common.periods')}`;
+  return { value: profile.id, label: `${profile.id} — ${calendarBucketLabel(profile.baseBucketSize, t)} · ${periodLabel}` };
+}));
+const bucketOptions = computed(() => ['Yearly', 'Monthly', 'Weekly', 'Daily', '8-hour turn', 'Hourly'].map((value) => ({ value, label: calendarBucketLabel(value, t) })));
 
 function emptyProfile(): CalendarProfile {
 
@@ -59,12 +70,12 @@ async function save() {
   message.value = '';
   try {
     if (!selectedId.value && profiles.value.some((profile) => profile.id === draft.value.id.trim())) {
-      throw new Error('Calendar ID already exists. Select it to edit, or use a new ID.');
+      throw new Error(t('duplicate'));
     }
     const saved = await saveCalendarProfile(draft.value);
     await load();
     selectProfile(saved.id);
-    message.value = 'Calendar profile saved. Existing plan snapshots are unchanged.';
+    message.value = t('saved');
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure);
   } finally {
@@ -84,26 +95,26 @@ onMounted(async () => {
 
 <template>
   <TaskPageLayout>
-    <OfxPageHeader title="Calendar profiles" subtitle="Configure reusable planning buckets and horizons. Execution profiles select a calendar by ID.">
+    <OfxPageHeader :title="t('title')" :description="t('subtitle')">
       <template #actions>
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <OfxButton variant="create" icon="new" :disabled="busy" @click="createProfile">New calendar</OfxButton>
-          <OfxButton variant="copy" icon="copy" :disabled="busy || !draft.id" @click="copyProfile">Copy calendar</OfxButton>
-          <OfxButton variant="primary" icon="save" :disabled="busy" @click="save">Save calendar</OfxButton>
+          <OfxButton variant="create" icon="new" :disabled="busy" @click="createProfile">{{ t('create') }}</OfxButton>
+          <OfxButton variant="copy" icon="copy" :disabled="busy || !draft.id" @click="copyProfile">{{ t('copy') }}</OfxButton>
+          <OfxButton variant="primary" icon="save" :disabled="busy" @click="save">{{ t('save') }}</OfxButton>
         </div>
       </template>
     </OfxPageHeader>
     <p v-if="error" role="alert" class="text-red-500">{{ error }}</p>
     <p v-if="message" role="status">{{ message }}</p>
-    <OfxSectionCard title="Calendar selection">
-      <OfxSelectField :model-value="selectedId" label="Calendar profile" :options="options" :disabled="busy" @update:model-value="selectProfile(String($event))" />
+    <OfxSectionCard :title="t('selection')">
+      <OfxSelectField :model-value="selectedId" :label="t('profile')" :options="options" :disabled="busy" @update:model-value="selectProfile(String($event))" />
     </OfxSectionCard>
-    <OfxSectionCard title="Calendar parameters">
+    <OfxSectionCard :title="t('parameters')">
       <div class="grid gap-4 md:grid-cols-2">
         <OfxTextField v-model="draft.id" label="ID" :disabled="busy || !!selectedId" />
-        <OfxTextField v-model="draft.description" label="Description" :disabled="busy" />
-        <OfxSelectField v-model="draft.baseBucketSize" label="Bucket size" :options="bucketOptions" :disabled="busy" />
-        <OfxTextField v-model="draft.numberOfBasePeriods" label="Number of periods" type="number" :disabled="busy" />
+        <OfxTextField v-model="draft.description" :label="t('description')" :disabled="busy" />
+        <OfxSelectField v-model="draft.baseBucketSize" :label="t('bucket')" :options="bucketOptions" :disabled="busy" />
+        <OfxTextField v-model="draft.numberOfBasePeriods" :label="t('periods')" type="number" :disabled="busy" />
       </div>
     </OfxSectionCard>
   </TaskPageLayout>

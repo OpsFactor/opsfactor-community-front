@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { productionMasterDataMessages } from './production-master-data-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from "vue";
 import {
@@ -33,100 +35,102 @@ interface TabDefinition {
   columns: Array<{ key: string; label: string }>;
 }
 
+const { t } = useI18n({ useScope: 'local', messages: productionMasterDataMessages });
+
 const productionMasterDataService = new ProductionMasterDataService(httpClient);
-const tabDefinitions: TabDefinition[] = [
+const tabDefinitions = computed<TabDefinition[]>(() => [
   {
     id: "routings",
-    label: "Routings",
-    loadLabel: "Load routings",
-    emptyLabel: "No routings were returned.",
+    label: t('routings'),
+    loadLabel: t('loadRoutings'),
+    emptyLabel: t('noRoutings'),
     columns: [
-      { key: "id", label: "Routing" },
-      { key: "description", label: "Description" },
-      { key: "priority", label: "Priority" },
-      { key: "locationId", label: "Location" },
-      { key: "outputMaterialId", label: "Output material" },
+      { key: "id", label: t('routing') },
+      { key: "description", label: t('description') },
+      { key: "priority", label: t('priority') },
+      { key: "locationId", label: t('location') },
+      { key: "outputMaterialId", label: t('outputMaterial') },
       {
         key: "canBeUsedWithoutProductionVersion",
-        label: "Without production version",
+        label: t('withoutVersion'),
       },
-      { key: "active", label: "Active" },
+      { key: "active", label: t('active') },
     ],
   },
   {
     id: "routingOperations",
-    label: "Routing operations",
-    loadLabel: "Load routing operations",
-    emptyLabel: "No routing operations were returned.",
+    label: t('operations'),
+    loadLabel: t('loadOperations'),
+    emptyLabel: t('noOperations'),
     columns: [
-      { key: "routingId", label: "Routing" },
-      { key: "operationPosition", label: "Position" },
-      { key: "productionResourceId", label: "Production resource" },
-      { key: "unitOfMeasureId", label: "UOM" },
-      { key: "baseQuantity", label: "Base quantity" },
-      { key: "hoursByBaseQuantity", label: "Hours / base quantity" },
+      { key: "routingId", label: t('routing') },
+      { key: "operationPosition", label: t('position') },
+      { key: "productionResourceId", label: t('resource') },
+      { key: "unitOfMeasureId", label: t('uom') },
+      { key: "baseQuantity", label: t('baseQuantity') },
+      { key: "hoursByBaseQuantity", label: t('hoursBase') },
     ],
   },
   {
     id: "billsOfMaterials",
-    label: "Bills of materials",
-    loadLabel: "Load bills of materials",
-    emptyLabel: "No bills of materials were returned.",
+    label: t('boms'),
+    loadLabel: t('loadBoms'),
+    emptyLabel: t('noBoms'),
     columns: [
-      { key: "id", label: "BOM" },
-      { key: "description", label: "Description" },
-      { key: "outputMaterialId", label: "Output material" },
-      { key: "outputUnitOfMeasureId", label: "Output UOM" },
-      { key: "outputQuantity", label: "Output quantity" },
-      { key: "active", label: "Active" },
+      { key: "id", label: t('bom') },
+      { key: "description", label: t('description') },
+      { key: "outputMaterialId", label: t('outputMaterial') },
+      { key: "outputUnitOfMeasureId", label: t('outputUom') },
+      { key: "outputQuantity", label: t('outputQuantity') },
+      { key: "active", label: t('active') },
     ],
   },
   {
     id: "billOfMaterialsComponents",
-    label: "BOM components",
-    loadLabel: "Load BOM components",
-    emptyLabel: "No BOM components were returned.",
+    label: t('components'),
+    loadLabel: t('loadComponents'),
+    emptyLabel: t('noComponents'),
     columns: [
-      { key: "billOfMaterialsId", label: "BOM" },
-      { key: "componentMaterialId", label: "Component material" },
-      { key: "componentMaterialUnitOfMeasureId", label: "Component UOM" },
-      { key: "quantity", label: "Quantity" },
+      { key: "billOfMaterialsId", label: t('bom') },
+      { key: "componentMaterialId", label: t('componentMaterial') },
+      { key: "componentMaterialUnitOfMeasureId", label: t('componentUom') },
+      { key: "quantity", label: t('quantity') },
     ],
   },
   {
     id: "productionResources",
-    label: "Production resources",
-    loadLabel: "Load production resources",
-    emptyLabel: "No production resources were returned.",
+    label: t('resources'),
+    loadLabel: t('loadResources'),
+    emptyLabel: t('noResources'),
     columns: [
-      { key: "productionResourceId", label: "Production resource" },
-      { key: "description", label: "Description" },
-      { key: "locationId", label: "Location" },
-      { key: "efficiency", label: "Efficiency" },
-      { key: "active", label: "Active" },
+      { key: "productionResourceId", label: t('resource') },
+      { key: "description", label: t('description') },
+      { key: "locationId", label: t('location') },
+      { key: "efficiency", label: t('efficiency') },
+      { key: "active", label: t('active') },
     ],
   },
   {
     id: "inconsistencies",
-    label: "Routing/BOM inconsistencies",
-    loadLabel: "Load inconsistencies",
-    emptyLabel: "No routing/BOM inconsistencies were returned.",
+    label: t('inconsistencies'),
+    loadLabel: t('loadInconsistencies'),
+    emptyLabel: t('noInconsistencies'),
     columns: [
-      { key: "productionRoutingId", label: "Routing" },
-      { key: "lastOperationPosition", label: "Last operation" },
+      { key: "productionRoutingId", label: t('routing') },
+      { key: "lastOperationPosition", label: t('lastOperation') },
       {
         key: "productionRoutingOutputMaterial",
-        label: "Routing output material",
+        label: t('routingOutput'),
       },
-      { key: "operationBillOfMaterials", label: "Operation BOM" },
+      { key: "operationBillOfMaterials", label: t('operationBom') },
       {
         key: "operationBillOfMaterialsOutputMaterial",
-        label: "BOM output material",
+        label: t('bomOutput'),
       },
-      { key: "inconsistency", label: "Inconsistency" },
+      { key: "inconsistency", label: t('inconsistency') },
     ],
   },
-];
+]);
 
 const activeTabId = ref<ProductionMasterDataTab>("routings");
 const loadedRowsByTab = ref<
@@ -146,8 +150,8 @@ const errorMessage = ref<string | null>(null);
 
 const activeTab = computed(
   () =>
-    tabDefinitions.find((tab) => tab.id === activeTabId.value) ??
-    tabDefinitions[0]
+    tabDefinitions.value.find((tab) => tab.id === activeTabId.value) ??
+    tabDefinitions.value[0]
 );
 const activeRows = computed(
   () => loadedRowsByTab.value[activeTabId.value] ?? null
@@ -165,17 +169,17 @@ const isBusy = computed(
   () => loadingTabId.value !== null || savingProductionResource.value
 );
 const locationOptions = computed(() => [
-  { label: "Select a Location", value: "" },
+  { label: t('selectLocation'), value: "" },
   ...locations.value.map((location) => ({
     label: communityNamedOptionLabel(location),
     value: location.id,
   })),
 ]);
-const lifecycleOptions = [
-  { label: "Not informed", value: "" },
-  { label: "Active", value: "true" },
-  { label: "Inactive", value: "false" },
-];
+const lifecycleOptions = computed(() => [
+  { label: t('notInformed'), value: "" },
+  { label: t('active'), value: "true" },
+  { label: t('inactive'), value: "false" },
+]);
 
 function toErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -183,7 +187,7 @@ function toErrorMessage(error: unknown, fallback: string): string {
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return t(value ? 'yes' : 'no');
   return String(value);
 }
 
@@ -230,7 +234,7 @@ async function loadTab(tabId: ProductionMasterDataTab): Promise<boolean> {
     errorMessage.value = toErrorMessage(
       error,
       `Unable to load ${
-        tabDefinitions.find((tab) => tab.id === tabId)?.label.toLowerCase() ??
+        tabDefinitions.value.find((tab) => tab.id === tabId)?.label.toLowerCase() ??
         "this catalog"
       }.`
     );
@@ -274,7 +278,7 @@ function startProductionResourceEditing(
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "The selected production resource has an incomplete identity."
+      t('incomplete')
     );
   }
 }
@@ -291,7 +295,7 @@ function requestProductionResourceSave(): void {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Review the Production Resource values before saving."
+      t('reviewValues')
     );
   }
 }
@@ -314,12 +318,12 @@ async function confirmProductionResourceSave(): Promise<void> {
     if (reloaded) {
       resultMessage.value =
         response.trim() ||
-        "Production Resource saved and reloaded from the server.";
+        t('saved');
     }
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to save the Production Resource."
+      t('saveError')
     );
   } finally {
     savingProductionResource.value = false;
@@ -333,7 +337,7 @@ onMounted(async () => {
   } catch (error) {
     errorMessage.value = toErrorMessage(
       error,
-      "Unable to load Locations for the Production Resource editor."
+      t('locationError')
     );
   } finally {
     loadingLocations.value = false;
@@ -344,20 +348,16 @@ onMounted(async () => {
 <template>
   <TaskPageLayout class="production-master-data-page">
     <OfxPageHeader
-      eyebrow="Production"
-      title="Production Master-Data Explorer"
-      description="Read one production catalog at a time. Production Resources are the only unitary master-data edit exposed here."
+      :eyebrow="t('production')"
+      :title="t('title')"
+      :description="t('help')"
     />
-    <OfxSectionCard class="boundary-card" title="Available information"
+    <OfxSectionCard class="boundary-card" :title="t('available')"
       ><p>
-        Routings, BOMs, operations and inconsistencies are independent read-only
-        catalogs. Resources accept only ID, Location ID, description, active and
-        efficiency.
+        {{ t('catalogHelp') }}
       </p>
       <p>
-        Production versions, BOM/routing editing, UOM capacity, availability,
-        shifts, maintenance, setup, costs, scheduling and Data remain outside
-        this page.
+        {{ t('limitations') }}
       </p></OfxSectionCard
     >
     <p v-if="resultMessage" class="success-message" role="status">
@@ -371,7 +371,7 @@ onMounted(async () => {
     >
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Catalog</p>
+          <p class="eyebrow">{{ t('catalog') }}</p>
           <h2 id="production-master-data-title">{{ activeTab.label }}</h2>
         </div>
         <div class="actions">
@@ -381,19 +381,19 @@ onMounted(async () => {
             :disabled="isBusy || !productionResourceRowsLoaded"
             @click="startProductionResourceCreation"
           >
-            New production resource</OfxButton><OfxButton variant="secondary" icon="refresh"
+            {{ t('newResource') }}</OfxButton><OfxButton variant="secondary" icon="refresh"
                                                  type="button"
                                                  :disabled="isBusy"
                                                  @click="void loadActiveTab()"
                                                >
-            {{ activeTabIsLoading ? "Loading…" : activeTab.loadLabel }}
+            {{ activeTabIsLoading ? t('loading') : activeTab.loadLabel }}
           </OfxButton>
         </div>
       </div>
       <div
         class="tabs"
         role="tablist"
-        aria-label="Production master-data catalogs"
+        :aria-label="t('catalogAria')"
       >
         <button
           v-for="tab in tabDefinitions"
@@ -410,8 +410,7 @@ onMounted(async () => {
         </button>
       </div>
       <p class="muted">
-        Selecting a tab never sends a request. Use the explicit load action for
-        its canonical catalog.
+        {{ t('tabHelp') }}
       </p>
 
       <template v-if="activeRows !== null">
@@ -425,7 +424,7 @@ onMounted(async () => {
                 <th v-for="column in activeTab.columns" :key="column.key">
                   {{ column.label }}
                 </th>
-                <th v-if="isProductionResourcesTab">Actions</th>
+                <th v-if="isProductionResourcesTab">{{ t('actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -446,7 +445,7 @@ onMounted(async () => {
                       )
                     "
                   >
-                    Edit
+                    {{ t('edit') }}
                   </OfxButton>
                 </td>
               </tr>
@@ -455,8 +454,7 @@ onMounted(async () => {
         </div>
       </template>
       <p v-else class="empty-state">
-        {{ activeTab.loadLabel }} to retrieve this catalog. Other tabs remain
-        unloaded.
+        {{ t('loadHint', { action: activeTab.loadLabel }) }}
       </p>
 
       <section
@@ -465,11 +463,11 @@ onMounted(async () => {
       >
         <div class="editor-heading">
           <div>
-            <p class="eyebrow">One production resource</p>
+            <p class="eyebrow">{{ t('oneResource') }}</p>
             <h3>
               {{
                 productionResourceDraft.isNew
-                  ? "New resource"
+                  ? t('newResourceShort')
                   : productionResourceDraft.productionResourceId
               }}
             </h3>
@@ -479,39 +477,39 @@ onMounted(async () => {
             :disabled="savingProductionResource"
             @click="productionResourceDraft = null"
           >
-            Cancel
+            {{ t('cancel') }}
           </OfxButton>
         </div>
         <div class="field-grid">
           <label
-            >Production Resource ID<input
+            >{{ t('resourceId') }}<input
               v-model="productionResourceDraft.productionResourceId"
               :disabled="
                 savingProductionResource || !productionResourceDraft.isNew
               "
               type="text"
-            /><small>Editable only when creating the resource.</small></label
+            /><small>{{ t('idEditable') }}</small></label
           ><OfxSelectField
             v-model="productionResourceDraft.locationId"
-            label="Location"
+            :label="t('location')"
             :options="locationOptions"
             :disabled="savingProductionResource || loadingLocations"
           />
           ><label
-            >Description<input
+            >{{ t('description') }}<input
               v-model="productionResourceDraft.description"
               :disabled="savingProductionResource"
               type="text" /></label
           ><label
-            >Efficiency<input
+            >{{ t('efficiency') }}<input
               v-model="productionResourceDraft.efficiency"
               :disabled="savingProductionResource"
               step="any"
               type="number"
-            /><small>Optional finite number.</small></label
+            /><small>{{ t('optionalFinite') }}</small></label
           ><OfxSelectField
             :model-value="productionResourceDraft.active === null ? '' : String(productionResourceDraft.active)"
-            label="Lifecycle"
+            :label="t('lifecycle')"
             :options="lifecycleOptions"
             :disabled="savingProductionResource"
             :show-placeholder-option="false"
@@ -520,16 +518,14 @@ onMounted(async () => {
         </div>
         <div class="editor-footer">
           <p>
-            Saving changes exactly one resource, then reloads only the
-            Production Resources snapshot. There is no delete or
-            dependent-record reconciliation in this page.
+            {{ t('saveHelp') }}
           </p>
           <OfxButton variant="primary" icon="save"
             type="button"
             :disabled="savingProductionResource || loadingLocations"
             @click="requestProductionResourceSave"
           >
-            Review production resource save
+            {{ t('reviewSave') }}
           </OfxButton>
         </div>
       </section>
@@ -540,14 +536,13 @@ onMounted(async () => {
       class="confirmation"
       role="dialog"
       aria-modal="true"
-      ><h2>Save production resource?</h2>
+      ><h2>{{ t('confirmSave') }}</h2>
       <p>
         <strong>{{
           pendingProductionResourceSave.productionResourceId
         }}</strong>
-        at Location
-        <strong>{{ pendingProductionResourceSave.locationId }}</strong> is the
-        only record in this mutation.
+        {{ t('atLocation') }}
+        <strong>{{ pendingProductionResourceSave.locationId }}</strong> {{ t('singleRecord') }}
       </p>
       <div class="actions">
         <OfxButton variant="secondary" icon="close"
@@ -555,13 +550,13 @@ onMounted(async () => {
           :disabled="savingProductionResource"
           @click="pendingProductionResourceSave = null"
         >
-          Keep editing</OfxButton><OfxButton variant="primary" icon="save"
+          {{ t('keepEditing') }}</OfxButton><OfxButton variant="primary" icon="save"
                                     type="button"
                                     :disabled="savingProductionResource"
                                     @click="void confirmProductionResourceSave()"
                                   >
           {{
-            savingProductionResource ? "Saving…" : "Save production resource"
+            savingProductionResource ? t('saving') : t('saveResource')
           }}
         </OfxButton>
       </div></OfxSectionCard

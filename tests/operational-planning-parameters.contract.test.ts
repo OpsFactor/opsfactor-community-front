@@ -1,3 +1,4 @@
+import { operationalParameterMessages } from '../src/modules/operational-planning-parameters/operational-parameter-messages.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -112,5 +113,14 @@ test('Operational Planning Parameters page has independent explicit loads, confi
   assert.match(source, /await loadMaterialLocationParameters\(true\)/);
   assert.match(source, /const locationId = selectedLocationId\.value\.trim\(\)/);
   assert.match(source, /@update:model-value="handleLocationSelectionChanged"/);
-  assert.match(source, /No Data upload\/download, bulk operation, Location CRUD, characteristics,[\s\S]*optimizer or planning execution is available here/);
+  assert.match(source, /t\('limitsHelp'\)/);
+  assert.match(operationalParameterMessages.en.limitsHelp, /No Data upload\/download, bulk operation, Location CRUD, characteristics,[\s\S]*optimizer or planning execution is available here/);
+});
+
+test('Operational parameter labels switch languages without changing lifecycle values', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: operationalParameterMessages });
+  assert.equal(i18n.global.t('notLaunched'), 'Não lançado');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('notLaunched'), 'Not Launched');
 });

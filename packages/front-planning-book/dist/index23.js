@@ -1,4 +1,4 @@
-import f from "./index7.js";
+import f from "./index6.js";
 export {
   f as default
 };

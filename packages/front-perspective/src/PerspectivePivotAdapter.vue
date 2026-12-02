@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { observePerspectiveSelectLabels } from './perspective-select-localization';
+import { remapPivotFilters } from './pivot-filter-state';
+import { useI18n } from 'vue-i18n';
 // Edition-neutral Perspective runtime; both edition hosts provide data and presentation policy only.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { encodeArrowRows } from '@opsfactor/front-core';
@@ -7,6 +10,10 @@ import { init_client as initViewerClient } from '@perspective-dev/viewer';
 import clientWasmUrl from '@perspective-dev/client/dist/wasm/perspective-js.wasm?url';
 import serverWasmUrl from '@perspective-dev/server/dist/wasm/perspective-server.wasm?url';
 import viewerWasmUrl from '@perspective-dev/viewer/dist/wasm/perspective-viewer.wasm?url';
+
+const { t, locale } = useI18n();
+let selectLocalization: ReturnType<typeof observePerspectiveSelectLabels> | null = null;
+watch(locale, () => selectLocalization?.refresh());
 
 type PerspectiveAggregateName = 'sum' | 'avg' | 'count' | 'distinct count' | 'last' | 'first' | 'max' | 'min' | 'weighted mean';
 type PerspectiveAggregate = PerspectiveAggregateName | [PerspectiveAggregateName, string[]];
@@ -101,6 +108,8 @@ const props = withDefaults(
     hideGrandTotals?: boolean;
     hideSingleMeasureHeader?: boolean;
     temporalBucketSize?: string | null;
+    mapFilterValue?: (field: string, operator: string, value: unknown, previousLocale: string | undefined, targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) => { field?: string; operator: string; value: unknown };
+    filterLocaleToken?: string;
   }>(),
   {
     columns: () => [],
@@ -140,6 +149,7 @@ const emit = defineEmits<{
 
 const viewerRef = ref<PerspectiveViewerApi | null>(null);
 const hostRef = ref<HTMLDivElement | null>(null);
+const isViewerReady = ref(false);
 const isLoading = ref(true);
 const errorMessage = ref<string | null>(null);
 const copyFeedback = ref<'idle' | 'done'>('idle');
@@ -148,6 +158,7 @@ const isSettingsPanelOpen = ref(false);
 
 let workerPromise: Promise<Awaited<ReturnType<typeof perspective.worker>>> | null = null;
 let currentTable: Table | null = null;
+let lastLoadedFilterLocale: string | undefined;
 let tableGeneration = 0;
 // perspective.worker() creates a dedicated worker for this component instance.
 let isDisposed = false;
@@ -861,9 +872,22 @@ async function rebuildViewer() {
           break;
         }
 
+        const requestedFilterLocale = props.filterLocaleToken;
+        const mapFilterValue = props.mapFilterValue;
+        const nextRows = normalizedData.value;
+        let previousFilters: unknown;
+        let previousFilterOp: string | undefined;
         try {
           const saved = await viewer.save();
-          isSettingsPanelOpen.value = Boolean(saved.settings);
+          // Before the first table is loaded, the viewer still has its default
+          // closed state; keep the caller's requested initial setting instead.
+          if (currentTable) isSettingsPanelOpen.value = Boolean(saved.settings);
+          // This opt-in preserves the active filter while a localized dataset is rebuilt.
+          if (mapFilterValue && currentTable && requestedFilterLocale !== lastLoadedFilterLocale
+              && Array.isArray(saved.filter)) {
+            previousFilters = saved.filter;
+            if (saved.filter_op === 'and' || saved.filter_op === 'or') previousFilterOp = saved.filter_op;
+          }
         } catch (error) {
           if (!isPerspectiveViewNotFoundError(error)) {
             throw error;
@@ -872,7 +896,6 @@ async function rebuildViewer() {
 
         const worker = await getWorker();
         if (isDisposed) break;
-        const nextRows = normalizedData.value;
         const schema = buildTableSchema(nextRows);
         // Passing objects makes the Perspective client serialize them. Opt-in IPC
         // keeps large P&L pivots binary without changing their calculated values.
@@ -897,7 +920,13 @@ async function rebuildViewer() {
         // Lazy deletion waits for the viewer to release its previous view.
         await previousTable?.delete({ lazy: true });
         if (isDisposed) break;
-        await viewer.restore(buildViewerConfig());
+        const nextConfig = buildViewerConfig();
+        await viewer.restore(previousFilters !== undefined && mapFilterValue
+          ? { ...nextConfig, filter: remapPivotFilters(previousFilters, (field, operator, value) =>
+            mapFilterValue(field, operator, value, lastLoadedFilterLocale, requestedFilterLocale, nextRows)),
+              ...(previousFilterOp ? { filter_op: previousFilterOp } : {}) }
+          : nextConfig);
+        lastLoadedFilterLocale = requestedFilterLocale;
         await stabilizeViewerLayout();
 
         hasLoadedTable = true;
@@ -1571,6 +1600,10 @@ onMounted(async () => {
 
   try {
     await ensureViewerElementRuntime();
+    if (isDisposed) return;
+    // The viewer snapshots its plugins when created, so mount it only after
+    // the datagrid has registered itself with the initialized runtime.
+    isViewerReady.value = true;
   } catch (error) {
     isLoading.value = false;
     errorMessage.value = error instanceof Error
@@ -1643,6 +1676,7 @@ onMounted(async () => {
 
   const viewerRoot = viewerRef.value?.shadowRoot;
   if (viewerRoot) {
+    selectLocalization = observePerspectiveSelectLabels(viewerRoot, () => locale.value);
     viewerShadowObserver?.disconnect();
     viewerShadowObserver = new MutationObserver(() => {
       // The viewer shell changes only while the plugin is mounted or its slot
@@ -1689,6 +1723,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(async () => {
+  selectLocalization?.disconnect();
+  selectLocalization = null;
   isDisposed = true;
   tableGeneration += 1;
   eventAbortController?.abort();
@@ -1761,15 +1797,15 @@ onBeforeUnmount(async () => {
     <div v-if="props.showActions" class="ofx-perspective-actions">
       <button v-if="props.showCopyAction" type="button" class="ofx-perspective-action-button" @click="copyView">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V4H4v12h4" /></svg>
-        {{ copyFeedback === 'done' ? 'Copied' : 'Copy' }}
+        {{ copyFeedback === 'done' ? t('common.copied') : t('common.copy') }}
       </button>
       <button v-if="props.showExportActions" type="button" class="ofx-perspective-action-button" @click="downloadView('xlsx')">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" /></svg>
-        Export XLSX
+        {{ t('common.exportXlsx') }}
       </button>
       <button v-if="props.showExportActions" type="button" class="ofx-perspective-action-button" @click="downloadView('csv')">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" /></svg>
-        Export CSV
+        {{ t('common.exportCsv') }}
       </button>
     </div>
 
@@ -1778,9 +1814,9 @@ onBeforeUnmount(async () => {
       class="ofx-perspective-host"
       :style="{ height: hostHeightStyle }"
     >
-      <perspective-viewer ref="viewerRef" class="ofx-perspective-viewer" />
+      <perspective-viewer v-if="isViewerReady" ref="viewerRef" class="ofx-perspective-viewer" />
 
-      <div v-if="isLoading" class="ofx-perspective-overlay">Building pivot view...</div>
+      <div v-if="isLoading" class="ofx-perspective-overlay">{{ t('common.buildingPivot') }}</div>
       <div v-else-if="errorMessage" class="ofx-perspective-overlay">{{ errorMessage }}</div>
     </div>
   </div>

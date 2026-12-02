@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { refreshLocaleAfterGlobalChange } from '@/app/i18n';
 import DashboardPageLayout from '@/layouts/page/DashboardPageLayout.vue';
 import OfxSelectField from '@/components/ofx/forms/OfxSelectField.vue';
 import OfxTextField from '@/components/ofx/forms/OfxTextField.vue';
@@ -9,6 +11,60 @@ import { OfxLoadingState, OfxPageHeader, OfxSectionCard } from '@opsfactor/front
 import { requestJson } from '@/services/api/request';
 import { loadCommunityUnitOfMeasureIds } from '@/services/community-option-catalog.service';
 import type { OfxSelectOption } from '@/types/ui';
+
+const { t } = useI18n({
+  useScope: 'local',
+  messages: {
+    en: {
+      configuration: 'Configuration', title: 'Global Parameters',
+      description: 'Cross-module defaults used by demand planning, supply planning, and transactional data handling.',
+      refresh: 'Refresh', saving: 'Saving...', save: 'Save Parameters', loading: 'Loading global parameters from the backend...',
+      loadError: 'Unable to load global parameters.', saveError: 'Unable to save global parameters.', saved: 'Global parameter changes were saved.',
+      localeRefreshError: 'Parameters were saved, but the language could not be refreshed. Reload the page.',
+      general: 'General Parameters', generalHelp: 'Defaults that decide how shared configuration behaves before module-level overrides apply.',
+      activation: 'Material-Location Activation Default', activeWhenAbsent: 'No Material/Location Record = Active',
+      salesDocument: 'Default Sales Document Type', timeZone: 'Scheduling Time Zone', timeZoneHelp: 'Used by scheduled planning tasks.',
+      transactional: 'Transactional Data', transactionalHelp: 'Rules applied when orders and deliveries are interpreted by the planning engine.',
+      remainingBalance: 'Sales / Transfer / Purchase Order Quantities Represent Remaining Balance',
+      demand: 'Demand Planning', demandHelp: 'Forecast horizon, normalization, forecast rounding, frozen horizon, and demand planning unit defaults.',
+      forecastHorizon: 'Forecast Horizon (days)', forecastHorizonHelp: 'Number of future days projected for demand planning.',
+      stockoutModel: 'Stockout Normalization Model', stockoutDoh: 'Stockout Normalization DOH', outlierModel: 'Outlier Normalization Model',
+      history: 'Demand Planning Historical Period (days)', historyHelp: 'Number of past days considered by statistical forecast models.',
+      frozen: 'Frozen Horizon (days)', demandUnit: 'Demand Planning Standard Unit', selectUnit: 'Select a unit', disabled: 'Deactivated',
+      roundForecast: 'Round Forecast to Sales UOM', zeroMaterial: 'Allow Aggregated Adjustments for Zero Reference Material',
+      zeroLocation: 'Allow Aggregated Adjustments for Zero Reference Location',
+      supply: 'Supply Planning', supplyHelp: 'Supply planning availability behavior and the standard units used by network planning and logistics capacity.',
+      consumeAvailability: 'Deliveries Consume Availability at First Planning Period', supplyUnit: 'Supply Network Planning Standard Unit',
+      fleetWeight: 'Fleet Capacity Weight Standard Unit', fleetVolume: 'Fleet Capacity Volume Standard Unit',
+      clustering: 'Clustering, Sales/Outbound Curves, New Products', clusteringHelp: 'Historical windows used by curve definition and new-product classification.',
+      curveHistory: 'Curve Historical Period (days)', productHistory: 'New Product Historical Period (days)',
+    },
+    'pt-BR': {
+      configuration: 'Configuração', title: 'Parâmetros globais',
+      description: 'Padrões usados pelo planejamento de demanda, planejamento de suprimento e tratamento de dados transacionais.',
+      refresh: 'Atualizar', saving: 'Salvando...', save: 'Salvar parâmetros', loading: 'Carregando parâmetros globais...',
+      loadError: 'Não foi possível carregar os parâmetros globais.', saveError: 'Não foi possível salvar os parâmetros globais.', saved: 'Parâmetros globais salvos.',
+      localeRefreshError: 'Os parâmetros foram salvos, mas não foi possível atualizar o idioma. Recarregue a página.',
+      general: 'Parâmetros gerais', generalHelp: 'Padrões da configuração compartilhada, aplicados antes das configurações específicas de cada módulo.',
+      activation: 'Ativação padrão de produto-localidade', activeWhenAbsent: 'Sem cadastro de produto-localidade = ativo',
+      salesDocument: 'Tipo padrão de documento de venda', timeZone: 'Fuso horário dos agendamentos', timeZoneHelp: 'Usado pelas tarefas de planejamento agendadas.',
+      transactional: 'Dados transacionais', transactionalHelp: 'Regras para a interpretação de pedidos e entregas pelo planejamento.',
+      remainingBalance: 'Quantidades de pedidos de venda, transferência e compra representam o saldo restante',
+      demand: 'Planejamento de demanda', demandHelp: 'Horizonte de previsão, normalização, arredondamento, horizonte congelado e unidade padrão.',
+      forecastHorizon: 'Horizonte de previsão (dias)', forecastHorizonHelp: 'Número de dias futuros projetados no planejamento de demanda.',
+      stockoutModel: 'Modelo de normalização de ruptura', stockoutDoh: 'Cobertura para normalização de ruptura (dias)', outlierModel: 'Modelo de normalização de valores atípicos',
+      history: 'Período histórico do planejamento de demanda (dias)', historyHelp: 'Número de dias passados considerados pelos modelos de previsão estatística.',
+      frozen: 'Horizonte congelado (dias)', demandUnit: 'Unidade padrão do planejamento de demanda', selectUnit: 'Selecione uma unidade', disabled: 'Desativado',
+      roundForecast: 'Arredondar previsão para a unidade de venda', zeroMaterial: 'Permitir ajustes agregados com referência zero no produto',
+      zeroLocation: 'Permitir ajustes agregados com referência zero na localidade',
+      supply: 'Planejamento de suprimento', supplyHelp: 'Comportamento da disponibilidade e unidades padrão do planejamento de rede e da capacidade logística.',
+      consumeAvailability: 'Entregas consomem disponibilidade no primeiro período de planejamento', supplyUnit: 'Unidade padrão do planejamento de rede',
+      fleetWeight: 'Unidade padrão de peso da capacidade de frota', fleetVolume: 'Unidade padrão de volume da capacidade de frota',
+      clustering: 'Agrupamentos, curvas de vendas e saídas, novos produtos', clusteringHelp: 'Períodos históricos para definição de curvas e classificação de novos produtos.',
+      curveHistory: 'Período histórico das curvas (dias)', productHistory: 'Período histórico de novos produtos (dias)',
+    },
+  },
+});
 
 /**
  * Contract intentionally limited to the parameters published by Community.
@@ -19,6 +75,7 @@ interface CommunityGlobalParameters {
 
   id?: number | null;
   timeZone?: string | null;
+  defaultLocale?: string | null;
   tipoDocumentoVenda?: string | null;
   horizonteForecastDias?: number | null;
   diasHistoricosForecastEstatistico?: number | null;
@@ -30,6 +87,7 @@ interface CommunityGlobalParameters {
 const parameters = ref<CommunityGlobalParameters>(createCommunityDefaults());
 const isLoading = ref(true);
 const isSaving = ref(false);
+const persistedLocale = ref<string | null>(null);
 const feedback = ref('');
 const failure = ref('');
 const unitOptions = ref<OfxSelectOption[]>([]);
@@ -38,13 +96,13 @@ const salesDocumentOptions: OfxSelectOption[] = [
   { value: 'SELLOUT', label: 'Sell-Out' },
 ];
 
-const enterpriseActivationOptions: OfxSelectOption[] = [
-  { value: 'ATIVO_SE_AUSENTE', label: 'No Material/Location Record = Active' },
-];
+const enterpriseActivationOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'ATIVO_SE_AUSENTE', label: t('activeWhenAbsent') },
+]);
 
-const enterpriseDisabledOptions: OfxSelectOption[] = [
-  { value: 'DESATIVADO', label: 'Deactivated' },
-];
+const enterpriseDisabledOptions = computed<OfxSelectOption[]>(() => [
+  { value: 'DESATIVADO', label: t('disabled') },
+]);
 
 /** Returns the public defaults used when the local Community database is empty. */
 function createCommunityDefaults(): CommunityGlobalParameters {
@@ -63,6 +121,7 @@ function toCommunityParameters(value: CommunityGlobalParameters): CommunityGloba
   return {
     id: value.id ?? null,
     timeZone: value.timeZone ?? null,
+    defaultLocale: value.defaultLocale ?? null,
     tipoDocumentoVenda: 'SELLOUT',
     horizonteForecastDias: value.horizonteForecastDias ?? 365,
     diasHistoricosForecastEstatistico: value.diasHistoricosForecastEstatistico ?? 365,
@@ -85,9 +144,10 @@ async function loadParameters(): Promise<void> {
       loadCommunityUnitOfMeasureIds(),
     ]);
     parameters.value = toCommunityParameters(parameterSnapshot);
+    persistedLocale.value = parameters.value.defaultLocale ?? null;
     unitOptions.value = unitOfMeasureIds.map((unitOfMeasureId) => ({ value: unitOfMeasureId, label: unitOfMeasureId }));
   } catch (error) {
-    failure.value = error instanceof Error ? error.message : 'Unable to load global parameters.';
+    failure.value = error instanceof Error ? error.message : t('loadError');
   } finally {
     isLoading.value = false;
   }
@@ -103,6 +163,7 @@ async function saveParameters(): Promise<void> {
   feedback.value = '';
 
   try {
+    const previousLocale = persistedLocale.value;
     parameters.value = toCommunityParameters(await requestJson<CommunityGlobalParameters>(
       '/api/secured/configs/parameters',
       {
@@ -110,9 +171,17 @@ async function saveParameters(): Promise<void> {
         body: JSON.stringify(toCommunityParameters(parameters.value)),
       },
     ));
-    feedback.value = 'Global parameter changes were saved.';
+    persistedLocale.value = parameters.value.defaultLocale ?? null;
+    if (previousLocale !== persistedLocale.value) {
+      try {
+        await refreshLocaleAfterGlobalChange();
+      } catch {
+        failure.value = t('localeRefreshError');
+      }
+    }
+    feedback.value = t('saved');
   } catch (error) {
-    failure.value = error instanceof Error ? error.message : 'Unable to save global parameters.';
+    failure.value = error instanceof Error ? error.message : t('saveError');
   } finally {
     isSaving.value = false;
   }
@@ -124,76 +193,77 @@ onMounted(loadParameters);
 <template>
   <DashboardPageLayout>
     <OfxPageHeader
-      eyebrow="Configuration"
-      title="Global Parameters"
-      description="Cross-module defaults used by demand planning, supply planning, and transactional data handling."
+      :eyebrow="t('configuration')"
+      :title="t('title')"
+      :description="t('description')"
     >
       <template #actions>
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <OfxButton variant="secondary" icon="refresh" type="button" :disabled="isLoading || isSaving" @click="loadParameters">Refresh</OfxButton>
-          <OfxButton variant="primary" icon="save" type="button" :disabled="isLoading || isSaving" @click="saveParameters">{{ isSaving ? 'Saving...' : 'Save Parameters' }}</OfxButton>
+          <OfxButton variant="secondary" icon="refresh" type="button" :disabled="isLoading || isSaving" @click="loadParameters">{{ t('refresh') }}</OfxButton>
+          <OfxButton variant="primary" icon="save" type="button" :disabled="isLoading || isSaving" @click="saveParameters">{{ t(isSaving ? 'saving' : 'save') }}</OfxButton>
         </div>
       </template>
     </OfxPageHeader>
 
-    <OfxLoadingState v-if="isLoading" label="Loading global parameters from the backend..." />
+    <OfxLoadingState v-if="isLoading" :label="t('loading')" />
 
     <div v-else class="grid gap-5">
       <p v-if="failure" class="error-panel" role="alert">{{ failure }}</p>
       <p v-if="feedback" class="success-panel" role="status">{{ feedback }}</p>
 
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <OfxSectionCard title="General Parameters" description="Defaults that decide how shared configuration behaves before module-level overrides apply.">
+        <OfxSectionCard :title="t('general')" :description="t('generalHelp')">
           <div class="grid gap-4 md:grid-cols-2">
-            <OfxSelectField label="Material-Location Activation Default" :model-value="'ATIVO_SE_AUSENTE'" :options="enterpriseActivationOptions" disabled required-edition="Pro / Enterprise" />
-            <OfxSelectField v-model="parameters.tipoDocumentoVenda" label="Default Sales Document Type" :options="salesDocumentOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
-            <OfxTextField v-model="parameters.timeZone" label="Scheduling Time Zone" placeholder="America/Sao_Paulo" help-text="Used by scheduled planning tasks." />
+            <OfxSelectField :label="t('activation')" :model-value="'ATIVO_SE_AUSENTE'" :options="enterpriseActivationOptions" disabled required-edition="Pro / Enterprise" />
+            <OfxSelectField v-model="parameters.tipoDocumentoVenda" :label="t('salesDocument')" :options="salesDocumentOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
+            <OfxTextField v-model="parameters.timeZone" :label="t('timeZone')" placeholder="America/Sao_Paulo" :help-text="t('timeZoneHelp')" />
+            <label class="flex flex-col gap-2"><span>{{ $t('language.title') }}</span><select v-model="parameters.defaultLocale"><option :value="null">{{ $t('language.runtime') }}</option><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></label>
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Transactional Data" description="Rules applied when orders and deliveries are interpreted by the planning engine.">
-          <OfxToggleField :model-value="false" label="Sales / Transfer / Purchase Order Quantities Represent Remaining Balance" disabled required-edition="Pro / Enterprise" />
+        <OfxSectionCard :title="t('transactional')" :description="t('transactionalHelp')">
+          <OfxToggleField :model-value="false" :label="t('remainingBalance')" disabled required-edition="Pro / Enterprise" />
         </OfxSectionCard>
       </div>
 
-      <OfxSectionCard title="Demand Planning" description="Forecast horizon, normalization, forecast rounding, frozen horizon, and demand planning unit defaults.">
+      <OfxSectionCard :title="t('demand')" :description="t('demandHelp')">
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <OfxTextField v-model="parameters.horizonteForecastDias" type="number" label="Forecast Horizon (days)" help-text="Number of future days projected for demand planning." />
-          <OfxSelectField label="Stockout Normalization Model" :model-value="'DESATIVADO'" :options="enterpriseDisabledOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
-          <OfxTextField :model-value="''" type="number" label="Stockout Normalization DOH" disabled required-edition="Pro / Enterprise" />
-          <OfxSelectField label="Outlier Normalization Model" :model-value="'DESATIVADO'" :options="enterpriseDisabledOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
-          <OfxTextField v-model="parameters.diasHistoricosForecastEstatistico" type="number" label="Demand Planning Historical Period (days)" help-text="Number of past days considered by statistical forecast models." />
-          <OfxTextField :model-value="''" type="number" label="Frozen Horizon (days)" disabled required-edition="Pro / Enterprise" />
-          <OfxSelectField v-model="parameters.unidadeMedidaPadraoDP" label="Demand Planning Standard Unit" :options="unitOptions" placeholder-label="Select a unit" />
+          <OfxTextField v-model="parameters.horizonteForecastDias" type="number" :label="t('forecastHorizon')" :help-text="t('forecastHorizonHelp')" />
+          <OfxSelectField :label="t('stockoutModel')" :model-value="'DESATIVADO'" :options="enterpriseDisabledOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
+          <OfxTextField :model-value="''" type="number" :label="t('stockoutDoh')" disabled required-edition="Pro / Enterprise" />
+          <OfxSelectField :label="t('outlierModel')" :model-value="'DESATIVADO'" :options="enterpriseDisabledOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
+          <OfxTextField v-model="parameters.diasHistoricosForecastEstatistico" type="number" :label="t('history')" :help-text="t('historyHelp')" />
+          <OfxTextField :model-value="''" type="number" :label="t('frozen')" disabled required-edition="Pro / Enterprise" />
+          <OfxSelectField v-model="parameters.unidadeMedidaPadraoDP" :label="t('demandUnit')" :options="unitOptions" :placeholder-label="t('selectUnit')" />
         </div>
 
         <div class="mt-5 grid gap-4 lg:grid-cols-3">
           <OfxToggleField
             :model-value="false"
-            label="Round Forecast to Sales UOM"
+            :label="t('roundForecast')"
             disabled
             required-edition="Pro / Enterprise"
           />
-          <OfxToggleField :model-value="false" label="Allow Aggregated Adjustments for Zero Reference Material" disabled required-edition="Pro / Enterprise" />
-          <OfxToggleField :model-value="false" label="Allow Aggregated Adjustments for Zero Reference Location" disabled required-edition="Pro / Enterprise" />
+          <OfxToggleField :model-value="false" :label="t('zeroMaterial')" disabled required-edition="Pro / Enterprise" />
+          <OfxToggleField :model-value="false" :label="t('zeroLocation')" disabled required-edition="Pro / Enterprise" />
         </div>
       </OfxSectionCard>
 
-      <OfxSectionCard title="Supply Planning" description="Supply planning availability behavior and the standard units used by network planning and logistics capacity.">
+      <OfxSectionCard :title="t('supply')" :description="t('supplyHelp')">
         <div class="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <OfxToggleField :model-value="false" label="Deliveries Consume Availability at First Planning Period" disabled required-edition="Pro / Enterprise" />
+          <OfxToggleField :model-value="false" :label="t('consumeAvailability')" disabled required-edition="Pro / Enterprise" />
           <div class="grid gap-4 md:grid-cols-3">
-            <OfxSelectField v-model="parameters.unidadeMedidaPadraoSNP" label="Supply Network Planning Standard Unit" :options="unitOptions" placeholder-label="Select a unit" />
-            <OfxSelectField :model-value="''" label="Fleet Capacity Weight Standard Unit" :options="unitOptions" placeholder-label="Select a unit" disabled required-edition="Pro / Enterprise" />
-            <OfxSelectField :model-value="''" label="Fleet Capacity Volume Standard Unit" :options="unitOptions" placeholder-label="Select a unit" disabled required-edition="Pro / Enterprise" />
+            <OfxSelectField v-model="parameters.unidadeMedidaPadraoSNP" :label="t('supplyUnit')" :options="unitOptions" :placeholder-label="t('selectUnit')" />
+            <OfxSelectField :model-value="''" :label="t('fleetWeight')" :options="unitOptions" :placeholder-label="t('selectUnit')" disabled required-edition="Pro / Enterprise" />
+            <OfxSelectField :model-value="''" :label="t('fleetVolume')" :options="unitOptions" :placeholder-label="t('selectUnit')" disabled required-edition="Pro / Enterprise" />
           </div>
         </div>
       </OfxSectionCard>
 
-      <OfxSectionCard title="Clustering, Sales/Outbound Curves, New Products" description="Historical windows used by curve definition and new-product classification.">
+      <OfxSectionCard :title="t('clustering')" :description="t('clusteringHelp')">
         <div class="grid gap-4 md:grid-cols-2">
-          <OfxTextField :model-value="''" type="number" label="Curve Historical Period (days)" disabled required-edition="Pro / Enterprise" />
-          <OfxTextField :model-value="''" type="number" label="New Product Historical Period (days)" disabled required-edition="Pro / Enterprise" />
+          <OfxTextField :model-value="''" type="number" :label="t('curveHistory')" disabled required-edition="Pro / Enterprise" />
+          <OfxTextField :model-value="''" type="number" :label="t('productHistory')" disabled required-edition="Pro / Enterprise" />
         </div>
       </OfxSectionCard>
     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ApiRequestError } from '@opsfactor/front-core';
 import { useSessionStore } from '@/stores/app/session.store';
 import { buildAppAssetPath } from '@/app/runtime/public-path';
@@ -8,6 +9,7 @@ import { loginWithPassword } from '@/services/auth/auth.service';
 import { getAppRouter } from '@/app/providers/router';
 
 const router = getAppRouter();
+const { t } = useI18n();
 const route = router.currentRoute;
 const sessionStore = useSessionStore();
 const username = ref('');
@@ -19,15 +21,15 @@ const brandLogoUrl = computed(() => buildAppAssetPath('brand/opsfactor-horizonta
 const message = computed(() => {
   if (route.value.query.error) {
     return {
-      title: 'Login failed',
-      body: 'The backend rejected the provided credentials. Verify the values and try again.',
+      title: t('login.failed'),
+      body: t('login.rejected'),
     };
   }
 
   if (route.value.query.logout) {
     return {
-      title: 'Session ended',
-      body: 'Your session credentials were cleared successfully.',
+      title: t('login.ended'),
+      body: t('login.cleared'),
     };
   }
 
@@ -50,7 +52,7 @@ async function handleLoginSubmit(event: Event) {
   event.preventDefault();
 
   if (!username.value.trim() || !password.value) {
-    errorMessage.value = 'Enter both username and password.';
+    errorMessage.value = t('login.missingCredentials');
     return;
   }
 
@@ -67,10 +69,10 @@ async function handleLoginSubmit(event: Event) {
     // A falha de login e esperada para credenciais invalidas; nao expomos o
     // status tecnico da API nem sugerimos que houve uma indisponibilidade.
     errorMessage.value = error instanceof ApiRequestError && error.status === 401
-      ? 'Invalid username or password.'
+      ? t('login.invalidCredentials')
       : error instanceof Error
         ? error.message
-        : 'The backend rejected the provided credentials. Verify the values and try again.';
+        : t('login.rejected');
   } finally {
     isSubmitting.value = false;
   }
@@ -88,7 +90,7 @@ async function handleLoginSubmit(event: Event) {
         <div class="mb-8 space-y-4">
           <img :src="brandLogoUrl" alt="OpsFactor" class="h-14 w-auto sm:h-16">
           <div>
-            <h1 class="text-3xl font-semibold tracking-[-0.04em] text-[color:var(--ofx-text)]">Sign in</h1>
+            <h1 class="text-3xl font-semibold tracking-[-0.04em] text-[color:var(--ofx-text)]">{{ $t('login.signIn') }}</h1>
           </div>
         </div>
 
@@ -99,12 +101,12 @@ async function handleLoginSubmit(event: Event) {
 
         <form class="space-y-5" @submit="handleLoginSubmit">
           <label class="flex flex-col gap-2">
-            <span class="text-sm font-medium text-[color:var(--ofx-text)]">Username</span>
+            <span class="text-sm font-medium text-[color:var(--ofx-text)]">{{ $t('login.username') }}</span>
             <input v-model="username" name="username" type="text" autocomplete="username" class="h-12 rounded-[12px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] px-4 text-sm text-[color:var(--ofx-text)] outline-none transition focus:border-[color:rgb(90_128_255_/_0.42)]">
           </label>
 
           <label class="flex flex-col gap-2">
-            <span class="text-sm font-medium text-[color:var(--ofx-text)]">Password</span>
+            <span class="text-sm font-medium text-[color:var(--ofx-text)]">{{ $t('login.password') }}</span>
             <input v-model="password" name="password" type="password" autocomplete="current-password" class="h-12 rounded-[12px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] px-4 text-sm text-[color:var(--ofx-text)] outline-none transition focus:border-[color:rgb(90_128_255_/_0.42)]">
           </label>
 
@@ -114,7 +116,7 @@ async function handleLoginSubmit(event: Event) {
 
           <div class="flex items-center justify-between gap-3 pt-2">
             <OfxButton variant="primary" icon="run" type="submit" :disabled="isSubmitting || !username.trim() || !password">
-              {{ isSubmitting ? 'Signing in...' : 'Sign in' }}
+              {{ isSubmitting ? '...' : $t('login.submit') }}
             </OfxButton>
           </div>
         </form>

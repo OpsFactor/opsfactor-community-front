@@ -23,7 +23,7 @@ test('Shared shell keeps the legacy desktop rail and an overlay flyout instead o
   assert.match(sidebar, /borderColor: `color-mix\(in srgb, \$\{module\.accent\} 24%, var\(--ofx-border\)\)`/);
   assert.match(sidebar, /:style="moduleLinkStyle\(module\)"/);
   assert.doesNotMatch(sidebar, /\? 'border-\[color:var\(--ofx-border-selected\)\] text-\[color:var\(--ofx-text\)\]'/);
-  assert.match(topbar, /currentModule \?\? 'Workspace Home'/);
+  assert.match(topbar, /currentModule \?\? t\('home'\)/);
   assert.match(topbar, /h-9 w-auto shrink-0 opacity-100 sm:h-10/);
   assert.match(topbar, /lg:flex-row lg:items-center/);
   assert.match(index, /rel="icon" type="image\/svg\+xml" href="\/brand\/favicon\.svg"/);
@@ -67,10 +67,11 @@ test('Data operation workspace is supplied by the Community shell while Enterpri
   assert.match(sharedWorkspace, /OfxOperationPanel/);
   assert.match(sharedWorkspace, /OfxDownloadSplitButton/);
   assert.match(sharedWorkspace, /themeMode/);
-  assert.match(sharedWorkspace, /title="Operations"/);
-  assert.match(sharedWorkspace, /:action-label="props\.downloadPresentation === 'server-file' \? 'Download' : 'Download as'"/);
+  assert.match(sharedWorkspace, /:title="\$t\('dataOpsShared\.operations'\)"/);
+  assert.match(sharedWorkspace, /:action-label="props\.downloadPresentation === 'server-file' \? \$t\('dataOpsShared\.download'\) : \$t\('dataOpsShared\.downloadAs'\)"/);
   assert.match(sharedWorkspace, /class="flex flex-wrap items-center gap-2"/);
-  assert.match(sharedWorkspace, /<OfxButton type="button" :disabled="props\.importDisabled \|\| props\.importProcessing" @click="emit\('import'\)" variant="primary" icon="upload" size="compact">/);
+  assert.match(sharedWorkspace, /@click="emit\('import'\)"/);
+  assert.match(sharedWorkspace, /@click="emit\('importBackground'\)"/);
   assert.doesNotMatch(sharedWorkspace, /Run Download/);
   assert.doesNotMatch(sharedWorkspace, /rounded-\[14px\] border px-4 py-4 shadow/);
   assert.doesNotMatch(sharedWorkspace, /api\/secured|requestJson|uploadDataPackage/i);
@@ -138,7 +139,7 @@ test('Legacy route and module-landing layouts are supplied once by the Community
 
   assert.match(sharedLegacyRoute, /<TaskPageLayout/);
   assert.match(sharedLegacyRoute, /<RouterLink/);
-  assert.match(sharedModuleLanding, /Module overview/);
+  assert.match(sharedModuleLanding, /t\('overview'\)/);
   assert.match(sharedModuleLanding, /<ReportPageLayout>/);
 
   for (const adapter of hostAdapters) {

@@ -21,6 +21,11 @@ export declare function dataExportQuery(format: DataExportFormat, options?: Data
 export declare function dataImportContentType(fileName: string): string | null;
 /** Uses a safe filename leaf and makes its suffix match the chosen representation. */
 export declare function dataExportFileName(fileName: string, format: DataExportFormat): string;
+/** Signals a format mismatch separately from messages returned by the server. */
+export declare class DataExportContentTypeError extends Error {
+    readonly requestedFormat: string;
+    constructor(format: DataExportFormat);
+}
 /** Prevents an obsolete JSON matrix response from being saved as a corrupt workbook. */
 export declare function assertDataExportContentType(contentType: string, format: DataExportFormat): void;
 //# sourceMappingURL=data-export-format.d.ts.map

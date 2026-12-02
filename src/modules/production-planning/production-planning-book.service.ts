@@ -1,4 +1,4 @@
-import { ApiRequestError } from '@opsfactor/front-core';
+import { readableApiError } from '@opsfactor/front-core';
 import { httpClient } from '../../services/community-authentication.service';
 import { filterProductionPlanningBookLocations } from './production-planning-book.types';
 import type {
@@ -8,19 +8,6 @@ import type {
   ProductionPlanningSupplyPlanOption,
 } from './production-planning-book.types';
 
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Loads the existing Community catalogs and retains only production-book locations. */
 export async function getProductionPlanningBookSelectors(): Promise<{
@@ -39,7 +26,7 @@ export async function getProductionPlanningBookSelectors(): Promise<{
       locations: filterProductionPlanningBookLocations(locations),
     };
   } catch (error) {
-    throw toBackendError(error, 'Unable to load Production Planning Book selectors.');
+    throw readableApiError(error, 'Unable to load Production Planning Book selectors.');
   }
 }
 
@@ -53,7 +40,7 @@ export async function getProductionPlanningBook(
     const parameters = new URLSearchParams({ locationId, supplyPlanId: String(supplyPlanId) });
     return await httpClient.request<ProductionPlanningBook>(`/api/secured/planning/production/planningbook?${parameters.toString()}`);
   } catch (error) {
-    throw toBackendError(error, 'Unable to load the Production Planning Book.');
+    throw readableApiError(error, 'Unable to load the Production Planning Book.');
   }
 }
 
@@ -69,6 +56,6 @@ export async function updateProductionPlanningBook(
       body: JSON.stringify(update),
     });
   } catch (error) {
-    throw toBackendError(error, 'Unable to save the planned production change.');
+    throw readableApiError(error, 'Unable to save the planned production change.');
   }
 }

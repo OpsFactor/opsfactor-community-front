@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useLocalizedGrid } from '../use-localized-grid';
+import { productionColumnMessageKeys } from '../planning-book-labels';
+import { parseLocalizedNumber } from '@opsfactor/front-core';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
   AllCommunityModule,
@@ -49,7 +53,17 @@ const emit = defineEmits<{
   edit: [payload: { row: ProductionPlanningGridRow; field: string; newValue: number; oldValue: number }];
 }>();
 
+const { locale, t } = useI18n();
+const numericInputError = ref(false);
 const gridApi = ref<GridApi<ProductionPlanningGridRow> | null>(null);
+const { gridLocale, localeText, initialState, restoringState, editingStopped, restored } = useLocalizedGrid(gridApi, locale);
+watch(locale, () => {
+  if (!gridApi.value?.getEditingCells().length) gridApi.value?.refreshCells({ force: true });
+});
+function handleNumericCellEditingStopped() {
+  nextTick(() => gridApi.value?.refreshCells({ force: true }));
+  editingStopped();
+}
 const expandedState = reactive<Record<string, boolean>>({});
 const descriptorFields = ['resource', 'sku', 'description', 'line'];
 const isLightTheme = computed(() => props.themeMode === 'light');
@@ -144,19 +158,17 @@ function formatNumber(value: unknown, row: ProductionPlanningGridRow | undefined
 
   const number = typeof value === 'number' ? value : Number(value ?? Number.NaN);
   if (!Number.isFinite(number)) return '';
-  if (row?.line === '% capacity') return `${(number * 100).toFixed(1)}%`;
+  if (row?.line === '% capacity') return `${(number * 100).toLocaleString(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
-  return number.toLocaleString('en-US', {
+  return number.toLocaleString(locale.value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 }
 
-function parseEditableNumber(value: unknown) {
+function parseEditableNumber(value: unknown, previousValue?: unknown) {
 
-  if (typeof value === 'number') return value;
-  const parsed = Number(String(value ?? '').replace(/,/g, ''));
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
+  return parseLocalizedNumber(value, gridLocale.value, previousValue);
 }
 
 function autoSizeLeadingColumns() {
@@ -193,12 +205,14 @@ const columnDefs = computed<ColDef<ProductionPlanningGridRow>[]>(() => [
     .map((column) => ({
       colId: column.name,
       field: column.name,
-      headerName: dateFields.value.includes(column.name) ? column.name.slice(0, 10) : column.name,
+      headerName: dateFields.value.includes(column.name) ? column.name.slice(0, 10)
+        : productionColumnMessageKeys[column.name] ? t(productionColumnMessageKeys[column.name]) : column.name,
       width: getColumnWidth(column.name),
       minWidth: getColumnWidth(column.name),
       pinned: descriptorFields.includes(column.name) ? ('left' as const) : undefined,
       sortable: false,
       filter: false,
+      cellDataType: dateFields.value.includes(column.name) ? false : undefined,
       resizable: true,
       editable: (params: EditableCallbackParams<ProductionPlanningGridRow>) => (
         Boolean(params.data?.isEditable) && dateFields.value.includes(column.name) && column.enableCellEdit !== false
@@ -216,6 +230,7 @@ const columnDefs = computed<ColDef<ProductionPlanningGridRow>[]>(() => [
 ]);
 
 const gridOptions = computed(() => ({
+  initialState: initialState.value,
   rowHeight: 30,
   headerHeight: 32,
   enableCellTextSelection: true,
@@ -237,6 +252,7 @@ function handleGridReady(event: GridReadyEvent<ProductionPlanningGridRow>) {
 
 function handleFirstDataRendered(_event: FirstDataRenderedEvent<ProductionPlanningGridRow>) {
 
+  if (restoringState.value) { restored(); return; }
   nextTick(() => {
     autoSizeLeadingColumns();
   });
@@ -250,10 +266,24 @@ function handleCellValueChanged(event: {
 }) {
 
   const field = String(event.colDef.field ?? '');
-  const oldValue = typeof event.oldValue === 'number' ? event.oldValue : parseEditableNumber(event.oldValue);
-  const newValue = parseEditableNumber(event.newValue);
+  const oldValue = typeof event.oldValue === 'number' ? event.oldValue
+    : typeof event.oldValue === 'string' && event.oldValue.trim() ? Number(event.oldValue.replace(/,/g, '')) : Number.NaN;
+  const newValue = parseEditableNumber(event.newValue, oldValue);
 
-  if (field.length === 0 || Number.isNaN(newValue) || newValue === oldValue) return;
+  if (field.length === 0) return;
+  if (Number.isNaN(newValue)) {
+    numericInputError.value = true;
+    event.data[field] = event.oldValue;
+    gridApi.value?.refreshCells({ columns: [field], force: true });
+    return;
+  }
+  numericInputError.value = false;
+  if (newValue === oldValue) {
+    event.data[field] = oldValue;
+    gridApi.value?.refreshCells({ columns: [field], force: true });
+    return;
+  }
+  event.data[field] = newValue;
 
   emit('edit', { row: event.data, field, oldValue, newValue });
 }
@@ -261,14 +291,15 @@ function handleCellValueChanged(event: {
 
 <template>
   <div :class="rootClass" :style="{ height: containerHeightStyle }">
+    <p v-if="numericInputError" role="alert" class="px-3 py-2 text-sm text-red-600">{{ t('common.invalidNumber') }}</p>
     <div :class="headerClass">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div :class="headerTextClass">
-          <span>Production Planning Book</span>
+          <span>{{ t('common.productionPlanningBook') }}</span>
           <span :class="headerDotClass"></span>
-          <span>{{ displayedRowCount }} rows in view</span>
+          <span>{{ t('common.rowsInView', { count: displayedRowCount }) }}</span>
           <span :class="headerDotClass"></span>
-          <span>Automatic save</span>
+          <span>{{ t('common.automaticSave') }}</span>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -279,6 +310,8 @@ function handleCellValueChanged(event: {
 
     <div class="ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1">
       <AgGridVue
+        :key="gridLocale"
+        :locale-text="localeText"
         class="h-full min-h-0 w-full"
         :row-data="visibleRows"
         :column-defs="columnDefs"
@@ -289,6 +322,7 @@ function handleCellValueChanged(event: {
         @grid-ready="handleGridReady"
         @first-data-rendered="handleFirstDataRendered"
         @cell-value-changed="handleCellValueChanged"
+        @cell-editing-stopped="handleNumericCellEditingStopped"
       />
     </div>
   </div>

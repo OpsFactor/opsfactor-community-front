@@ -1,4 +1,4 @@
-import { ApiRequestError } from '@opsfactor/front-core';
+import { readableApiError } from '@opsfactor/front-core';
 import { httpClient } from '../../services/community-authentication.service';
 import {
   buildCircularNetworkAlertsEndpoint,
@@ -7,21 +7,6 @@ import {
   type SupplyNetworkVersion,
 } from './network-diagnostics.types';
 
-/** Keeps a backend diagnostic explanation visible instead of replacing it with a generic error. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-
-}
 
 /** Loads only the existing Community selector; it does not trigger the diagnostic. */
 export async function getSupplyNetworkVersions(): Promise<SupplyNetworkVersion[]> {
@@ -29,7 +14,7 @@ export async function getSupplyNetworkVersions(): Promise<SupplyNetworkVersion[]
   try {
     return await httpClient.request<SupplyNetworkVersion[]>(SUPPLY_NETWORK_VERSION_ENDPOINT);
   } catch (error) {
-    throw toBackendError(error, 'Unable to load Supply Network Versions.');
+    throw readableApiError(error, 'Unable to load Supply Network Versions.');
   }
 
 }
@@ -42,7 +27,7 @@ export async function getCircularNetworkAlerts(supplyNetworkVersionId: string): 
       buildCircularNetworkAlertsEndpoint(supplyNetworkVersionId),
     );
   } catch (error) {
-    throw toBackendError(error, 'Unable to diagnose Supply Network circularity.');
+    throw readableApiError(error, 'Unable to diagnose Supply Network circularity.');
   }
 
 }

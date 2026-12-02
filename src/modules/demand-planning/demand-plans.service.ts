@@ -1,4 +1,4 @@
-import { ApiRequestError } from '@opsfactor/front-core';
+import { readableApiError } from '@opsfactor/front-core';
 import { httpClient } from '../../services/community-authentication.service';
 import type {
   CommunityDemandPlanGenerationRequest,
@@ -13,24 +13,12 @@ import type {
  * Preserves a backend message when the server provided one, as the API already
  * owns the functional explanation for a failed planning operation.
  */
-function toBackendError(error: unknown, fallback: string): Error {
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 export async function getDemandPlans(): Promise<DemandPlan[]> {
   try {
     return await httpClient.request<DemandPlan[]>('/api/secured/planning/demand/demandplan');
   } catch (error) {
-    throw toBackendError(error, 'Unable to load demand plans.');
+    throw readableApiError(error, 'Unable to load demand plans.');
   }
 }
 
@@ -43,7 +31,7 @@ export async function getDemandPlanPeriods(demandPlanId: number): Promise<Demand
   try {
     return await httpClient.request<DemandPlanPeriod[]>(`/api/secured/planning/demand/${demandPlanId}/periods`);
   } catch (error) {
-    throw toBackendError(error, 'Unable to load Demand Plan periods.');
+    throw readableApiError(error, 'Unable to load Demand Plan periods.');
   }
 }
 
@@ -55,7 +43,7 @@ export async function getDemandPlanningExecutionProfiles(): Promise<DemandPlanni
   try {
     return await httpClient.request<DemandPlanningExecutionProfile[]>('/api/secured/demandplanexecutionprofile');
   } catch (error) {
-    throw toBackendError(error, 'Unable to load Demand Planning execution profiles.');
+    throw readableApiError(error, 'Unable to load Demand Planning execution profiles.');
   }
 }
 
@@ -74,7 +62,7 @@ export async function generateDemandPlan(
       body: JSON.stringify(request),
     });
   } catch (error) {
-    throw toBackendError(error, 'Unable to start Demand Planning generation.');
+    throw readableApiError(error, 'Unable to start Demand Planning generation.');
   }
 }
 
@@ -86,6 +74,6 @@ export async function deleteDemandPlans(demandPlans: DemandPlan[]): Promise<Dema
       body: JSON.stringify(demandPlans),
     });
   } catch (error) {
-    throw toBackendError(error, 'Unable to delete the selected demand plans.');
+    throw readableApiError(error, 'Unable to delete the selected demand plans.');
   }
 }

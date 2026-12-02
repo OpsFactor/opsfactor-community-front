@@ -1038,6 +1038,7 @@ export function createLegacyNavigation(configuration: LegacyNavigationConfigurat
     return [
       { label: 'Overview', to: module.path },
       ...flattenPages(module).filter((item) => item.availableInCurrentRuntime !== false).map((item) => ({
+        key: item.key,
         label: item.label,
         to: item.path,
         requiredRole: item.requiredRole,

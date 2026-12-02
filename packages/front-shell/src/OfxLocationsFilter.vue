@@ -11,9 +11,7 @@ const props = withDefaults(
     placeholder?: string;
   }>(),
   {
-    label: 'Locations',
     helpText: '',
-    placeholder: 'All locations',
   },
 );
 </script>
@@ -21,9 +19,9 @@ const props = withDefaults(
 <template>
   <OfxEntityMultiSelect
     v-model="model"
-    :label="props.label"
+    :label="props.label ?? $t('common.locations')"
     :options="props.options"
     :help-text="props.helpText"
-    :placeholder="props.placeholder"
+    :placeholder="props.placeholder ?? $t('common.allLocations')"
   />
 </template>

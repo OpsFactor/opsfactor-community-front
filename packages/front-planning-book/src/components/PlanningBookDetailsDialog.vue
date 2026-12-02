@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { localizePlanningBookDetailHeader, localizePlanningBookDetailSource } from '../planning-book-detail-header-labels';
+import { useLocalizedGrid } from '../use-localized-grid';
+import { parseLocalizedNumber } from '@opsfactor/front-core';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
   AllCommunityModule,
   ModuleRegistry,
   type ColDef,
+  type GridApi,
   type GridReadyEvent,
+  type ValueFormatterParams,
   type ValueParserParams,
 } from 'ag-grid-community';
 import { OfxButton, OfxLoadingState, OfxModalDialog } from '@opsfactor/front-shell';
@@ -59,16 +65,22 @@ const emit = defineEmits<{
   submit: [details: PlanningBookCellDetails];
 }>();
 
+const { locale, t } = useI18n();
+const gridApi = ref<GridApi<Record<string, unknown>> | null>(null);
+const { gridLocale, localeText, initialState, restoringState, editingStopped, restored } = useLocalizedGrid(gridApi, locale);
+const numericInputError = ref(false);
 const isLightTheme = computed(() => props.themeMode === 'light');
 const editableDetails = ref<PlanningBookCellDetails | null>(null);
 
 watch(
   () => props.details,
   (details) => {
+    numericInputError.value = false;
     editableDetails.value = details ? JSON.parse(JSON.stringify(details)) as PlanningBookCellDetails : null;
   },
   { immediate: true, deep: true },
 );
+watch(() => props.open, (open) => { if (!open) numericInputError.value = false; });
 
 function parseColumnWidth(column: PlanningBookCellDetailColumnDef) {
 
@@ -84,8 +96,9 @@ function parseValue(params: ValueParserParams<Record<string, unknown>>) {
 
   const currentValue = params.oldValue;
   if (typeof currentValue === 'number') {
-    const parsed = Number(String(params.newValue).replace(/,/g, ''));
-    return Number.isFinite(parsed) ? parsed : currentValue;
+    const parsed = parseLocalizedNumber(params.newValue, gridLocale.value, currentValue);
+    numericInputError.value = Number.isNaN(parsed);
+    return numericInputError.value ? currentValue : parsed;
   }
 
   return params.newValue;
@@ -94,10 +107,15 @@ function parseValue(params: ValueParserParams<Record<string, unknown>>) {
 const columnDefs = computed<ColDef<Record<string, unknown>>[]>(() =>
   (editableDetails.value?.columnDefs ?? []).map((column) => ({
     field: column.field,
-    headerName: column.headerName ?? column.field ?? '',
+    headerName: localizePlanningBookDetailHeader(column.headerName ?? column.field ?? '', column.field, locale.value),
+    valueFormatter: column.field === 'Source' && (column.headerName ?? column.field) === column.field
+      ? (params: ValueFormatterParams<Record<string, unknown>>) =>
+          localizePlanningBookDetailSource(String(params.value ?? ''), locale.value)
+      : undefined,
     width: parseColumnWidth(column),
     minWidth: Math.max(120, Math.min(parseColumnWidth(column), 240)),
     editable: column.editable === true,
+    cellDataType: false,
     resizable: true,
     sortable: false,
     filter: false,
@@ -110,9 +128,9 @@ const columnDefs = computed<ColDef<Record<string, unknown>>[]>(() =>
 const hasDetailColumns = computed(() => columnDefs.value.length > 0);
 const detailNotice = computed(() => {
   switch (editableDetails.value?.unavailabilityReason) {
-    case 'SUPPLY_PLAN_DETAILS_NOT_PERSISTED': return 'No line-level detail was saved for this plan.';
-    case 'SUPPLY_PLAN_LINE_FULFILLMENT_NOT_DETERMINABLE': return 'Part of the fulfillment is available only as a total. Its order-line allocation was not determined.';
-    case 'SUPPLY_PLAN_DETAILS_OUTSIDE_PERIOD': return 'This key figure has no details for the selected period.';
+    case 'SUPPLY_PLAN_DETAILS_NOT_PERSISTED': return t('common.planningBookDetailsNotPersisted');
+    case 'SUPPLY_PLAN_LINE_FULFILLMENT_NOT_DETERMINABLE': return t('common.planningBookLineFulfillmentUnresolved');
+    case 'SUPPLY_PLAN_DETAILS_OUTSIDE_PERIOD': return t('common.planningBookDetailsOutsidePeriod');
     default: return '';
   }
 });
@@ -132,6 +150,8 @@ const emptyClass = computed(() => (
 
 function handleGridReady(event: GridReadyEvent<Record<string, unknown>>) {
 
+  gridApi.value = event.api;
+  if (restoringState.value) { restored(); return; }
   const columnIds = event.api.getAllDisplayedColumns().map((column) => column.getColId());
   if (!columnIds.length) return;
 
@@ -144,7 +164,7 @@ function handleGridReady(event: GridReadyEvent<Record<string, unknown>>) {
 
 function submitDetails() {
 
-  if (!editableDetails.value) return;
+  if (!editableDetails.value || numericInputError.value) return;
   emit('submit', editableDetails.value);
 }
 </script>
@@ -160,41 +180,45 @@ function submitDetails() {
     <p v-if="!props.isLoading && detailNotice" role="status" :class="['mb-3 rounded-[14px] border px-4 py-3 text-sm', emptyClass]">
       {{ detailNotice }}
     </p>
-    <OfxLoadingState v-if="props.isLoading" label="Loading detail lines" />
+    <OfxLoadingState v-if="props.isLoading" :label="t('common.loadingDetails')" />
 
     <div v-else-if="editableDetails && hasDetailColumns && (editableDetails.detailLines.length || !detailNotice)" :class="['overflow-hidden rounded-[14px] border', gridShellClass]">
       <div class="ofx-ag-grid ag-theme-quartz" style="--ofx-ag-grid-min-height: 420px;">
         <AgGridVue
+          :key="gridLocale"
+          :locale-text="localeText"
           class="h-full min-h-0 w-full"
           :row-data="editableDetails.detailLines"
           :column-defs="columnDefs"
           :default-col-def="{ suppressMovable: true }"
-          :grid-options="{ rowHeight: 34, headerHeight: 34, enableCellTextSelection: true, alwaysShowHorizontalScroll: true, suppressCellFocus: false }"
+          :grid-options="{ initialState, rowHeight: 34, headerHeight: 34, enableCellTextSelection: true, alwaysShowHorizontalScroll: true, suppressCellFocus: false }"
           theme="legacy"
           @grid-ready="handleGridReady"
+          @cell-editing-stopped="editingStopped"
         />
       </div>
     </div>
 
     <div v-else-if="!detailNotice" :class="['rounded-[14px] border border-dashed px-4 py-8 text-center text-sm', emptyClass]">
-      No detail lines were returned for this cell.
+      {{ t('common.noDetailLines') }}
     </div>
+    <p v-if="numericInputError" role="alert" class="px-3 py-2 text-sm text-red-600">{{ t('common.invalidNumber') }}</p>
 
     <template #footer>
       <div class="flex flex-wrap justify-end gap-3">
         <OfxButton variant="secondary" icon="close"
           @click="emit('close')"
         >
-          Close
+          {{ t('common.close') }}
         </OfxButton>
         <OfxButton
           v-if="hasEditableDetailColumns"
           variant="primary"
           icon="save"
-          :disabled="props.isLoading || props.isSubmitting || !editableDetails"
+          :disabled="props.isLoading || props.isSubmitting || !editableDetails || numericInputError"
           @click="submitDetails"
         >
-          {{ props.isSubmitting ? 'Submitting...' : 'Submit changes' }}
+          {{ t(props.isSubmitting ? 'common.submitting' : 'common.submitChanges') }}
         </OfxButton>
       </div>
     </template>

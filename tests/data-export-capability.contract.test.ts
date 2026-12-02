@@ -9,7 +9,7 @@ import { resolveDataExportPath } from '../packages/front-core/src/api/data-expor
 function selectors(path: URL | string, community: boolean) {
   const source = readFileSync(path, 'utf8').split('<script setup lang="ts">')[1].split('</script>')[0];
   const ast = ts.createSourceFile('page.ts', source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
-  const names = community ? ['allDownloadOptions', 'downloadOptions'] : ['downloadOptions', 'supportsStructuredFormats', 'availableDownloadOptions'];
+  const names = community ? ['downloadOptions'] : ['downloadOptions', 'supportsStructuredFormats', 'availableDownloadOptions'];
   const declarations = names.map((name) => {
     for (const node of ast.statements) {
       if (!ts.isVariableStatement(node)) continue;
@@ -22,8 +22,8 @@ function selectors(path: URL | string, community: boolean) {
   const selectedTopic = ref<any>(null);
   const selectedFamily = ref<any>({ operations: [] });
   const batch = ref(false);
-  const options = new Function('computed', 'selectedTopic', 'selectedFamily', 'isDemandPlanBatchTopic', 'resolveDataExportPath',
-    `${script}\nreturn ${names.at(-1)};`)(computed, selectedTopic, selectedFamily, () => batch.value, resolveDataExportPath);
+  const options = new Function('computed', 'selectedTopic', 'selectedFamily', 'isDemandPlanBatchTopic', 'resolveDataExportPath', 't',
+    `${script}\nreturn ${names.at(-1)};`)(computed, selectedTopic, selectedFamily, () => batch.value, resolveDataExportPath, (key: string) => key);
   return { selectedTopic, selectedFamily, batch, values: () => options.value.map((option) => option.value) };
 }
 

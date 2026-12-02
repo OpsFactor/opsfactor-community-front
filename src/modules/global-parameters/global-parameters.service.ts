@@ -1,4 +1,4 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import type {
   CommunityGlobalParametersSaveRequest,
   CommunityGlobalParametersSnapshot,
@@ -6,21 +6,6 @@ import type {
 
 export const GLOBAL_PARAMETERS_ENDPOINT = '/api/secured/configs/parameters';
 
-/** Preserves the backend explanation instead of creating a local configuration fallback. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-
-}
 
 /** Reads and replaces the one server-owned Community Global Parameters snapshot. */
 export class GlobalParametersService {
@@ -37,7 +22,7 @@ export class GlobalParametersService {
     try {
       return await this.httpClient.request<CommunityGlobalParametersSnapshot>(GLOBAL_PARAMETERS_ENDPOINT);
     } catch (error) {
-      throw toBackendError(error, 'Unable to load the Global Parameters snapshot.');
+      throw readableApiError(error, 'Unable to load the Global Parameters snapshot.');
     }
 
   }
@@ -54,7 +39,7 @@ export class GlobalParametersService {
         body: JSON.stringify(request),
       });
     } catch (error) {
-      throw toBackendError(error, 'Unable to save the Global Parameters snapshot.');
+      throw readableApiError(error, 'Unable to save the Global Parameters snapshot.');
     }
 
   }

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { clusterEnumLabel } from './cluster-enum-labels';
+import { clusterScopeMessages } from './cluster-scope-messages';
 import DashboardPageLayout from '@/layouts/page/DashboardPageLayout.vue';
 import { OfxPageHeader, type OfxTableColumn } from '@opsfactor/front-shell';
 import OfxDataTable from '@/components/ofx/data-display/OfxDataTable.vue';
@@ -34,6 +37,7 @@ const locationTypeOptions = [
 ] as const;
 
 const clusterScopeInspectorService = new ClusterScopeInspectorService(httpClient);
+const { locale, t } = useI18n({ useScope: 'local', messages: clusterScopeMessages, inheritLocale: true });
 const materialClusters = ref<CommunityMaterialClusterScope[]>([]);
 const materialCharacteristics = ref<CommunityMaterialCharacteristic[]>([]);
 const locationClusters = ref<CommunityLocationClusterScope[]>([]);
@@ -57,20 +61,18 @@ const errorMessage = ref<string | null>(null);
 const resultMessage = ref<string | null>(null);
 
 const isBusy = computed(() => loading.value || loadingDetail.value || saving.value || deleting.value);
-const dimensionOptions = [
-  { label: 'Material clusters', value: 'material' },
-  { label: 'Location clusters', value: 'location' },
-];
-const materialCriterionOptions = [
-  { label: 'Material status', value: 'Status' },
-  { label: 'Material characteristic', value: 'Characteristic' },
-];
-const locationCriterionOptions = [
-  { label: 'Location type', value: 'Location Type' },
-  { label: 'Country / state', value: 'Country / State' },
-];
-const materialStatusFieldOptions = materialStatusOptions.map((status) => ({ label: status, value: status }));
-const locationTypeFieldOptions = locationTypeOptions.map((locationType) => ({ label: locationType, value: locationType }));
+const dimensionOptions = computed(() => [
+  { label: t('materialClusters'), value: 'material' },
+  { label: t('locationClusters'), value: 'location' },
+]);
+const materialCriterionOptions = computed(() => ['Status', 'Characteristic'].map((value) => ({
+  label: clusterEnumLabel(value, locale.value), value,
+})));
+const locationCriterionOptions = computed(() => ['Location Type', 'Country / State'].map((value) => ({
+  label: clusterEnumLabel(value, locale.value), value,
+})));
+const materialStatusFieldOptions = computed(() => materialStatusOptions.map((status) => ({ label: clusterEnumLabel(status, locale.value), value: status })));
+const locationTypeFieldOptions = computed(() => locationTypeOptions.map((locationType) => ({ label: clusterEnumLabel(locationType, locale.value), value: locationType })));
 const materialCharacteristicOptions = computed(() => materialCharacteristics.value.map((characteristic) => ({
   label: characteristic.descricao,
   value: characteristic.caracteristicaId,
@@ -78,7 +80,7 @@ const materialCharacteristicOptions = computed(() => materialCharacteristics.val
 const activeClusterOptions = computed(() => (activeDimension.value === 'material' ? materialClusters.value : locationClusters.value)
   .filter((cluster) => cluster.id !== null)
   .map((cluster) => ({
-    label: `#${cluster.id} · ${cluster.description?.trim() || 'Untitled cluster'}`,
+    label: `#${cluster.id} · ${cluster.description?.trim() || t('untitled')}`,
     value: String(cluster.id),
   })));
 const selectedClusterValue = computed({
@@ -111,28 +113,28 @@ const materialMemberRows = computed(() => (materialClusterMembers.value ?? []).m
   rowKey: material.id,
   id: material.id,
   description: material.description || '—',
-  status: material.materialStatus || '—',
+  status: material.materialStatus ? clusterEnumLabel(material.materialStatus, locale.value) : '—',
 })));
-const materialMemberColumns: OfxTableColumn[] = [
+const materialMemberColumns = computed<OfxTableColumn[]>(() => [
   { field: 'id', header: 'ID', width: '18%', dataType: 'text' },
-  { field: 'description', header: 'Description', width: '58%', dataType: 'text' },
-  { field: 'status', header: 'Status', width: '24%', dataType: 'text' },
-];
+  { field: 'description', header: t('description'), width: '58%', dataType: 'text' },
+  { field: 'status', header: t('status'), width: '24%', dataType: 'text' },
+]);
 const locationMemberRows = computed(() => (locationClusterMembers.value ?? []).map((location) => ({
   rowKey: location.id,
   id: location.id,
   description: location.description || '—',
-  type: location.locationType || '—',
+  type: location.locationType ? clusterEnumLabel(location.locationType, locale.value) : '—',
   country: location.country || '—',
   state: location.state || '—',
 })));
-const locationMemberColumns: OfxTableColumn[] = [
+const locationMemberColumns = computed<OfxTableColumn[]>(() => [
   { field: 'id', header: 'ID', width: '15%', dataType: 'text' },
-  { field: 'description', header: 'Description', width: '35%', dataType: 'text' },
-  { field: 'type', header: 'Type', width: '20%', dataType: 'text' },
-  { field: 'country', header: 'Country', width: '15%', dataType: 'text' },
-  { field: 'state', header: 'State', width: '15%', dataType: 'text' },
-];
+  { field: 'description', header: t('description'), width: '35%', dataType: 'text' },
+  { field: 'type', header: t('type'), width: '20%', dataType: 'text' },
+  { field: 'country', header: t('country'), width: '15%', dataType: 'text' },
+  { field: 'state', header: t('state'), width: '15%', dataType: 'text' },
+]);
 
 function toErrorMessage(error: unknown, fallback: string): string {
 
@@ -146,19 +148,16 @@ function cloneSnapshot<T>(snapshot: T): T {
 
 function formatCriterion(criterion: string | null): string {
 
-  if (criterion === 'STATUS_PRODUTO' || criterion === 'Status') return 'Material status';
-  if (criterion === 'CARACTERISTICA' || criterion === 'Characteristic') return 'Material characteristic';
-  if (criterion === 'TIPO_LOCATION' || criterion === 'Location Type') return 'Location type';
-  if (criterion === 'PAIS_ESTADO' || criterion === 'Country / State') return 'Country / state';
-  return criterion?.trim() || 'Criterion not returned';
+  return criterion?.trim() ? clusterEnumLabel(criterion.trim(), locale.value) : t('missingCriterion');
 }
 
 function materialRuleSubject(rule: CommunityMaterialClusterRule): string {
 
   if (rule.criterio !== 'CARACTERISTICA' && rule.criterio !== 'Characteristic') {
-    return rule.caracteristicaDTO?.description?.trim() || rule.caracteristicaDTO?.descricao?.trim() || 'Status not returned';
+    const status = rule.caracteristicaDTO?.description?.trim() || rule.caracteristicaDTO?.descricao?.trim();
+    return status ? clusterEnumLabel(status, locale.value) : t('missingStatus');
   }
-  return rule.caracteristicaDTO?.description?.trim() || rule.caracteristicaDTO?.descricao?.trim() || 'Characteristic not returned';
+  return rule.caracteristicaDTO?.description?.trim() || rule.caracteristicaDTO?.descricao?.trim() || t('missingCharacteristic');
 }
 
 function materialRuleValues(rule: CommunityMaterialClusterRule): string[] {
@@ -176,8 +175,8 @@ function materialRuleValueOptions(rule: CommunityMaterialClusterRule): Array<{ l
 
 function locationRuleValue(rule: CommunityLocationClusterRule): string {
 
-  if (rule.criterio === 'TIPO_LOCATION' || rule.criterio === 'Location Type') return rule.locationType?.trim() || 'Value not returned';
-  return [rule.pais?.trim(), rule.estado?.trim()].filter((value): value is string => Boolean(value)).join(' / ') || 'Value not returned';
+  if (rule.criterio === 'TIPO_LOCATION' || rule.criterio === 'Location Type') return rule.locationType?.trim() ? clusterEnumLabel(rule.locationType.trim(), locale.value) : t('missingValue');
+  return [rule.pais?.trim(), rule.estado?.trim()].filter((value): value is string => Boolean(value)).join(' / ') || t('missingValue');
 }
 
 function clearLocationMembersSnapshot(): void {
@@ -229,7 +228,7 @@ async function loadClusterDefinitions(): Promise<void> {
       initialMaterialClusterId = materialClusterList.find((cluster) => cluster.id !== null)?.id ?? null;
     }
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load cluster definitions.');
+    errorMessage.value = toErrorMessage(error, t('loadDefinitionsFailed'));
   } finally {
     loading.value = false;
   }
@@ -253,7 +252,7 @@ async function selectMaterialCluster(): Promise<void> {
   try {
     materialDraft.value = cloneSnapshot(await clusterScopeInspectorService.getMaterialCluster(clusterId));
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load the material cluster definition.');
+    errorMessage.value = toErrorMessage(error, t('loadMaterialFailed'));
   } finally {
     loadingDetail.value = false;
   }
@@ -276,7 +275,7 @@ async function selectLocationCluster(): Promise<void> {
   try {
     locationDraft.value = cloneSnapshot(await clusterScopeInspectorService.getLocationCluster(clusterId));
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load the location cluster definition.');
+    errorMessage.value = toErrorMessage(error, t('loadLocationFailed'));
   } finally {
     loadingDetail.value = false;
   }
@@ -309,7 +308,7 @@ async function loadSelectedMaterialClusterMembers(): Promise<void> {
     materialClusterMembers.value = await clusterScopeInspectorService.getMaterialClusterMembers(clusterId);
     materialClusterMembersClusterId.value = clusterId;
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load active Material Cluster members.');
+    errorMessage.value = toErrorMessage(error, t('loadMaterialMembersFailed'));
   } finally {
     loadingMaterialClusterMembers.value = false;
   }
@@ -329,7 +328,7 @@ function addMaterialCharacteristicRule(): void {
   const characteristic = materialCharacteristics.value[0];
   const firstAttribute = characteristic?.listaAtributos[0];
   if (materialDraft.value === null || characteristic === undefined || firstAttribute === undefined) {
-    errorMessage.value = 'A published material characteristic with at least one value is required.';
+    errorMessage.value = t('characteristicRequired');
     return;
   }
   materialDraft.value.regraAlocacaoClusterDTOList.push({
@@ -412,7 +411,7 @@ function normalizePriority(snapshot: { priority: number | null }): void {
 
   if ((snapshot.priority as unknown) === '') snapshot.priority = null;
   if (snapshot.priority !== null && !Number.isInteger(snapshot.priority)) {
-    throw new Error('Cluster priority must be an integer when informed.');
+    throw new Error(t('priorityInvalid'));
   }
 }
 
@@ -423,7 +422,7 @@ function validateMaterialSnapshot(snapshot: CommunityMaterialClusterScope): void
     normalizeMaterialRule(rule);
     if (rule.criterio !== 'Characteristic') {
       if (!materialStatusOptions.includes(rule.caracteristicaDTO?.description as typeof materialStatusOptions[number])) {
-        throw new Error('Material rules must use Not Released, Regular, or Discontinued status.');
+        throw new Error(t('materialStatusInvalid'));
       }
       continue;
     }
@@ -432,7 +431,7 @@ function validateMaterialSnapshot(snapshot: CommunityMaterialClusterScope): void
     );
     const values = rule.caracteristicaDTO?.listaAtributos ?? [];
     if (characteristic === undefined || values.length === 0 || values.some((value) => !characteristic.listaAtributos.includes(value))) {
-      throw new Error('Select at least one value from a published material characteristic.');
+      throw new Error(t('characteristicValueInvalid'));
     }
   }
 }
@@ -443,10 +442,10 @@ function validateLocationSnapshot(snapshot: CommunityLocationClusterScope): void
   for (const rule of snapshot.regraAlocacaoClusterDTOList) {
     normalizeLocationRule(rule);
     if (rule.criterio === 'Location Type' && !locationTypeOptions.includes(rule.locationType as typeof locationTypeOptions[number])) {
-      throw new Error('Select one of the available location types.');
+      throw new Error(t('locationTypeInvalid'));
     }
     if (rule.criterio === 'Country / State' && (!rule.pais?.trim() || !rule.estado?.trim())) {
-      throw new Error('Country and state are required for a Country / State rule.');
+      throw new Error(t('countryStateRequired'));
     }
   }
 }
@@ -472,7 +471,7 @@ async function saveActiveDraft(): Promise<void> {
     if (isMaterial) validateMaterialSnapshot(draft as CommunityMaterialClusterScope);
     else validateLocationSnapshot(draft as CommunityLocationClusterScope);
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Review the cluster definition before saving.');
+    errorMessage.value = toErrorMessage(error, t('reviewDefinition'));
     return;
   }
 
@@ -496,9 +495,9 @@ async function saveActiveDraft(): Promise<void> {
       selectedLocationClusterId.value = savedId;
       await selectLocationCluster();
     }
-    resultMessage.value = `${isMaterial ? 'Material' : 'Location'} cluster saved and reloaded from the server.`;
+    resultMessage.value = t(isMaterial ? 'materialSaved' : 'locationSaved');
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to save the cluster definition.');
+    errorMessage.value = toErrorMessage(error, t('saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -511,7 +510,7 @@ function requestClusterDeletion(): void {
   pendingDeletion.value = {
     dimension: activeDimension.value,
     id: draft.id,
-    description: draft.description?.trim() || `${activeDimension.value === 'material' ? 'Material' : 'Location'} cluster #${draft.id}`,
+    description: draft.description?.trim() || `${t(activeDimension.value === 'material' ? 'materialCluster' : 'locationCluster')} #${draft.id}`,
   };
 }
 
@@ -538,9 +537,9 @@ async function confirmClusterDeletion(): Promise<void> {
     }
     pendingDeletion.value = null;
     await loadClusterDefinitionsAfterMutation();
-    resultMessage.value = `${deletion.dimension === 'material' ? 'Material' : 'Location'} cluster deleted and catalogs reloaded from the server.`;
+    resultMessage.value = t(deletion.dimension === 'material' ? 'materialDeleted' : 'locationDeleted');
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to delete the cluster. It may still be in use.');
+    errorMessage.value = toErrorMessage(error, t('deleteFailed'));
   } finally {
     deleting.value = false;
   }
@@ -556,7 +555,7 @@ async function loadSelectedLocationClusterMembers(): Promise<void> {
     locationClusterMembers.value = await clusterScopeInspectorService.getLocationClusterMembers(clusterId);
     locationClusterMembersClusterId.value = clusterId;
   } catch (error) {
-    errorMessage.value = toErrorMessage(error, 'Unable to load active Location Cluster members.');
+    errorMessage.value = toErrorMessage(error, t('loadLocationMembersFailed'));
   } finally {
     loadingLocationClusterMembers.value = false;
   }
@@ -569,21 +568,21 @@ onMounted(() => {
 
 <template>
   <DashboardPageLayout class="clustering-page">
-    <OfxPageHeader eyebrow="Configuration" title="Clustering" description="Create reusable material and location groups in one planning clustering scheme.">
+    <OfxPageHeader :eyebrow="t('configuration')" :title="t('title')" :description="t('introduction')">
       <template #actions>
-        <OfxButton variant="create" icon="new" type="button" :disabled="isBusy" @click="startCreation">New {{ activeDimension }} cluster</OfxButton>
+          <OfxButton variant="create" icon="new" type="button" :disabled="isBusy" @click="startCreation">{{ t(activeDimension === 'material' ? 'newMaterial' : 'newLocation') }}</OfxButton>
       </template>
     </OfxPageHeader>
 
     <p v-if="resultMessage" class="success-message" role="status">{{ resultMessage }}</p>
     <p v-if="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
 
-    <section class="clustering-workbench" aria-label="Cluster definition workspace">
-      <aside class="cluster-library" aria-label="Cluster selection">
+    <section class="clustering-workbench" :aria-label="t('workspace')">
+      <aside class="cluster-library" :aria-label="t('selection')">
         <div class="library-selectors">
           <OfxSelectField
             :model-value="activeDimension"
-            label="Dimension"
+            :label="t('dimension')"
             :options="dimensionOptions"
             :disabled="isBusy"
             :show-placeholder-option="false"
@@ -591,10 +590,10 @@ onMounted(() => {
           />
           <OfxSelectField
             v-model="selectedClusterValue"
-            label="Cluster"
+            :label="t('cluster')"
             :options="activeClusterOptions"
             :disabled="isBusy"
-            placeholder-label="Select a cluster"
+            :placeholder-label="t('selectCluster')"
           />
         </div>
 
@@ -603,41 +602,41 @@ onMounted(() => {
       <main class="cluster-editor" :aria-busy="isBusy">
         <template v-if="activeDimension === 'material' && materialDraft">
           <header class="editor-heading">
-            <div><p class="eyebrow">Material cluster {{ materialDraft.id === null ? '' : `#${materialDraft.id}` }}</p><h2>{{ materialDraft.id === null ? 'New material cluster' : materialDraft.description || 'Untitled material cluster' }}</h2></div>
-            <span class="dimension-tag">Material</span>
+            <div><p class="eyebrow">{{ t('materialCluster') }} {{ materialDraft.id === null ? '' : `#${materialDraft.id}` }}</p><h2>{{ materialDraft.id === null ? t('newMaterial') : materialDraft.description || t('untitledMaterial') }}</h2></div>
+            <span class="dimension-tag">{{ t('material') }}</span>
           </header>
-          <div class="definition-fields"><OfxTextField v-model="materialDraft.description" label="Description" :disabled="saving" maxlength="255" /><OfxTextField v-model.number="materialDraft.priority" label="Priority" :disabled="saving" type="number" /></div>
+          <div class="definition-fields"><OfxTextField v-model="materialDraft.description" :label="t('description')" :disabled="saving" maxlength="255" /><OfxTextField v-model.number="materialDraft.priority" :label="t('priority')" :disabled="saving" type="number" /></div>
           <section class="rules-section" aria-labelledby="material-rules-title">
-            <div class="rules-heading"><div><h3 id="material-rules-title">Membership rules</h3><p>Rules determine which materials belong to this cluster. Values in one characteristic are alternatives; separate rules are cumulative.</p></div><div class="rule-actions"><OfxButton variant="create" icon="add" type="button" :disabled="saving" @click="addMaterialRule">Add status</OfxButton><OfxButton variant="create" icon="add" type="button" :disabled="saving || materialCharacteristics.length === 0" @click="addMaterialCharacteristicRule">Add characteristic</OfxButton></div></div>
+            <div class="rules-heading"><div><h3 id="material-rules-title">{{ t('membershipRules') }}</h3><p>{{ t('materialRulesHelp') }}</p></div><div class="rule-actions"><OfxButton variant="create" icon="add" type="button" :disabled="saving" @click="addMaterialRule">{{ t('addStatus') }}</OfxButton><OfxButton variant="create" icon="add" type="button" :disabled="saving || materialCharacteristics.length === 0" @click="addMaterialCharacteristicRule">{{ t('addCharacteristic') }}</OfxButton></div></div>
             <article v-for="(rule, index) in materialDraft.regraAlocacaoClusterDTOList" :key="rule.id ?? `new-material-rule-${index}`" class="rule-card">
               <template v-if="rule.id !== null"><div class="rule-summary"><span>{{ formatCriterion(rule.criterio) }}</span><strong>{{ materialRuleSubject(rule) }}</strong><div class="value-tags"><em v-for="value in materialRuleValues(rule)" :key="value">{{ value }}</em></div></div></template>
-              <template v-else><div class="rule-inputs"><OfxSelectField v-model="rule.criterio" label="Criterion" :options="materialCriterionOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeMaterialRule(rule)" /><template v-if="rule.criterio === 'Characteristic' || rule.criterio === 'CARACTERISTICA'"><OfxSelectField v-model="rule.caracteristicaDTO!.caracteristicaId" label="Characteristic" :options="materialCharacteristicOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="selectMaterialCharacteristic(rule)" /><OfxEntityMultiSelect :model-value="rule.caracteristicaDTO!.listaAtributos ?? []" label="Values" :options="materialRuleValueOptions(rule)" :disabled="saving" placeholder="Select values" @update:model-value="rule.caracteristicaDTO!.listaAtributos = $event" /></template><OfxSelectField v-else v-model="rule.caracteristicaDTO!.description" label="Status" :options="materialStatusFieldOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeMaterialRule(rule)" /></div></template>
-              <OfxButton variant="danger" icon="delete" size="compact" type="button" :disabled="saving" @click="removeMaterialRule(index)">Remove</OfxButton>
+              <template v-else><div class="rule-inputs"><OfxSelectField v-model="rule.criterio" :label="t('criterion')" :options="materialCriterionOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeMaterialRule(rule)" /><template v-if="rule.criterio === 'Characteristic' || rule.criterio === 'CARACTERISTICA'"><OfxSelectField v-model="rule.caracteristicaDTO!.caracteristicaId" :label="t('characteristic')" :options="materialCharacteristicOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="selectMaterialCharacteristic(rule)" /><OfxEntityMultiSelect :model-value="rule.caracteristicaDTO!.listaAtributos ?? []" :label="t('values')" :options="materialRuleValueOptions(rule)" :disabled="saving" :placeholder="t('selectValues')" @update:model-value="rule.caracteristicaDTO!.listaAtributos = $event" /></template><OfxSelectField v-else v-model="rule.caracteristicaDTO!.description" :label="t('status')" :options="materialStatusFieldOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeMaterialRule(rule)" /></div></template>
+              <OfxButton variant="danger" icon="delete" size="compact" type="button" :disabled="saving" @click="removeMaterialRule(index)">{{ t('remove') }}</OfxButton>
             </article>
-            <p v-if="materialDraft.regraAlocacaoClusterDTOList.length === 0" class="empty-rules">Add a rule to define this material cluster.</p>
+            <p v-if="materialDraft.regraAlocacaoClusterDTOList.length === 0" class="empty-rules">{{ t('emptyMaterialRules') }}</p>
           </section>
         </template>
 
         <template v-else-if="activeDimension === 'location' && locationDraft">
-          <header class="editor-heading"><div><p class="eyebrow">Location cluster {{ locationDraft.id === null ? '' : `#${locationDraft.id}` }}</p><h2>{{ locationDraft.id === null ? 'New location cluster' : locationDraft.description || 'Untitled location cluster' }}</h2></div><span class="dimension-tag">Location</span></header>
-          <div class="definition-fields"><OfxTextField v-model="locationDraft.description" label="Description" :disabled="saving" maxlength="255" /><OfxTextField v-model.number="locationDraft.priority" label="Priority" :disabled="saving" type="number" /></div>
-          <section class="rules-section" aria-labelledby="location-rules-title"><div class="rules-heading"><div><h3 id="location-rules-title">Membership rules</h3><p>Rules determine which locations belong to this cluster.</p></div><OfxButton variant="create" icon="add" type="button" :disabled="saving" @click="addLocationRule">Add location rule</OfxButton></div>
-            <article v-for="(rule, index) in locationDraft.regraAlocacaoClusterDTOList" :key="rule.id ?? `new-location-rule-${index}`" class="rule-card"><template v-if="rule.id !== null"><div class="rule-summary"><span>{{ formatCriterion(rule.criterio) }}</span><strong>{{ locationRuleValue(rule) }}</strong></div></template><template v-else><div class="rule-inputs location-rule-inputs"><OfxSelectField v-model="rule.criterio" label="Criterion" :options="locationCriterionOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeLocationRule(rule)" /><OfxSelectField v-if="rule.criterio === 'Location Type'" v-model="rule.locationType" label="Location type" :options="locationTypeFieldOptions" :disabled="saving" :show-placeholder-option="false" /><template v-else><OfxTextField v-model="rule.pais" label="Country" :disabled="saving" maxlength="50" /><OfxTextField v-model="rule.estado" label="State" :disabled="saving" maxlength="50" /></template></div></template><OfxButton variant="danger" icon="delete" size="compact" type="button" :disabled="saving" @click="removeLocationRule(index)">Remove</OfxButton></article>
-            <p v-if="locationDraft.regraAlocacaoClusterDTOList.length === 0" class="empty-rules">Add a rule to define this location cluster.</p>
+          <header class="editor-heading"><div><p class="eyebrow">{{ t('locationCluster') }} {{ locationDraft.id === null ? '' : `#${locationDraft.id}` }}</p><h2>{{ locationDraft.id === null ? t('newLocation') : locationDraft.description || t('untitledLocation') }}</h2></div><span class="dimension-tag">{{ t('location') }}</span></header>
+          <div class="definition-fields"><OfxTextField v-model="locationDraft.description" :label="t('description')" :disabled="saving" maxlength="255" /><OfxTextField v-model.number="locationDraft.priority" :label="t('priority')" :disabled="saving" type="number" /></div>
+          <section class="rules-section" aria-labelledby="location-rules-title"><div class="rules-heading"><div><h3 id="location-rules-title">{{ t('membershipRules') }}</h3><p>{{ t('locationRulesHelp') }}</p></div><OfxButton variant="create" icon="add" type="button" :disabled="saving" @click="addLocationRule">{{ t('addLocationRule') }}</OfxButton></div>
+            <article v-for="(rule, index) in locationDraft.regraAlocacaoClusterDTOList" :key="rule.id ?? `new-location-rule-${index}`" class="rule-card"><template v-if="rule.id !== null"><div class="rule-summary"><span>{{ formatCriterion(rule.criterio) }}</span><strong>{{ locationRuleValue(rule) }}</strong></div></template><template v-else><div class="rule-inputs location-rule-inputs"><OfxSelectField v-model="rule.criterio" :label="t('criterion')" :options="locationCriterionOptions" :disabled="saving" :show-placeholder-option="false" @update:model-value="normalizeLocationRule(rule)" /><OfxSelectField v-if="rule.criterio === 'Location Type'" v-model="rule.locationType" :label="t('locationType')" :options="locationTypeFieldOptions" :disabled="saving" :show-placeholder-option="false" /><template v-else><OfxTextField v-model="rule.pais" :label="t('country')" :disabled="saving" maxlength="50" /><OfxTextField v-model="rule.estado" :label="t('state')" :disabled="saving" maxlength="50" /></template></div></template><OfxButton variant="danger" icon="delete" size="compact" type="button" :disabled="saving" @click="removeLocationRule(index)">{{ t('remove') }}</OfxButton></article>
+            <p v-if="locationDraft.regraAlocacaoClusterDTOList.length === 0" class="empty-rules">{{ t('emptyLocationRules') }}</p>
           </section>
         </template>
 
-        <section v-else-if="loading || loadingDetail" class="empty-editor" role="status"><p>Loading cluster definition…</p></section>
-        <section v-else class="empty-editor"><p class="eyebrow">Cluster definition</p><h2>Start with a cluster</h2><p>Select a cluster or create a new {{ activeDimension }} cluster.</p><OfxButton variant="create" icon="new" type="button" :disabled="isBusy" @click="startCreation">New {{ activeDimension }} cluster</OfxButton></section>
+        <section v-else-if="loading || loadingDetail" class="empty-editor" role="status"><p>{{ t('loadingDefinition') }}</p></section>
+        <section v-else class="empty-editor"><p class="eyebrow">{{ t('definition') }}</p><h2>{{ t('start') }}</h2><p>{{ t(activeDimension === 'material' ? 'chooseMaterial' : 'chooseLocation') }}</p><OfxButton variant="create" icon="new" type="button" :disabled="isBusy" @click="startCreation">{{ t(activeDimension === 'material' ? 'newMaterial' : 'newLocation') }}</OfxButton></section>
 
-        <footer v-if="activeDraft" class="editor-actions"><OfxButton variant="danger" icon="delete" v-if="activeDraft.id !== null" class="cluster-delete-button" type="button" :disabled="saving" @click="requestClusterDeletion">Delete cluster</OfxButton><OfxButton variant="primary" icon="save" class="save-button" type="button" :disabled="isBusy" @click="void saveActiveDraft()">{{ saving ? 'Saving…' : 'Save cluster' }}</OfxButton></footer>
+        <footer v-if="activeDraft" class="editor-actions"><OfxButton variant="danger" icon="delete" v-if="activeDraft.id !== null" class="cluster-delete-button" type="button" :disabled="saving" @click="requestClusterDeletion">{{ t('deleteCluster') }}</OfxButton><OfxButton variant="primary" icon="save" class="save-button" type="button" :disabled="isBusy" @click="void saveActiveDraft()">{{ saving ? t('saving') : t('saveCluster') }}</OfxButton></footer>
 
-        <section v-if="activeDimension === 'material' && selectedMaterialCluster" class="members-section"><div><p class="eyebrow">Cluster members</p><h3>Materials in this cluster</h3><p>Members reflect the saved definition. Save changes to update membership.</p></div><p v-if="loadingMaterialClusterMembers" class="snapshot-status">Loading materials…</p><div v-else-if="hasMaterialClusterMembersSnapshot" class="members-table"><OfxDataTable v-if="materialMemberRows.length" :rows="materialMemberRows" :columns="materialMemberColumns" row-key="rowKey" :dense="true" :page-size="10" text-size="xs" export-base-name="cluster-material-members" /><p v-else>No active materials were returned.</p></div><OfxButton variant="secondary" icon="open" v-else type="button" :disabled="isBusy" @click="void loadSelectedMaterialClusterMembers()">Load members</OfxButton></section>
-        <section v-if="activeDimension === 'location' && selectedLocationCluster" class="members-section"><div><p class="eyebrow">Cluster members</p><h3>Locations in this cluster</h3><p>Members reflect the saved definition. Save changes to update membership.</p></div><OfxButton variant="secondary" icon="open" v-if="!hasLocationClusterMembersSnapshot" type="button" :disabled="loadingLocationClusterMembers || isBusy" @click="void loadSelectedLocationClusterMembers()">{{ loadingLocationClusterMembers ? 'Loading…' : 'Load members' }}</OfxButton><p v-else class="snapshot-status">Member snapshot loaded.</p><div v-if="hasLocationClusterMembersSnapshot" class="members-table"><OfxDataTable v-if="locationMemberRows.length" :rows="locationMemberRows" :columns="locationMemberColumns" row-key="rowKey" :dense="true" :page-size="10" text-size="xs" export-base-name="cluster-location-members" /><p v-else>No active locations were returned.</p></div></section>
+        <section v-if="activeDimension === 'material' && selectedMaterialCluster" class="members-section"><div><p class="eyebrow">{{ t('members') }}</p><h3>{{ t('materialsInCluster') }}</h3><p>{{ t('membersHelp') }}</p></div><p v-if="loadingMaterialClusterMembers" class="snapshot-status">{{ t('loadingMaterials') }}</p><div v-else-if="hasMaterialClusterMembersSnapshot" class="members-table"><OfxDataTable v-if="materialMemberRows.length" :rows="materialMemberRows" :columns="materialMemberColumns" row-key="rowKey" :dense="true" :page-size="10" text-size="xs" export-base-name="cluster-material-members" /><p v-else>{{ t('noMaterials') }}</p></div><OfxButton variant="secondary" icon="open" v-else type="button" :disabled="isBusy" @click="void loadSelectedMaterialClusterMembers()">{{ t('loadMembers') }}</OfxButton></section>
+        <section v-if="activeDimension === 'location' && selectedLocationCluster" class="members-section"><div><p class="eyebrow">{{ t('members') }}</p><h3>{{ t('locationsInCluster') }}</h3><p>{{ t('membersHelp') }}</p></div><OfxButton variant="secondary" icon="open" v-if="!hasLocationClusterMembersSnapshot" type="button" :disabled="loadingLocationClusterMembers || isBusy" @click="void loadSelectedLocationClusterMembers()">{{ loadingLocationClusterMembers ? t('loading') : t('loadMembers') }}</OfxButton><p v-else class="snapshot-status">{{ t('membersLoaded') }}</p><div v-if="hasLocationClusterMembersSnapshot" class="members-table"><OfxDataTable v-if="locationMemberRows.length" :rows="locationMemberRows" :columns="locationMemberColumns" row-key="rowKey" :dense="true" :page-size="10" text-size="xs" export-base-name="cluster-location-members" /><p v-else>{{ t('noLocations') }}</p></div></section>
       </main>
     </section>
 
-    <section v-if="pendingDeletion" class="delete-confirmation" role="dialog" aria-modal="true" aria-labelledby="delete-cluster-title"><div><p class="eyebrow">Confirm deletion</p><h2 id="delete-cluster-title">Delete this cluster?</h2><p><strong>{{ pendingDeletion.description }}</strong> will be sent to the server for deletion. Linked plans and records are not removed by this page.</p></div><div><OfxButton variant="secondary" icon="close" type="button" :disabled="deleting" @click="pendingDeletion = null">Keep cluster</OfxButton><OfxButton variant="danger" icon="delete" type="button" :disabled="deleting" @click="void confirmClusterDeletion()">{{ deleting ? 'Deleting…' : 'Delete cluster' }}</OfxButton></div></section>
+    <section v-if="pendingDeletion" class="delete-confirmation" role="dialog" aria-modal="true" aria-labelledby="delete-cluster-title"><div><p class="eyebrow">{{ t('confirmDeletion') }}</p><h2 id="delete-cluster-title">{{ t('deleteQuestion') }}</h2><p><strong>{{ pendingDeletion.description }}</strong> — {{ t('deleteHelp') }}</p></div><div><OfxButton variant="secondary" icon="close" type="button" :disabled="deleting" @click="pendingDeletion = null">{{ t('keepCluster') }}</OfxButton><OfxButton variant="danger" icon="delete" type="button" :disabled="deleting" @click="void confirmClusterDeletion()">{{ deleting ? t('deleting') : t('deleteCluster') }}</OfxButton></div></section>
   </DashboardPageLayout>
 </template>
 

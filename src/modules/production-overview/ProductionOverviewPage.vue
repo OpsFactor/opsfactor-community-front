@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { localizeProductionPivotLabel, localizeProductionPivotRows, remapProductionPivotFilter } from '@opsfactor/front-core';
+import { i18n } from '@/app/i18n';
+import { useI18n } from 'vue-i18n';
+import { productionOverviewMessages } from './production-overview-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
@@ -70,6 +74,8 @@ interface ResourceDetailSelection {
   periodLabel: string;
 }
 
+const { t } = useI18n({ useScope: 'local', messages: productionOverviewMessages });
+
 const supplyPlans = ref<SupplyPlanOption[]>([]);
 const unitOfMeasureIds = ref<string[]>([]);
 const materials = ref<NamedOption[]>([]);
@@ -77,7 +83,7 @@ const locations = ref<NamedOption[]>([]);
 const supplyPlanId = ref<number | null>(null);
 const uomId = ref('');
 const reportedUom = ref('');
-const reportUomLabel = computed(() => reportedUom.value === '__SUM_OF_BASE_UOMS__' ? 'Multiple UOMs' : reportedUom.value);
+const reportUomLabel = computed(() => reportedUom.value === '__SUM_OF_BASE_UOMS__' ? t('multipleUOMs') : reportedUom.value);
 const selectedMaterialIds = ref<string[]>([]);
 const selectedLocationIds = ref<string[]>([]);
 const selectedProductionResourceIds = ref<string[]>([]);
@@ -103,15 +109,15 @@ const canLoadOverview = computed(() => (
 const activeMaterials = computed(() => materials.value.filter((option) => option.active !== false));
 const activeLocations = computed(() => locations.value.filter((option) => option.active !== false));
 const supplyPlanOptions = computed(() => [
-  { label: 'Select a supply plan version', value: '' },
+  { label: t('selectASupplyPlanVersion'), value: '' },
   ...supplyPlans.value.map((supplyPlan) => ({
     label: supplyPlanLabel(supplyPlan),
     value: String(supplyPlan.supplyPlanId),
   })),
 ]);
 const unitOfMeasureOptions = computed(() => [
-  { label: 'Select a unit of measure', value: '' },
-  { label: 'Sum of Base UOMs', value: '__SUM_OF_BASE_UOMS__' },
+  { label: t('selectAUnitOfMeasure'), value: '' },
+  { label: t('sumOfBaseUOMs'), value: '__SUM_OF_BASE_UOMS__' },
   ...unitOfMeasureIds.value.map((unitOfMeasureId) => ({ label: unitOfMeasureId, value: unitOfMeasureId })),
 ]);
 const locationOptions = computed(() => activeLocations.value.map((location) => ({
@@ -173,13 +179,13 @@ const summaryCards = computed(() => {
     return total / periodCount;
   };
   const selectedUomLabel = reportUomLabel.value;
-  const formatAverage = (value: number | undefined) => value === undefined ? 'Not available' : `${Math.round(value).toLocaleString('en-US')} ${selectedUomLabel}`.trim();
+  const formatAverage = (value: number | undefined) => value === undefined ? t('notAvailable') : `${Math.round(value).toLocaleString(i18n.global.locale.value)} ${selectedUomLabel}`.trim();
 
   return [
-    { label: 'Avg Constrained Met Demand', value: formatAverage(averageByPeriod('constrainedDirectDemand')), tone: 'success' as const },
-    { label: 'Avg Constrained Production', value: formatAverage(averageByPeriod('constrainedProduction')), tone: 'default' as const },
-    { label: 'Avg Unconstrained Met Demand', value: formatAverage(averageByPeriod('unconstrainedDirectDemand')), tone: 'default' as const },
-    { label: 'Avg Unconstrained Production', value: formatAverage(averageByPeriod('unconstrainedProduction')), tone: 'default' as const },
+    { label: t('avgConstrainedMetDemand'), value: formatAverage(averageByPeriod('constrainedDirectDemand')), tone: 'success' as const },
+    { label: t('avgConstrainedProduction'), value: formatAverage(averageByPeriod('constrainedProduction')), tone: 'default' as const },
+    { label: t('avgUnconstrainedMetDemand'), value: formatAverage(averageByPeriod('unconstrainedDirectDemand')), tone: 'default' as const },
+    { label: t('avgUnconstrainedProduction'), value: formatAverage(averageByPeriod('unconstrainedProduction')), tone: 'default' as const },
   ];
 });
 
@@ -202,11 +208,11 @@ function buildVolumeOption(plan: 'constrained' | 'unconstrained') {
     xAxis: { type: 'category', data: periodLabels.value },
     yAxis: { type: 'value', name: reportUomLabel.value },
     series: [
-      ...(seriesAvailability.value[`${prefix}Inventory` as keyof typeof seriesAvailability.value] ? [{ name: 'Stock', type: 'line', smooth: false, data: sumForPeriod(`${prefix}Inventory` as keyof QuantityRow), lineStyle: { color: '#7aa2ff', width: 2 }, itemStyle: { color: '#7aa2ff' } }] : []),
-      ...(seriesAvailability.value[`${prefix}DirectDemand` as keyof typeof seriesAvailability.value] ? [{ name: 'Direct demand', type: 'bar', stack: plan, data: sumForPeriod(`${prefix}DirectDemand` as keyof QuantityRow), itemStyle: { color: '#ff7f66' }, barMaxWidth: 18 }] : []),
-      ...(seriesAvailability.value[`${prefix}IndirectDemand` as keyof typeof seriesAvailability.value] ? [{ name: 'Indirect demand', type: 'bar', stack: plan, data: sumForPeriod(`${prefix}IndirectDemand` as keyof QuantityRow), itemStyle: { color: '#f4b860' }, barMaxWidth: 18 }] : []),
-      ...(seriesAvailability.value[`${prefix}Inbound` as keyof typeof seriesAvailability.value] ? [{ name: 'Inbound', type: 'line', smooth: false, data: sumForPeriod(`${prefix}Inbound` as keyof QuantityRow), lineStyle: { color: '#8b7cff', width: 2 }, itemStyle: { color: '#8b7cff' } }] : []),
-      ...(seriesAvailability.value[`${prefix}Production` as keyof typeof seriesAvailability.value] ? [{ name: 'Production', type: 'line', smooth: false, data: sumForPeriod(`${prefix}Production` as keyof QuantityRow), lineStyle: { color: '#3ad6bf', width: 3 }, itemStyle: { color: '#3ad6bf' } }] : []),
+      ...(seriesAvailability.value[`${prefix}Inventory` as keyof typeof seriesAvailability.value] ? [{ name: t('stock'), type: 'line', smooth: false, data: sumForPeriod(`${prefix}Inventory` as keyof QuantityRow), lineStyle: { color: '#7aa2ff', width: 2 }, itemStyle: { color: '#7aa2ff' } }] : []),
+      ...(seriesAvailability.value[`${prefix}DirectDemand` as keyof typeof seriesAvailability.value] ? [{ name: t('directDemand'), type: 'bar', stack: plan, data: sumForPeriod(`${prefix}DirectDemand` as keyof QuantityRow), itemStyle: { color: '#ff7f66' }, barMaxWidth: 18 }] : []),
+      ...(seriesAvailability.value[`${prefix}IndirectDemand` as keyof typeof seriesAvailability.value] ? [{ name: t('indirectDemand'), type: 'bar', stack: plan, data: sumForPeriod(`${prefix}IndirectDemand` as keyof QuantityRow), itemStyle: { color: '#f4b860' }, barMaxWidth: 18 }] : []),
+      ...(seriesAvailability.value[`${prefix}Inbound` as keyof typeof seriesAvailability.value] ? [{ name: t('inbound'), type: 'line', smooth: false, data: sumForPeriod(`${prefix}Inbound` as keyof QuantityRow), lineStyle: { color: '#8b7cff', width: 2 }, itemStyle: { color: '#8b7cff' } }] : []),
+      ...(seriesAvailability.value[`${prefix}Production` as keyof typeof seriesAvailability.value] ? [{ name: t('production'), type: 'line', smooth: false, data: sumForPeriod(`${prefix}Production` as keyof QuantityRow), lineStyle: { color: '#3ad6bf', width: 3 }, itemStyle: { color: '#3ad6bf' } }] : []),
     ],
   };
 
@@ -236,6 +242,15 @@ const pivotRows = computed(() => quantityRows.value.flatMap((row) => [
     value: numericValue,
   }];
 })));
+
+/** Translate only the presentation projection, leaving canonical dimensions intact. */
+const displayedPivotRows = computed(() => localizeProductionPivotRows(pivotRows.value, i18n.global.locale.value));
+
+/** Map existing pivot filters to the labels in the newly selected language. */
+function mapPivotFilter(field: string, operator: string, value: unknown, previousLocale: string | undefined,
+                        targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) {
+  return remapProductionPivotFilter(field, operator, value, targetLocale ?? 'en', rows, previousLocale);
+}
 
 /** Joins the two independently published physical blocks by their fixed Community identity. */
 const quantityRows = computed<QuantityRow[]>(() => {
@@ -383,16 +398,16 @@ function buildOccupationOption(plan: 'constrained' | 'unconstrained') {
     grid: { top: 42, right: 42, bottom: 28, left: 42 },
     xAxis: { type: 'category', data: periodLabels.value },
     yAxis: [
-      { type: 'value', name: 'Hours' },
+      { type: 'value', name: t('hours') },
       // The secondary production axis provides a distinct physical scale.
       // Its grid must stay hidden, otherwise both axis tick grids overlap and
       // produce the extra horizontal lines visible in the dashboard.
       { type: 'value', name: reportUomLabel.value, splitLine: { show: false } },
     ],
     series: [
-      { name: 'Total capacity', type: 'bar', data: capacity, itemStyle: { color: 'rgba(185,194,217,0.55)' }, barMaxWidth: 18, yAxisIndex: 0 },
-      { name: 'Allocated capacity', type: 'line', smooth: false, data: occupation, lineStyle: { color: '#ff8a65', width: 3 }, itemStyle: { color: '#ff8a65' }, yAxisIndex: 0 },
-      { name: 'Production', type: 'line', smooth: false, data: production, lineStyle: { color: '#5b8cff', width: 2 }, itemStyle: { color: '#5b8cff' }, yAxisIndex: 1 },
+      { name: t('totalCapacity'), type: 'bar', data: capacity, itemStyle: { color: 'rgba(185,194,217,0.55)' }, barMaxWidth: 18, yAxisIndex: 0 },
+      { name: t('allocatedCapacity'), type: 'line', smooth: false, data: occupation, lineStyle: { color: '#ff8a65', width: 3 }, itemStyle: { color: '#ff8a65' }, yAxisIndex: 0 },
+      { name: t('production'), type: 'line', smooth: false, data: production, lineStyle: { color: '#5b8cff', width: 2 }, itemStyle: { color: '#5b8cff' }, yAxisIndex: 1 },
     ],
   };
 
@@ -410,8 +425,8 @@ function toCapacityPercent(occupation: number, capacity: number | undefined): nu
 }
 
 const resourceColumns = computed<OfxTableColumn[]>(() => [
-  { field: 'location', header: 'Location', width: '18%', dataType: 'text' },
-  { field: 'resource', header: 'Production resource', width: '20%', dataType: 'text' },
+  { field: 'location', header: t('location'), width: '18%', dataType: 'text' },
+  { field: 'resource', header: t('productionResource'), width: '20%', dataType: 'text' },
   ...periodLabels.value.map((periodLabel, periodIndex) => ({
     field: `period-${periodIndex}`,
     header: periodLabel,
@@ -448,21 +463,21 @@ function buildResourceGridRows(plan: 'constrained' | 'unconstrained'): Record<st
 const constrainedResourceRows = computed(() => buildResourceGridRows('constrained'));
 const unconstrainedResourceRows = computed(() => buildResourceGridRows('unconstrained'));
 
-const resourceDetailColumns: OfxTableColumn[] = [
-  { field: 'outputMaterialId', header: 'Material', width: '140', minWidth: 130, dataType: 'text' },
-  { field: 'outputMaterialDescription', header: 'Description', width: '180', minWidth: 160, dataType: 'text' },
-  { field: 'productionVersionId', header: 'Production version', width: '150', minWidth: 140, dataType: 'text' },
-  { field: 'routingId', header: 'Routing', width: '130', minWidth: 120, dataType: 'text' },
-  { field: 'billOfMaterialsId', header: 'BOM', width: '130', minWidth: 120, dataType: 'text' },
-  { field: 'unitOfMeasureId', header: 'UOM', width: '90', minWidth: 80, dataType: 'text' },
-  { field: 'unconstrainedQuantity', header: 'Unrestricted qty', width: '140', minWidth: 130, dataType: 'number-2', align: 'right' },
-  { field: 'constrainedQuantity', header: 'Restricted qty', width: '130', minWidth: 120, dataType: 'number-2', align: 'right' },
-  { field: 'workPlanQuantity', header: 'Work plan qty', width: '130', minWidth: 120, dataType: 'number-2', align: 'right' },
-  { field: 'resourceCapacityUnitOfMeasureId', header: 'Capacity UOM', width: '110', minWidth: 100, dataType: 'text' },
-  { field: 'unconstrainedHours', header: 'Unrestricted consumption', width: '180', minWidth: 170, dataType: 'number-2', align: 'right' },
-  { field: 'constrainedHours', header: 'Restricted consumption', width: '170', minWidth: 160, dataType: 'number-2', align: 'right' },
-  { field: 'workPlanHours', header: 'Work plan consumption', width: '170', minWidth: 160, dataType: 'number-2', align: 'right' },
-];
+const resourceDetailColumns = computed<OfxTableColumn[]>(() => [
+  { field: 'outputMaterialId', header: t('material'), width: '140', minWidth: 130, dataType: 'text' },
+  { field: 'outputMaterialDescription', header: t('description'), width: '180', minWidth: 160, dataType: 'text' },
+  { field: 'productionVersionId', header: t('productionVersion'), width: '150', minWidth: 140, dataType: 'text' },
+  { field: 'routingId', header: t('routing'), width: '130', minWidth: 120, dataType: 'text' },
+  { field: 'billOfMaterialsId', header: t('bom'), width: '130', minWidth: 120, dataType: 'text' },
+  { field: 'unitOfMeasureId', header: t('uom'), width: '90', minWidth: 80, dataType: 'text' },
+  { field: 'unconstrainedQuantity', header: t('unrestrictedQty'), width: '140', minWidth: 130, dataType: 'number-2', align: 'right' },
+  { field: 'constrainedQuantity', header: t('restrictedQty'), width: '130', minWidth: 120, dataType: 'number-2', align: 'right' },
+  { field: 'workPlanQuantity', header: t('workPlanQty'), width: '130', minWidth: 120, dataType: 'number-2', align: 'right' },
+  { field: 'resourceCapacityUnitOfMeasureId', header: t('capacityUom'), width: '110', minWidth: 100, dataType: 'text' },
+  { field: 'unconstrainedHours', header: t('unrestrictedConsumption'), width: '180', minWidth: 170, dataType: 'number-2', align: 'right' },
+  { field: 'constrainedHours', header: t('restrictedConsumption'), width: '170', minWidth: 160, dataType: 'number-2', align: 'right' },
+  { field: 'workPlanHours', header: t('workPlanConsumption'), width: '170', minWidth: 160, dataType: 'number-2', align: 'right' },
+]);
 
 const resourceDetailRows = computed<Record<string, unknown>[]>(() => resourceDetail.value?.rows.map((row, index) => ({
   rowKey: `${row.outputMaterialId}::${row.productionVersionId ?? 'no-version'}::${row.routingId}::${row.billOfMaterialsId}::${index}`,
@@ -478,31 +493,31 @@ const resourceDetailSummaryCards = computed(() => {
   const detail = resourceDetail.value;
   const capacityUnitOfMeasureId = detail?.resourceCapacityUnitOfMeasureId || 'Hours';
   const availableCapacityLabel = capacityUnitOfMeasureId === 'Hours'
-    ? 'Available hours'
-    : 'Available capacity';
+    ? t('availableHours')
+    : t('availableCapacity');
 
   return [
     {
-      label: 'Production line',
+      label: t('productionLine'),
       value: selection.productionResourceId,
       detail: detail?.productionResourceDescription ?? '',
     },
     {
-      label: 'Location',
+      label: t('location'),
       value: selection.locationId,
       detail: detail?.locationDescription ?? '',
     },
     {
-      label: 'Period',
-      value: selection.periodLabel,
+      label: t('period'),
+      value: periodLabels.value[selection.periodIndex] ?? selection.periodLabel,
       detail: '',
     },
     {
       label: availableCapacityLabel,
       value: detail
         ? formatValue(detail.availableCapacityInHoursOrQuantity ?? undefined)
-        : 'Loading…',
-      detail: capacityUnitOfMeasureId,
+        : t('loading'),
+      detail: capacityUnitOfMeasureId === 'Hours' ? t('hours') : capacityUnitOfMeasureId,
     },
   ];
 
@@ -536,10 +551,10 @@ function summarizeBucket(period: string, bucketSize: string | null | undefined):
 
   const bucket = String(bucketSize ?? '').toLowerCase();
   if (bucket.includes('month') || bucket.includes('mensal')) {
-    return new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit' }).format(date);
+    return new Intl.DateTimeFormat(i18n.global.locale.value, { month: 'short', year: '2-digit' }).format(date);
   }
 
-  return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: 'short' }).format(date);
+  return new Intl.DateTimeFormat(i18n.global.locale.value, { day: '2-digit', month: 'short' }).format(date);
 
 }
 
@@ -547,7 +562,7 @@ function formatValue(value: number | undefined): string {
 
   return value === undefined || !Number.isFinite(value)
     ? '—'
-    : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+    : new Intl.NumberFormat(i18n.global.locale.value, { maximumFractionDigits: 2 }).format(value);
 
 }
 
@@ -563,7 +578,7 @@ async function loadSelectors(): Promise<void> {
     materials.value = selectors.materials;
     locations.value = selectors.locations;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load Production Overview selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('selectorsError');
   } finally {
     isLoadingSelectors.value = false;
   }
@@ -589,7 +604,7 @@ async function loadOverview(): Promise<void> {
     });
     reportedUom.value = requestedUom;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load Production Overview.';
+    errorMessage.value = error instanceof Error ? error.message : t('overviewError');
   } finally {
     isLoadingOverview.value = false;
   }
@@ -627,7 +642,7 @@ async function loadResourceDetail(row: ResourceRow): Promise<void> {
 
     resourceDetailErrorMessage.value = error instanceof Error
       ? error.message
-      : 'Unable to load Production Overview resource detail.';
+      : t('detailError');
   } finally {
     if (requestId === resourceDetailRequestId) {
       isLoadingResourceDetail.value = false;
@@ -694,68 +709,68 @@ onMounted(loadSelectors);
 
 <template>
   <DashboardPageLayout class="occupation-volumes-page">
-    <OfxPageHeader eyebrow="Production" title="Production Overview" />
+    <OfxPageHeader :eyebrow="t('production')" :title="t('productionOverview')" />
 
-    <div v-if="isLoadingSelectors" class="dashboard-state">Loading report selectors…</div>
+    <div v-if="isLoadingSelectors" class="dashboard-state">{{ t('loadingReportSelectors') }}…</div>
     <p v-else-if="errorMessage && !overview" class="error" role="alert">{{ errorMessage }}</p>
 
     <template v-else>
       <div class="dashboard-selection-grid">
-        <OfxSectionCard title="Supply Plan Selection" description="Select a Supply Plan version and unit of measure, then open the dashboard.">
+        <OfxSectionCard :title="t('supplyPlanSelection')" :description="t('selectASupplyPlanVersionAndUnitOfMeasureThenOpenTheDashboard')">
           <div class="selector-grid">
-            <OfxSelectField label="Supply plan version" :model-value="supplyPlanId === null ? '' : String(supplyPlanId)" :options="supplyPlanOptions" @update:model-value="supplyPlanId = $event ? Number($event) : null" />
-            <OfxSelectField label="Unit of measure" :model-value="uomId" :options="unitOfMeasureOptions" @update:model-value="uomId = String($event)" />
-            <div class="selector-actions"><OfxButton variant="secondary" icon="open" :disabled="!canLoadOverview || isLoadingOverview" @click="loadOverview">{{ isLoadingOverview ? 'Loading…' : 'Open Dashboard' }}</OfxButton></div>
+            <OfxSelectField :label="t('supplyPlanVersion')" :model-value="supplyPlanId === null ? '' : String(supplyPlanId)" :options="supplyPlanOptions" @update:model-value="supplyPlanId = $event ? Number($event) : null" />
+            <OfxSelectField :label="t('unitOfMeasure')" :model-value="uomId" :options="unitOfMeasureOptions" @update:model-value="uomId = String($event)" />
+            <div class="selector-actions"><OfxButton variant="secondary" icon="open" :disabled="!canLoadOverview || isLoadingOverview" @click="loadOverview">{{ isLoadingOverview ? t('loading') : t('openDashboard') }}</OfxButton></div>
           </div>
         </OfxSectionCard>
 
-        <OfxSectionCard title="Selection - locations and materials" description="Refine the loaded dashboard by location and material. Leave a filter empty to keep all values.">
+        <OfxSectionCard :title="t('selectionLocationsAndMaterials')" :description="t('scopeHelp')">
           <div class="selector-grid">
-            <OfxEntityMultiSelect v-model="selectedLocationIds" label="Locations" :options="locationOptions" placeholder="All locations selected" />
-            <OfxEntityMultiSelect v-model="selectedMaterialIds" label="Materials" :options="materialOptions" placeholder="All materials selected" />
+            <OfxEntityMultiSelect v-model="selectedLocationIds" :label="t('locations')" :options="locationOptions" :placeholder="t('allLocationsSelected')" />
+            <OfxEntityMultiSelect v-model="selectedMaterialIds" :label="t('materials')" :options="materialOptions" :placeholder="t('allMaterials')" />
           </div>
         </OfxSectionCard>
       </div>
 
       <p v-if="errorMessage && overview" class="error" role="alert">{{ errorMessage }}</p>
-      <OfxEmptyState v-if="errorMessage && !overview && !isLoadingOverview" title="Production data unavailable" :description="errorMessage" />
-      <OfxEmptyState v-else-if="!overview && !isLoadingOverview" title="Select plan and unit to open the dashboard" description="Choose a Supply Plan version and unit of measure, then click Open Dashboard." />
-      <div v-else-if="isLoadingOverview" class="dashboard-state">Running the Production Overview report…</div>
+      <OfxEmptyState v-if="errorMessage && !overview && !isLoadingOverview" :title="t('productionDataUnavailable')" :description="errorMessage" />
+      <OfxEmptyState v-else-if="!overview && !isLoadingOverview" :title="t('selectPlanAndUnitToOpenTheDashboard')" :description="t('openHelp')" />
+      <div v-else-if="isLoadingOverview" class="dashboard-state">{{ t('runningTheProductionOverviewReport') }}…</div>
 
       <template v-else-if="overview">
-        <div v-if="reportedUom === '__SUM_OF_BASE_UOMS__'" class="dashboard-state">Mixed base units are added as stored. Some demand and capacity consumption values require unit conversions and may be unavailable in this mode.</div>
+        <div v-if="reportedUom === '__SUM_OF_BASE_UOMS__'" class="dashboard-state">{{ t('mixedUnitsWarning') }}</div>
         <div class="kpi-grid"><OfxKpiCard v-for="card in summaryCards" :key="card.label" :label="card.label" :value="card.value" :tone="card.tone" /></div>
 
         <div class="chart-grid">
-          <OfxSectionCard title="Stock, demand, inbound and production - Constrained"><EChartAdapter :option="constrainedVolumeOption" :height="340" /></OfxSectionCard>
-          <OfxSectionCard title="Stock, demand, inbound and production - Unconstrained"><EChartAdapter :option="unconstrainedVolumeOption" :height="340" /></OfxSectionCard>
+          <OfxSectionCard :title="t('stockDemandInboundAndProductionConstrained')"><EChartAdapter :option="constrainedVolumeOption" :height="340" /></OfxSectionCard>
+          <OfxSectionCard :title="t('stockDemandInboundAndProductionUnconstrained')"><EChartAdapter :option="unconstrainedVolumeOption" :height="340" /></OfxSectionCard>
         </div>
 
-        <OfxSectionCard title="Pivot Table">
-          <OfxPivotTable :data="pivotRows" :rows="['planVersion', 'series']" :columns="['period']" :measures="[{ field: 'value', label: 'Quantity', aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :temporal-bucket-size="selectedSupplyPlanMeta?.bucketSize" :height="440" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :allow-group-rollup-mode-selection="true" :hide-grand-totals="true" base-name="production-overview-pivot" />
+        <OfxSectionCard :title="t('pivotTable')">
+          <OfxPivotTable :data="displayedPivotRows" :map-filter-value="mapPivotFilter" :filter-locale-token="i18n.global.locale.value" :rows="['planVersion', 'series']" :columns="['period']" :measures="[{ field: 'value', label: localizeProductionPivotLabel('Quantity', i18n.global.locale.value), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :temporal-bucket-size="selectedSupplyPlanMeta?.bucketSize" :height="440" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :allow-group-rollup-mode-selection="true" :hide-grand-totals="true" base-name="production-overview-pivot" />
         </OfxSectionCard>
 
-        <OfxSectionCard v-if="reportedUom !== '__SUM_OF_BASE_UOMS__'" title="Production Capacity - Production Resources Selection" description="Filters used to narrow the occupation charts and resource grids.">
+        <OfxSectionCard v-if="reportedUom !== '__SUM_OF_BASE_UOMS__'" :title="t('productionCapacityProductionResourcesSelection')" :description="t('filtersUsedToNarrowTheOccupationChartsAndResourceGrids')">
           <OfxEntityMultiSelect
             v-model="selectedProductionResourceIds"
-            label="Production resources"
+            :label="t('productionResources')"
             :options="productionResourceOptions"
-            placeholder="All resources selected"
-            help-text="The available list follows the selected locations, just like the Planning Front flow."
+            :placeholder="t('allResourcesSelected')"
+            :help-text="t('resourcesHelp')"
           />
         </OfxSectionCard>
 
         <div v-if="reportedUom !== '__SUM_OF_BASE_UOMS__'" class="chart-grid">
-          <OfxSectionCard title="Production volume / Occupation - Constrained" description="Capacity availability / consumption on the primary axis and production on the secondary axis.">
+          <OfxSectionCard :title="t('productionVolumeOccupationConstrained')" :description="t('capacityAvailabilityConsumptionOnThePrimaryAxisAndProductionOnTheSecondaryAxis')">
             <EChartAdapter :option="constrainedOccupationOption" :height="340" />
           </OfxSectionCard>
-          <OfxSectionCard title="Production volume / Occupation - Unconstrained" description="Capacity availability / consumption on the primary axis and production on the secondary axis.">
+          <OfxSectionCard :title="t('productionVolumeOccupationUnconstrained')" :description="t('capacityAvailabilityConsumptionOnThePrimaryAxisAndProductionOnTheSecondaryAxis')">
             <EChartAdapter :option="unconstrainedOccupationOption" :height="340" />
           </OfxSectionCard>
         </div>
 
         <div v-if="reportedUom !== '__SUM_OF_BASE_UOMS__'" class="chart-grid">
-          <OfxSectionCard title="Occupation by Production Resource - Constrained">
+          <OfxSectionCard :title="t('occupationByProductionResourceConstrained')">
             <div v-if="constrainedResourceRows.length" class="table-stack">
               <OfxTableToolbar :download-format="exportFormat" @update:download-format="exportFormat = $event" @download="exportConstrainedResourceTable" />
               <OfxDataTable
@@ -770,9 +785,9 @@ onMounted(loadSelectors);
                 @cell-click="loadResourceDetailFromCell"
               />
             </div>
-            <OfxEmptyState v-else title="No constrained resource rows" description="The current slice produced no constrained capacity rows for the selected locations and resources." />
+            <OfxEmptyState v-else :title="t('noConstrainedResourceRows')" :description="t('theCurrentSliceProducedNoConstrainedCapacityRowsForTheSelectedLocationsAndResources')" />
           </OfxSectionCard>
-          <OfxSectionCard title="Occupation by Production Resource - Unconstrained">
+          <OfxSectionCard :title="t('occupationByProductionResourceUnconstrained')">
             <div v-if="unconstrainedResourceRows.length" class="table-stack">
               <OfxTableToolbar :download-format="exportFormat" @update:download-format="exportFormat = $event" @download="exportUnconstrainedResourceTable" />
               <OfxDataTable
@@ -787,11 +802,11 @@ onMounted(loadSelectors);
                 @cell-click="loadResourceDetailFromCell"
               />
             </div>
-            <OfxEmptyState v-else title="No unconstrained resource rows" description="The current slice produced no unconstrained capacity rows for the selected locations and resources." />
+            <OfxEmptyState v-else :title="t('noUnconstrainedResourceRows')" :description="t('theCurrentSliceProducedNoUnconstrainedCapacityRowsForTheSelectedLocationsAndResources')" />
           </OfxSectionCard>
         </div>
 
-        <OfxSectionCard v-if="resourceDetailSelection" title="Production Resource Detail">
+        <OfxSectionCard v-if="resourceDetailSelection" :title="t('productionResourceDetail')">
           <div class="detail-workspace">
             <div class="detail-summary-row">
               <div class="detail-summary-cards">
@@ -804,11 +819,11 @@ onMounted(loadSelectors);
               <OfxTableToolbar v-if="resourceDetailRows.length" :download-format="exportFormat" @update:download-format="exportFormat = $event" @download="exportResourceDetailTable" />
             </div>
 
-          <p v-if="isLoadingResourceDetail" class="muted" aria-live="polite">Loading selected production resource detail…</p>
-          <OfxEmptyState v-if="!resourceDetail && resourceDetailErrorMessage" title="Production resource detail unavailable" :description="resourceDetailErrorMessage" />
+          <p v-if="isLoadingResourceDetail" class="muted" aria-live="polite">{{ t('loadingProductionResourceDetail') }}…</p>
+          <OfxEmptyState v-if="!resourceDetail && resourceDetailErrorMessage" :title="t('productionResourceDetailUnavailable')" :description="resourceDetailErrorMessage" />
           <p v-else-if="resourceDetailErrorMessage" class="error" role="alert">{{ resourceDetailErrorMessage }}</p>
           <template v-if="resourceDetail">
-            <OfxEmptyState v-if="!resourceDetailRows.length" title="No allocation details" description="No production lines were returned for this resource, period and selected material scope." />
+            <OfxEmptyState v-if="!resourceDetailRows.length" :title="t('noAllocationDetails')" :description="t('noAllocationHelp')" />
             <OfxDataTable v-else ref="resourceDetailTableRef" :rows="resourceDetailRows" :columns="resourceDetailColumns" row-key="rowKey" :dense="true" :page-size="12" text-size="xs" export-base-name="production-resource-detail" />
           </template>
           </div>

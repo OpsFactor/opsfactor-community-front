@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { i18n } from '@/app/i18n';
+import { useI18n } from 'vue-i18n';
+import { localizeProductionPivotLabel, remapProductionPivotFilter } from '@opsfactor/front-core';
+import { inventoryOverviewMessages } from './inventory-overview-messages';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref } from 'vue';
 import {
@@ -26,6 +30,8 @@ import type {
   PostHorizonPolicy,
   SupplyPlanOption,
 } from './inventory-overview.types';
+
+const { t } = useI18n({ useScope: 'local', messages: inventoryOverviewMessages });
 
 type PlanSeries = { stock: number[]; consumption: number[] };
 
@@ -57,10 +63,10 @@ const canLoadOverview = computed(() => supplyPlanId.value !== null && unitOfMeas
 const periodLabels = computed(() => inventoryOverview.value?.periods.map((period) => formatDate(period.periodEnd)) ?? []);
 const supplyPlanOptions = computed(() => supplyPlans.value.map((supplyPlan) => ({ value: String(supplyPlan.supplyPlanId), label: supplyPlanLabel(supplyPlan) })));
 const unitOfMeasureOptions = computed(() => unitOfMeasureIds.value.map((id) => ({ value: id, label: id })));
-const postHorizonOptions = [
-  { value: 'LIMIT_TO_PLANNING_HORIZON', label: 'Limit coverage to planning horizon' },
-  { value: 'AVERAGE_ALL_PERIODS', label: 'Continue using average daily consumption' },
-];
+const postHorizonOptions = computed(() => [
+  { value: 'LIMIT_TO_PLANNING_HORIZON', label: t('limitHorizon') },
+  { value: 'AVERAGE_ALL_PERIODS', label: t('averageDemand') },
+]);
 
 const loadedDetails = computed(() => inventoryOverview.value?.materialLocationDetails ?? []);
 /** Distinguishes an old running backend (field absent) from a valid empty physical scope. */
@@ -110,17 +116,28 @@ const pivotRows = computed(() => {
   return rows;
 });
 
+/** Translate fixed plan labels for display; the underlying physical rows remain canonical. */
+const displayedPivotRows = computed(() => pivotRows.value.map((row) => ({
+  ...row, plan: localizeProductionPivotLabel(String(row.plan), i18n.global.locale.value),
+})));
+function mapPivotFilter(field: string, operator: string, value: unknown, previousLocale: string | undefined,
+                        targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) {
+  if (field !== 'plan') return { operator, value };
+  return remapProductionPivotFilter('planVersion', operator, value, targetLocale ?? 'en',
+    rows.map((row) => ({ ...row, planVersion: row.plan })), previousLocale);
+}
+
 const selectedSupplyPlanLabel = computed(() => {
   const supplyPlan = supplyPlans.value.find((candidate) => candidate.supplyPlanId === supplyPlanId.value);
-  return supplyPlan ? supplyPlanLabel(supplyPlan) : 'Not selected';
+  return supplyPlan ? supplyPlanLabel(supplyPlan) : t('notSelected');
 });
 const initialSelectionSummary = computed(() => [
-  { label: 'Supply plan', value: selectedSupplyPlanLabel.value },
-  { label: 'Unit of measure', value: unitOfMeasureId.value || 'Not selected' },
-  { label: 'Materials', value: selectedScopeLabel(initialScope.value.materialIds, 'all active materials') },
-  { label: 'Locations', value: selectedScopeLabel(initialScope.value.locationIds, 'all active locations') },
-  { label: 'Material characteristics', value: selectedCharacteristicSummary(initialScope.value.valuesByMaterialCharacteristicId) },
-  { label: 'Location characteristics', value: selectedCharacteristicSummary(initialScope.value.valuesByLocationCharacteristicId) },
+  { label: t('supplyPlan'), value: selectedSupplyPlanLabel.value },
+  { label: t('unit'), value: unitOfMeasureId.value || t('notSelected') },
+  { label: t('materials'), value: selectedScopeLabel(initialScope.value.materialIds, t('allActiveMaterials')) },
+  { label: t('locations'), value: selectedScopeLabel(initialScope.value.locationIds, t('allActiveLocations')) },
+  { label: t('materialCharacteristics'), value: selectedCharacteristicSummary(initialScope.value.valuesByMaterialCharacteristicId) },
+  { label: t('locationCharacteristics'), value: selectedCharacteristicSummary(initialScope.value.valuesByLocationCharacteristicId) },
 ]);
 
 function distinctEntityOptions(details: InventoryOverviewMaterialLocationDetail[], dimension: 'material' | 'location') {
@@ -165,13 +182,13 @@ function supplyPlanLabel(supplyPlan: SupplyPlanOption): string {
 
   return supplyPlan.description?.trim()
     ? `#${supplyPlan.supplyPlanId} — ${supplyPlan.description}`
-    : `Supply Plan #${supplyPlan.supplyPlanId}`;
+    : t('planNumber', { id: supplyPlan.supplyPlanId });
 }
 
 function formatDate(value: string): string {
 
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium' }).format(date);
 }
 
 function includesWhenSelected(selectedValues: string[], candidate: string): boolean {
@@ -233,12 +250,12 @@ function buildInventoryChartOption(plan: 'constrained' | 'unconstrained') {
     grid: { top: 42, left: 52, right: 52, bottom: 42 },
     xAxis: { type: 'category', data: periodLabels.value, axisLabel: { rotate: 25 } },
     yAxis: [
-      { type: 'value', name: 'Days of supply' },
+      { type: 'value', name: t('daysOfSupply') },
       { type: 'value', name: inventoryOverview.value?.unitOfMeasureId ?? '', position: 'right', splitLine: { show: false } },
     ],
     series: [
-      { name: 'Days of supply', type: 'line', data: coverage, smooth: false, lineStyle: { color: '#d88717', width: 2 }, itemStyle: { color: '#d88717' } },
-      { name: 'Projected stock', type: 'line', yAxisIndex: 1, data: series.stock, smooth: false, lineStyle: { color: '#2563eb', width: 2 }, itemStyle: { color: '#2563eb' } },
+      { name: t('daysOfSupply'), type: 'line', data: coverage, smooth: false, lineStyle: { color: '#d88717', width: 2 }, itemStyle: { color: '#d88717' } },
+      { name: t('projectedStock'), type: 'line', yAxisIndex: 1, data: series.stock, smooth: false, lineStyle: { color: '#2563eb', width: 2 }, itemStyle: { color: '#2563eb' } },
     ],
   };
 }
@@ -248,13 +265,13 @@ const unconstrainedChartOption = computed(() => buildInventoryChartOption('uncon
 
 function selectedScopeLabel(selectedValues: string[], allLabel: string): string {
 
-  return selectedValues.length ? `${selectedValues.length} selected` : allLabel;
+  return selectedValues.length ? t('selectedCount', { count: selectedValues.length }) : allLabel;
 }
 
 function selectedCharacteristicSummary(valuesByCharacteristicId: Record<string, string[]>): string {
 
   const selectedValues = Object.values(valuesByCharacteristicId).flat();
-  return selectedValues.length ? `${selectedValues.length} value${selectedValues.length === 1 ? '' : 's'} selected` : 'No restriction';
+  return selectedValues.length ? t(selectedValues.length === 1 ? 'selectedValue' : 'selectedValues', { count: selectedValues.length }) : t('noRestriction');
 }
 
 function createCharacteristicSelections(characteristics: InventoryOverviewCharacteristic[]): Record<string, string[]> {
@@ -297,7 +314,7 @@ async function loadSelectors(): Promise<void> {
     supplyPlanId.value ??= selectors.supplyPlans[0]?.supplyPlanId ?? null;
     unitOfMeasureId.value ||= selectors.unitOfMeasureIds[0] ?? '';
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load Inventory Overview selectors.';
+    errorMessage.value = error instanceof Error ? error.message : t('selectorsError');
   } finally {
     isLoadingSelectors.value = false;
   }
@@ -318,7 +335,7 @@ async function loadOverview(): Promise<void> {
     resetAnalysisFilters();
     isEditingInitialSelection.value = false;
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to load the Inventory Overview.';
+    errorMessage.value = error instanceof Error ? error.message : t('overviewError');
   } finally {
     isLoadingOverview.value = false;
   }
@@ -329,52 +346,52 @@ onMounted(loadSelectors);
 
 <template>
   <DashboardPageLayout class="inventory-overview-page">
-    <OfxPageHeader eyebrow="Visibility" title="Inventory Overview" description="Open one physical snapshot, then refine its material and location scope locally." />
+    <OfxPageHeader :eyebrow="t('visibility')" :title="t('title')" :description="t('pageHelp')" />
 
     <p v-if="errorMessage && inventoryOverview" class="message message-error" role="alert">{{ errorMessage }}</p>
 
-    <OfxSectionCard v-if="isEditingInitialSelection || !inventoryOverview" title="Initial selection" description="Choose the plan, physical unit and complete starting scope. Characteristics are applied before the snapshot is loaded.">
+    <OfxSectionCard v-if="isEditingInitialSelection || !inventoryOverview" :title="t('initialSelection')" :description="t('initialHelp')">
       <div class="grid gap-4 xl:grid-cols-4">
-        <OfxSelectField label="Supply plan version" :model-value="supplyPlanId === null ? '' : String(supplyPlanId)" :options="supplyPlanOptions" :disabled="isLoadingSelectors" @update:model-value="supplyPlanId = $event ? Number($event) : null" />
-        <OfxSelectField v-model="unitOfMeasureId" label="Unit of measure" :options="unitOfMeasureOptions" :disabled="isLoadingSelectors" />
-        <OfxSelectField v-model="postHorizonPolicy" label="Demand after planning horizon" :options="postHorizonOptions" :show-placeholder-option="false" :disabled="isLoadingSelectors" />
+        <OfxSelectField :label="t('supplyPlanVersion')" :model-value="supplyPlanId === null ? '' : String(supplyPlanId)" :options="supplyPlanOptions" :disabled="isLoadingSelectors" @update:model-value="supplyPlanId = $event ? Number($event) : null" />
+        <OfxSelectField v-model="unitOfMeasureId" :label="t('unit')" :options="unitOfMeasureOptions" :disabled="isLoadingSelectors" />
+        <OfxSelectField v-model="postHorizonPolicy" :label="t('postHorizon')" :options="postHorizonOptions" :show-placeholder-option="false" :disabled="isLoadingSelectors" />
       </div>
       <MaterialLocationScopeFilters
         v-model="initialScope"
         class="mt-5"
         :catalog="materialLocationCatalog"
-        description="Choose materials, locations or their public characteristics before loading the physical snapshot."
+        :description="t('scopeHelp')"
       />
-      <template #actions><OfxButton variant="secondary" icon="open" :disabled="!canLoadOverview || isLoadingOverview" @click="loadOverview">{{ isLoadingOverview ? 'Loading...' : inventoryOverview ? 'Reload snapshot' : 'Open inventory overview' }}</OfxButton></template>
+      <template #actions><OfxButton variant="secondary" icon="open" :disabled="!canLoadOverview || isLoadingOverview" @click="loadOverview">{{ isLoadingOverview ? t('loading') : inventoryOverview ? t('reload') : t('open') }}</OfxButton></template>
     </OfxSectionCard>
 
-    <OfxEmptyState v-if="!isLoadingSelectors && errorMessage && !inventoryOverview" class="mt-6" title="Inventory Overview unavailable" :description="errorMessage" />
-    <OfxEmptyState v-else-if="!isLoadingSelectors && !inventoryOverview" class="mt-6" title="Select the initial scope to open the report" description="The report starts with one detailed material-location snapshot; later filters never expand it." />
+    <OfxEmptyState v-if="!isLoadingSelectors && errorMessage && !inventoryOverview" class="mt-6" :title="t('unavailable')" :description="errorMessage" />
+    <OfxEmptyState v-else-if="!isLoadingSelectors && !inventoryOverview" class="mt-6" :title="t('selectScope')" :description="t('scopeDescription')" />
 
     <template v-else-if="inventoryOverview">
-      <OfxContextSummary v-if="!isEditingInitialSelection" class="mt-6" title="Loaded selection" description="This is the starting scope of the open snapshot. Change it only when a new backend selection is needed." :metrics="initialSelectionSummary">
-        <template #actions><OfxButton variant="filter" icon="filter" :disabled="isLoadingOverview" @click="editInitialSelection">Change initial selection</OfxButton></template>
+      <OfxContextSummary v-if="!isEditingInitialSelection" class="mt-6" :title="t('loadedSelection')" :description="t('loadedHelp')" :metrics="initialSelectionSummary">
+        <template #actions><OfxButton variant="filter" icon="filter" :disabled="isLoadingOverview" @click="editInitialSelection">{{ t('changeSelection') }}</OfxButton></template>
       </OfxContextSummary>
 
-      <OfxSectionCard class="mt-6" title="Analysis filters" description="Refine only the material-location combinations already returned in the snapshot. Charts and the pivot update locally.">
+      <OfxSectionCard class="mt-6" :title="t('analysisFilters')" :description="t('analysisHelp')">
         <div class="grid gap-4 xl:grid-cols-2">
-          <OfxEntityMultiSelect v-model="analysisLocationIds" label="Locations" :options="analysisLocationOptions" placeholder="All loaded locations" />
-          <OfxEntityMultiSelect v-model="analysisMaterialIds" label="Materials" :options="analysisMaterialOptions" placeholder="All loaded materials" />
-          <OfxEntityMultiSelect v-for="characteristic in analysisLocationCharacteristics" :key="`location-${characteristic.caracteristicaId}`" v-model="analysisLocationCharacteristicValues[characteristic.caracteristicaId]" :label="characteristic.descricao" :options="characteristic.options" placeholder="All values" />
-          <OfxEntityMultiSelect v-for="characteristic in analysisMaterialCharacteristics" :key="`material-${characteristic.caracteristicaId}`" v-model="analysisMaterialCharacteristicValues[characteristic.caracteristicaId]" :label="characteristic.descricao" :options="characteristic.options" placeholder="All values" />
+          <OfxEntityMultiSelect v-model="analysisLocationIds" :label="t('locations')" :options="analysisLocationOptions" :placeholder="t('allLocations')" />
+          <OfxEntityMultiSelect v-model="analysisMaterialIds" :label="t('materials')" :options="analysisMaterialOptions" :placeholder="t('allMaterials')" />
+          <OfxEntityMultiSelect v-for="characteristic in analysisLocationCharacteristics" :key="`location-${characteristic.caracteristicaId}`" v-model="analysisLocationCharacteristicValues[characteristic.caracteristicaId]" :label="characteristic.descricao" :options="characteristic.options" :placeholder="t('allValues')" />
+          <OfxEntityMultiSelect v-for="characteristic in analysisMaterialCharacteristics" :key="`material-${characteristic.caracteristicaId}`" v-model="analysisMaterialCharacteristicValues[characteristic.caracteristicaId]" :label="characteristic.descricao" :options="characteristic.options" :placeholder="t('allValues')" />
         </div>
-        <template #actions><OfxButton variant="filter" icon="close" @click="resetAnalysisFilters">Clear analysis filters</OfxButton></template>
+        <template #actions><OfxButton variant="filter" icon="close" @click="resetAnalysisFilters">{{ t('clearFilters') }}</OfxButton></template>
       </OfxSectionCard>
 
-      <OfxEmptyState v-if="isDetailedSnapshotUnavailable" class="mt-6" title="Detailed snapshot is unavailable" description="The active Community backend is still returning the previous aggregate-only Inventory Overview response. Restart it with the updated backend, then open the snapshot again." />
-      <OfxEmptyState v-else-if="!filteredDetails.length" class="mt-6" title="No material-location rows match this analysis" description="Adjust the local filters or change the initial selection to load a broader snapshot." />
+      <OfxEmptyState v-if="isDetailedSnapshotUnavailable" class="mt-6" :title="t('snapshotUnavailable')" :description="t('snapshotHelp')" />
+      <OfxEmptyState v-else-if="!filteredDetails.length" class="mt-6" :title="t('noRows')" :description="t('noRowsHelp')" />
       <template v-else>
         <div v-if="inventoryOverview.periods.length" class="mt-6 grid gap-6 xl:grid-cols-2">
-          <OfxSectionCard :title="`Inventory and days of supply - Constrained (${inventoryOverview.unitOfMeasureId})`" description="Projected physical stock and calendar coverage for the constrained plan."><EChartAdapter :option="constrainedChartOption" :height="340" /></OfxSectionCard>
-          <OfxSectionCard :title="`Inventory and days of supply - Unconstrained (${inventoryOverview.unitOfMeasureId})`" description="Projected physical stock and calendar coverage without supply constraints."><EChartAdapter :option="unconstrainedChartOption" :height="340" /></OfxSectionCard>
+          <OfxSectionCard :title="t('constrainedTitle', { unit: inventoryOverview.unitOfMeasureId })" :description="t('constrainedHelp')"><EChartAdapter :option="constrainedChartOption" :height="340" /></OfxSectionCard>
+          <OfxSectionCard :title="t('unconstrainedTitle', { unit: inventoryOverview.unitOfMeasureId })" :description="t('unconstrainedHelp')"><EChartAdapter :option="unconstrainedChartOption" :height="340" /></OfxSectionCard>
         </div>
-        <OfxSectionCard class="mt-6" title="Inventory analysis" description="Projected stock by loaded location, material and plan.">
-          <OfxPivotTable :data="pivotRows" :rows="['location', 'material', 'plan']" :columns="['period']" :measures="[{ field: 'value', label: 'Projected stock', aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :allow-group-rollup-mode-selection="true" :hide-grand-totals="true" temporal-bucket-size="monthly" />
+        <OfxSectionCard class="mt-6" :title="t('inventoryAnalysis')" :description="t('inventoryHelp')">
+          <OfxPivotTable :data="displayedPivotRows" :map-filter-value="mapPivotFilter" :filter-locale-token="i18n.global.locale.value" :rows="['location', 'material', 'plan']" :columns="['period']" :measures="[{ field: 'value', label: t('projectedStock'), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :allow-group-rollup-mode-selection="true" :hide-grand-totals="true" temporal-bucket-size="monthly" />
         </OfxSectionCard>
       </template>
     </template>

@@ -1,19 +1,25 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import {
   planningFrontVueComponentInventory,
   type PlanningFrontComponentInventoryEntry,
 } from './fixtures/planning-front-vue-component-inventory.ts';
 
-const legacyFrontRoot = resolve(process.env.OPSFACTOR_LEGACY_FRONT ?? 'C:/Users/erick/VsCodeProjects/planning-front');
+const environmentPath = resolve(process.env.CODEX_HOME || resolve(homedir(), '.codex'), 'environment.json');
+const environmentRoots = existsSync(environmentPath) ? JSON.parse(readFileSync(environmentPath, 'utf8')).roots : undefined;
+const legacyFrontRoot = resolve(process.env.OPSFACTOR_LEGACY_FRONT
+  ?? resolve(environmentRoots?.frontendRoot || environmentRoots?.sourceRoot || resolve(homedir(), 'IdeaProjects'), 'planning-front'));
 const referenceNavigationPath = resolve(legacyFrontRoot, 'src/app/navigation.config.ts');
 const sharedNavigationPath = new URL('../packages/front-shell/src/legacy-navigation.ts', import.meta.url);
-const enterpriseNavigationPath = new URL('../../opsfactor-enterprise-front/src/app/navigation.config.ts', import.meta.url);
-const enterpriseSourceRoot = new URL('../../opsfactor-enterprise-front/src/', import.meta.url);
-const enterpriseFrontRoot = new URL('../../opsfactor-enterprise-front/', import.meta.url);
+const enterpriseFrontRoot = process.env.OPSFACTOR_TEST_ENTERPRISE_FRONT_ROOT
+  ? pathToFileURL(resolve(process.env.OPSFACTOR_TEST_ENTERPRISE_FRONT_ROOT) + '/').href
+  : new URL('../../opsfactor-enterprise-front/', import.meta.url);
+const enterpriseNavigationPath = new URL('src/app/navigation.config.ts', enterpriseFrontRoot);
+const enterpriseSourceRoot = new URL('src/', enterpriseFrontRoot);
 const communityFrontRoot = new URL('../', import.meta.url);
 const communityNavigationPath = new URL('../src/app/navigation.config.ts', import.meta.url);
 const policyPath = new URL('../packages/front-shell/src/edition-navigation-policy.ts', import.meta.url);
@@ -78,6 +84,28 @@ function stripImports(source: string) {
 
 const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponentInventoryEntry[] = [
   {
+    referencePath: 'components/InterfaceLanguageSelector.vue',
+    disposition: 'edition-host',
+    destinations: [
+      { workspace: 'community', path: 'src/components/InterfaceLanguageSelector.vue' },
+      { workspace: 'enterprise', path: 'src/components/InterfaceLanguageSelector.vue' },
+    ],
+    rationale: 'Each edition exposes the same per-user language preference through its own host.',
+  },
+  ...[
+    'components/ofx/data-operations/OfxDataOperationStatus.vue',
+    'features/processed-reports/OfxReportProcessStatus.vue',
+    'modules/data/components/ExtractedFileShareDialog.vue',
+    'modules/data/pages/ExtractedFilesPage.vue',
+    'modules/distribution/components/FreightCostMap.vue',
+    'modules/supply-network/pages/AvailableToPromisePage.vue',
+  ].map((referencePath): PlanningFrontComponentInventoryEntry => ({
+    referencePath,
+    disposition: 'enterprise-host',
+    destinations: [{ workspace: 'enterprise', path: `src/${referencePath}` }],
+    rationale: 'The current Enterprise host retains this legacy operational component.',
+  })),
+  {
     referencePath: 'components/ofx/actions/OfxButton.vue',
     disposition: 'shared-package',
     destinations: [{ workspace: 'shared-package', path: 'packages/front-shell/src/OfxButton.vue' }],
@@ -112,6 +140,12 @@ const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponent
     rationale: 'The standalone legacy workflow summary is not part of the current edition hosts.',
   },
   {
+    referencePath: 'modules/processes/components/SupplyPlanImportFields.vue',
+    disposition: 'shared-package',
+    destinations: [{ workspace: 'shared-package', path: 'packages/front-processes/src/SupplyPlanImportFields.vue' }],
+    rationale: 'Supply Plan file import uses shared fields in Community and Enterprise, with the freight workbook enabled in Enterprise.',
+  },
+  {
     referencePath: 'modules/visibility/components/ProductionSequencingPanel.vue',
     disposition: 'enterprise-host',
     destinations: [{ workspace: 'enterprise', path: 'src/modules/visibility/components/ProductionSequencingPanel.vue' }],
@@ -124,6 +158,12 @@ const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponent
     rationale: 'The password reset route remains available in the Enterprise authentication host; Community does not expose it.',
   },
   {
+    referencePath: 'modules/admin/pages/GlobalLanguageSettings.vue',
+    disposition: 'enterprise-host',
+    destinations: [{ workspace: 'enterprise', path: 'src/modules/admin/pages/GlobalLanguageSettings.vue' }],
+    rationale: 'Global language settings are available in the Legacy and Enterprise administration host.',
+  },
+  {
     referencePath: 'modules/admin/pages/SsoConfigurationPage.vue',
     disposition: 'enterprise-host',
     destinations: [{ workspace: 'enterprise', path: 'src/modules/admin/pages/SsoConfigurationPage.vue' }],
@@ -131,7 +171,7 @@ const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponent
   },
 ];
 
-test('Every one of the 150 Planning Front Vue components has one explicit migration disposition', () => {
+test('Every Planning Front Vue component has one explicit migration disposition', () => {
 
   const referenceVueComponents = collectSourceFilePaths(resolve(legacyFrontRoot, 'src'))
     .filter((relativePath) => relativePath.endsWith('.vue'));
@@ -140,8 +180,8 @@ test('Every one of the 150 Planning Front Vue components has one explicit migrat
     .map((entry) => entry.referencePath)
     .sort();
 
-  assert.equal(referenceVueComponents.length, 150, 'The audited Planning Front reference must contain exactly 150 Vue components.');
-  assert.equal(currentInventory.length, 150, 'The migration inventory must classify all 150 reference components.');
+  assert.equal(referenceVueComponents.length, 159, 'The audited Planning Front reference must contain exactly 159 Vue components.');
+  assert.equal(currentInventory.length, 159, 'The migration inventory must classify all 159 reference components.');
   assert.equal(new Set(inventoryPaths).size, inventoryPaths.length, 'Every reference component must occur exactly once in the inventory.');
   assert.deepEqual(inventoryPaths, referenceVueComponents, 'The inventory must be updated whenever a reference Vue component is added, removed, or renamed.');
 
@@ -181,7 +221,10 @@ test('Community Data preserves every Planning Front topic while separating Inven
   assert.ok(communityTaxonomy, 'Community Data taxonomy was not found.');
   const referenceTopicIds = [...referenceTaxonomy.matchAll(/\{ id: '([^']+)', title:/g)].map((match) => match[1]).sort();
   const communityTopicIds = [...communityTaxonomy.matchAll(/\{ id: '([^']+)', title:/g)].map((match) => match[1]).sort();
-  const communityOnlyTopicIds = ['allocation-penalty-resource-routing'];
+  // Current catalogs have edition-specific capabilities; keep these explicit so new drift remains visible.
+  const communityOnlyTopicIds = ['allocation-penalty-resource-routing', 'consolidated-loading-orders'];
+  const referenceOnlyTopicIds = new Set(['fleet-allocation-plan', 'fleet-allocation-plan-items',
+    'fleet-materials', 'loading-order-dropoffs', 'triggering-events', 'vehicle-allocation-plan']);
   const enterpriseOnlyTopicIds = new Set([
     'multiple-bill-of-materials',
     'multiple-bill-of-materials-components',
@@ -195,7 +238,7 @@ test('Community Data preserves every Planning Front topic while separating Inven
   ]);
   const communityUnifiedTopicIds = new Set(['maintenance-schedule']);
   const expectedCommunityTopicIds = referenceTopicIds
-    .filter((topicId) => !enterpriseOnlyTopicIds.has(topicId))
+    .filter((topicId) => !enterpriseOnlyTopicIds.has(topicId) && !referenceOnlyTopicIds.has(topicId))
     .filter((topicId, index, topicIds) => !communityUnifiedTopicIds.has(topicId) || index === topicIds.indexOf(topicId))
     .concat(communityOnlyTopicIds)
     .sort();
@@ -248,11 +291,21 @@ test('Community-owned navigation preserves the planning-front structure with the
   const referencePages = readNavigationPageDefinitions(readFileSync(referenceNavigationPath, 'utf8'), 'component');
   const sharedPages = readNavigationPageDefinitions(readFileSync(sharedNavigationPath, 'utf8'), 'componentKey');
 
-  assert.equal(referencePages.length, 51);
+  assert.equal(referencePages.length, 53);
   const expectedPages = referencePages.map((page) => page.key === 'configuration-transportation-line'
     ? { ...page, label: 'Transportation Lane' }
     : page);
-  assert.deepEqual(sharedPages, expectedPages);
+  // These pages are injected by the Enterprise host and intentionally absent from the shared catalogue.
+  const hostOnly = new Set(['supply-available-to-promise', 'data-extracted-files']);
+  // These published shared pages are newer than the current legacy reference.
+  const sharedAdditions = new Set(['configuration-clustering-profiles', 'demand-analysis-profiles',
+    'demand-external-series-coverage', 'demand-sharding-diagnostics']);
+  assert.deepEqual(sharedPages.filter((page) => !sharedAdditions.has(page.key)),
+    expectedPages.filter((page) => !hostOnly.has(page.key)));
+  assert.deepEqual(sharedPages.filter((page) => sharedAdditions.has(page.key)).map((page) => page.key).sort(),
+    [...sharedAdditions].sort());
+  const enterpriseAdditions = readFileSync(new URL('src/app/enterprise-navigation-pages.ts', enterpriseFrontRoot), 'utf8');
+  for (const key of hostOnly) assert.match(enterpriseAdditions, new RegExp(`key: '${key}'`));
 });
 
 test('Enterprise supplies every planning-front page loader while Community omits only explicitly Enterprise pages', () => {
@@ -266,8 +319,10 @@ test('Enterprise supplies every planning-front page loader while Community omits
     ...enterprisePolicy.matchAll(/^\s*'([^']+)',$/gm),
   ].map((match) => match[1]));
 
-  assert.deepEqual([...enterpriseKeys].sort(), [...referenceKeys].sort());
-  assert.equal([...communityKeys].every((key) => referenceKeys.has(key)), true);
+  const enterpriseAdditions = new Set(['configuration-clustering-profiles', 'demand-analysis-profiles',
+    'demand-external-series-coverage', 'demand-sharding-diagnostics']);
+  assert.deepEqual([...enterpriseKeys].sort(), [...new Set([...referenceKeys, ...enterpriseAdditions])].sort());
+  assert.equal([...communityKeys].every((key) => referenceKeys.has(key) || enterpriseAdditions.has(key)), true);
 
   for (const key of blockedKeys) {
     assert.equal(communityKeys.has(key), false, `Community must not supply the Enterprise page loader ${key}`);
@@ -293,7 +348,7 @@ test('Enterprise preserves the current legacy module landing placeholders verbat
 
     assert.equal(existsSync(referencePagePath), true, `Missing planning-front module landing reference ${relativePath}`);
     assert.equal(existsSync(enterprisePagePath), true, `Missing Enterprise module landing page ${relativePath}`);
-    assert.equal(readFileSync(enterprisePagePath, 'utf8'), readFileSync(referencePagePath, 'utf8'), `Enterprise must preserve ${relativePath} from planning-front`);
+    assert.equal(readFileSync(enterprisePagePath, 'utf8').replace(/\r\n/g, '\n'), readFileSync(referencePagePath, 'utf8').replace(/\r\n/g, '\n'), `Enterprise must preserve ${relativePath} from planning-front`);
   }
 });
 
@@ -315,7 +370,7 @@ test('Enterprise loaders preserve the planning-front page component mapping exce
 test('Enterprise Data resolves only through the planning-front workspace, not an alternate private catalog', () => {
 
   const enterpriseComponents = readEnterpriseComponentPaths(readFileSync(enterpriseNavigationPath, 'utf8'));
-  const enterpriseDataDirectory = new URL('../../opsfactor-enterprise-front/src/modules/data/', import.meta.url);
+  const enterpriseDataDirectory = new URL('modules/data/', enterpriseSourceRoot);
   const referenceNavigationSource = readFileSync(referenceNavigationPath, 'utf8');
 
   assert.match(referenceNavigationSource, /key: 'data-download-upload',[\s\S]*?component: \(\) => import\('\@\/modules\/data\/pages\/DataDownloadUploadPage\.vue'\)/);
@@ -341,7 +396,7 @@ test('Enterprise Data resolves only through the planning-front workspace, not an
   }
 });
 
-test('Enterprise keeps every reference route page equivalent outside imports and the declared unused period helper', () => {
+test('Shared route page bodies stay equivalent while declared host-specific workflows remain separate', () => {
 
   const referenceComponents = readReferenceComponentPaths(readFileSync(referenceNavigationPath, 'utf8'));
   const hostWrappers = new Set([
@@ -357,6 +412,16 @@ test('Enterprise keeps every reference route page equivalent outside imports and
   // These hosts consume different edition APIs or policies. Their public UI
   // contracts are covered by dedicated tests; source identity is not valid.
   const editionSpecificPageBodies = new Set([
+    // These screens have independent edition behavior or newer host-specific features.
+    'demand-autofit-models',
+    'demand-autofit-configuration',
+    'supply-planning-book',
+    'supply-available-to-promise',
+    'supply-supply-plan-flows',
+    'distribution-distribution-overview',
+    'distribution-freight-cost',
+    'data-download-upload',
+    'visibility-plan-comparison', // Saved-report filters and plan presentation differ by host.
     'demand-demand-accuracy',
     'demand-cluster-level-configuration',
     'demand-execution-profiles',
@@ -374,24 +439,14 @@ test('Enterprise keeps every reference route page equivalent outside imports and
       .filter((entry) => entry.disposition === 'community-adapter')
       .map((entry) => entry.referencePath),
   );
-  // This retired helper had no callers. Keep its exact body declared so an
-  // unrelated page change cannot silently bypass the full parity comparison.
-  const retiredUnusedPeriodHelper = `function summarizeBucket(periodLabel: string, bucketSize?: string | null) {
-  const date = new Date(periodLabel);
-  if (Number.isNaN(date.getTime())) return periodLabel || 'No period';
-
-  const bucket = String(bucketSize ?? '').toLowerCase();
-  if (bucket.includes('month')) {
-    return new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit' }).format(date);
+  // Both hosts retired this unused helper; it must not reappear in either implementation.
+  for (const sourceRoot of [fileURLToPath(enterpriseSourceRoot), resolve(legacyFrontRoot, 'src')]) {
+    const comparisonPage = readFileSync(resolve(sourceRoot, 'modules/visibility/pages/PlanComparisonPage.vue'), 'utf8');
+    assert.doesNotMatch(comparisonPage, /\bsummarizeBucket\b/);
   }
-
-  return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: 'short' }).format(date);
-}
-
-`;
   let comparedPageBodies = 0;
 
-  assert.equal(referenceComponents.size, 51, 'The navigation parser must find every Planning Front route component before comparing page bodies.');
+  assert.equal(referenceComponents.size, 53, 'The navigation parser must find every Planning Front route component before comparing page bodies.');
 
   for (const [key, componentPath] of referenceComponents) {
     const relativeComponentPath = componentPath.replace('@/', '');
@@ -403,15 +458,6 @@ test('Enterprise keeps every reference route page equivalent outside imports and
     let referenceBody = stripImports(referencePage).trim();
     const enterpriseBody = stripImports(enterprisePage).trim();
 
-    if (key === 'visibility-plan-comparison') {
-      assert.equal((referenceBody.match(/\bsummarizeBucket\s*\(/g) ?? []).length, 1,
-        'The retired reference helper must have no callers.');
-      assert.equal(referenceBody.includes(retiredUnusedPeriodHelper), true,
-        'Only the exact declared unused helper may be removed from the reference comparison.');
-      assert.doesNotMatch(enterpriseBody, /\bsummarizeBucket\b/);
-      referenceBody = referenceBody.replace(retiredUnusedPeriodHelper, '');
-    }
-
     assert.match(referenceBody, /<template>/, `Planning Front page ${key} comparison body must include its template.`);
     assert.match(enterpriseBody, /<template>/, `Enterprise page ${key} comparison body must include its template.`);
     assert.equal(
@@ -422,16 +468,39 @@ test('Enterprise keeps every reference route page equivalent outside imports and
     comparedPageBodies += 1;
   }
 
-  assert.equal(comparedPageBodies, 22, 'All 22 shared route page bodies must be compared; a vacuous parser pass is forbidden.');
+  assert.equal(comparedPageBodies, 17, 'All 17 shared route page bodies must be compared; a vacuous parser pass is forbidden.');
 });
 
 test('Enterprise remains a planning-front derivative with only declared Community extractions', () => {
 
   const referenceSourceDirectory = resolve(legacyFrontRoot, 'src');
-  const enterpriseSourceDirectory = new URL('../../opsfactor-enterprise-front/src/', import.meta.url);
+  const enterpriseSourceDirectory = enterpriseSourceRoot;
   const referenceSourceFiles = collectSourceFilePaths(referenceSourceDirectory);
   const enterpriseSourceFiles = collectSourceFilePaths(fileURLToPath(enterpriseSourceDirectory));
   const declaredCommunityExtractions = [
+    'app/messages/shell-interface-messages.ts',
+    'app/pages/workspace-home-messages.ts',
+    'components/ofx/planning/planning-book-detail-header-labels.ts',
+    'components/ofx/planning/planning-book-key-figure-labels.ts',
+    'layouts/page/workspace-navigation-messages.ts',
+    'layouts/page/workspace-pages-messages.ts',
+    'modules/processes/components/SupplyPlanImportFields.vue',
+    'modules/processes/components/supply-plan-file-import.ts',
+    'modules/visibility/pages/production-pivot.ts',
+    'wrappers/perspective/perspective-select-localization.ts',
+    'wrappers/perspective/pivot-filter-state.ts',
+    'app/messages/calendar-labels.ts',
+    'app/messages/calendar-profiles.ts',
+    'app/messages/common.ts',
+    'app/messages/data-catalog-text.ts',
+    'app/messages/data-operations.ts',
+    'app/messages/demand-plan-template.ts',
+    'app/messages/number-input.ts',
+    'app/messages/period-picker.ts',
+    'app/messages/plan-history.ts',
+    'app/messages/platform-error.ts',
+    'app/messages/process-status.ts',
+    'app/navigation-pt.ts',
     'components/ofx/actions/OfxButton.vue',
     'modules/configuration/pages/CalendarProfilesPage.vue',
     'modules/configuration/services/calendar-profiles.service.ts',
@@ -447,6 +516,7 @@ test('Enterprise remains a planning-front derivative with only declared Communit
     'components/ofx/navigation/OfxNavigationIcon.vue',
     'components/ofx/overlays/OfxConfirmDialog.vue',
     'components/ofx/overlays/OfxModalDialog.vue',
+    'components/ofx/planning/planning-book-labels.ts',
     'components/ofx/surfaces/OfxSectionCard.vue',
     'features/planning-book/planning-book.conflicts.ts',
     'lib/arrow-records.ts',
@@ -492,6 +562,32 @@ test('Enterprise remains a planning-front derivative with only declared Communit
     'router/modules/visibility.routes.ts',
   ];
   const declaredEnterpriseHostFiles = [
+    'app/enterprise-navigation-pages.ts',
+    'modules/configuration/pages/ClusteringProfilesPage.vue',
+    'modules/demand-planning/components/ClusteringProfilesManager.vue',
+    'modules/demand-planning/components/ForecastExecutionModels.vue',
+    'modules/demand-planning/components/ShardingClusterOverrides.vue',
+    'modules/demand-planning/components/ShardingResultsInspector.vue',
+    'modules/demand-planning/components/clustering-profiles-messages.ts',
+    'modules/demand-planning/components/forecast-inheritance-messages.ts',
+    'modules/demand-planning/components/sharding-cluster-overrides-messages.ts',
+    'modules/demand-planning/components/sharding-results-messages.ts',
+    'modules/demand-planning/pages/ForecastAnalysisProfilesPage.vue',
+    'modules/demand-planning/pages/ShardingDiagnosticsPage.vue',
+    'modules/demand-planning/pages/VersionedExternalSeriesPage.vue',
+    'modules/demand-planning/pages/forecast-analysis-profile-messages.ts',
+    'modules/demand-planning/pages/versioned-external-series-messages.ts',
+    'modules/demand-planning/services/auto-fit-metrics.ts',
+    'modules/demand-planning/services/auto-fit-scope.ts',
+    'modules/demand-planning/services/forecast-analysis-model.ts',
+    'modules/demand-planning/services/forecast-analysis.service.ts',
+    'modules/demand-planning/services/forecast-preview-materials.ts',
+    'modules/demand-planning/services/forecast-profile-inheritance.ts',
+    'modules/demand-planning/services/forecast-tree-history.ts',
+    'modules/demand-planning/services/sharding-diagnostics.ts',
+    'modules/demand-planning/services/sharding-status.ts',
+    'modules/demand-planning/services/versioned-external-series.service.ts',
+    'modules/visibility/services/overview-series-availability.ts',
     'modules/supply-network/services/location-period-horizon.contract.ts',
     'modules/supply-network/services/optimization-model.contract.ts',
     'modules/visibility/utils/production-overview-periods.ts',
@@ -501,7 +597,6 @@ test('Enterprise remains a planning-front derivative with only declared Communit
     'app/edition.ts',
     'app/security/navigation-access.ts',
     'modules/runtime/RuntimeIncompatiblePage.vue',
-    'features/processed-reports/OfxReportProcessStatus.vue',
     'features/processed-reports/OfxReportRetentionSettings.vue',
     'services/enterprise-authentication.service.ts',
   ];

@@ -1,24 +1,10 @@
-import { ApiRequestError, type HttpClient } from '@opsfactor/front-core';
+import { readableApiError, type HttpClient } from '@opsfactor/front-core';
 import {
   DEMAND_EXECUTION_PROFILE_ENDPOINT,
   type CommunityDemandExecutionProfile,
   type CommunityDemandExecutionProfileSaveRequest,
 } from './demand-execution-profiles.types';
 
-/** Keeps the backend explanation intact rather than replacing a failed catalog with local data. */
-function toBackendError(error: unknown, fallback: string): Error {
-
-  if (!(error instanceof ApiRequestError) || error.responseText.length === 0) {
-    return error instanceof Error ? error : new Error(fallback);
-  }
-
-  try {
-    const response = JSON.parse(error.responseText) as { message?: string };
-    return new Error(response.message?.trim() || fallback);
-  } catch {
-    return new Error(error.responseText.trim() || fallback);
-  }
-}
 
 /** Reads and saves Community Demand Planning profiles through the canonical root endpoint. */
 export class DemandExecutionProfilesInspectorService {
@@ -34,7 +20,7 @@ export class DemandExecutionProfilesInspectorService {
     try {
       return await this.httpClient.request<CommunityDemandExecutionProfile[]>(DEMAND_EXECUTION_PROFILE_ENDPOINT);
     } catch (error) {
-      throw toBackendError(error, 'Unable to load Demand Planning execution profiles.');
+      throw readableApiError(error, 'Unable to load Demand Planning execution profiles.');
     }
   }
 
@@ -48,7 +34,7 @@ export class DemandExecutionProfilesInspectorService {
         body: JSON.stringify(snapshot),
       });
     } catch (error) {
-      throw toBackendError(error, 'Unable to save Demand Planning execution profile.');
+      throw readableApiError(error, 'Unable to save Demand Planning execution profile.');
     }
 
   }

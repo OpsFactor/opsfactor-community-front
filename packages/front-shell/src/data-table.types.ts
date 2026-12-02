@@ -32,6 +32,8 @@ export interface OfxTableColumn {
   sortable?: boolean;
   filterable?: boolean;
   exportHeader?: string;
+  /** Adapts a column filter when its displayed values change language. */
+  localizeFilterModel?: (model: unknown, previousLocale: string, targetLocale: string) => unknown;
   cellStyle?:
     | Record<string, string>
     | ((params: { value: unknown; data: Record<string, unknown> | null }) => Record<string, string> | null | undefined);

@@ -1,3 +1,4 @@
+import { uomConversionMessages } from '../src/modules/uom-conversion-gaps/uom-conversion-messages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -62,7 +63,8 @@ test('Community UOM conversion gap detail is material-specific and never uses th
   assert.throws(() => buildMaterialUomConversionDetailEndpoint({ materialId: 'MATERIAL', originUnitOfMeasure: 'KG' }), /target UOM/);
 
   const service = readFileSync(new URL('../src/modules/uom-conversion-gaps/uom-conversion-gaps.service.ts', import.meta.url), 'utf8');
-  const page = readFileSync(new URL('../src/modules/uom-conversion-gaps/UomConversionGapsPage.vue', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/modules/uom-conversion-gaps/UomConversionGapsPage.vue', import.meta.url), 'utf8').replace(/\{\{\s*t\('([^']+)'\)\s*\}\}/g, (_match, key: keyof typeof uomConversionMessages.en) => uomConversionMessages.en[key])
+    .replace(/:(label|title|description)="t\('([^']+)'\)"/g, (_match, attr, key: keyof typeof uomConversionMessages.en) => `${attr}="${uomConversionMessages.en[key]}"`);
 
   assert.match(service, /getMaterialUomConversionDetail/);
   assert.doesNotMatch(service, /method: 'POST'|method: 'PUT'|method: 'DELETE'/);
@@ -74,7 +76,8 @@ test('Community UOM conversion gap detail is material-specific and never uses th
 });
 
 test('Community conversion gaps expose the five readable report columns while retaining material-specific detail', () => {
-  const page = readFileSync(new URL('../src/modules/uom-conversion-gaps/UomConversionGapsPage.vue', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/modules/uom-conversion-gaps/UomConversionGapsPage.vue', import.meta.url), 'utf8').replace(/\{\{\s*t\('([^']+)'\)\s*\}\}/g, (_match, key: keyof typeof uomConversionMessages.en) => uomConversionMessages.en[key])
+    .replace(/:(label|title|description)="t\('([^']+)'\)"/g, (_match, attr, key: keyof typeof uomConversionMessages.en) => `${attr}="${uomConversionMessages.en[key]}"`);
   const types = readFileSync(new URL('../src/modules/uom-conversion-gaps/uom-conversion-gaps.types.ts', import.meta.url), 'utf8');
   const headers = [...page.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((match) => match[1]);
 
@@ -88,4 +91,13 @@ test('Community conversion gaps expose the five readable report columns while re
   assert.deepEqual([...dto.matchAll(/^\s+(\w+)\?:/gm)].map((match) => match[1]), [
     'materialId', 'originUnitOfMeasure', 'targetUnitOfMeasure', 'reason', 'additionalInformation',
   ]);
+});
+
+test('Conversion diagnostic labels follow locale while bucket values remain canonical', async () => {
+  const { createI18n } = await import('vue-i18n');
+  const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: uomConversionMessages });
+  assert.equal(i18n.global.t('monthly'), 'Mensal');
+  assert.equal(getReferencePeriodFormat('Monthly'), 'YYYYMM');
+  i18n.global.locale.value = 'en';
+  assert.equal(i18n.global.t('monthly'), 'Monthly');
 });
