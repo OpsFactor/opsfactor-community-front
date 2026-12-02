@@ -10,6 +10,7 @@ type PlanningBookCellDetailColumnDef = {
  * transport remain owned by the calling edition.
  */
 type PlanningBookCellDetails = {
+    unavailabilityReason?: string | null;
     planId: string | number;
     viewName: string;
     materialId?: string | null;

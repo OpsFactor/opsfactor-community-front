@@ -35,6 +35,7 @@ declare const __VLS_component: import("vue").DefineComponent<__VLS_Props, {}, {}
     "request-details": (payload: {
         row: PlanningBookRow;
         field: string;
+        detailMaterialIds?: string[];
     }) => any;
     "request-edit": (payload: {
         row: PlanningBookRow;
@@ -54,6 +55,7 @@ declare const __VLS_component: import("vue").DefineComponent<__VLS_Props, {}, {}
     "onRequest-details"?: ((payload: {
         row: PlanningBookRow;
         field: string;
+        detailMaterialIds?: string[];
     }) => any) | undefined;
     "onRequest-edit"?: ((payload: {
         row: PlanningBookRow;

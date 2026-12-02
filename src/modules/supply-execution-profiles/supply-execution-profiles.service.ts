@@ -60,9 +60,6 @@ export interface SupplyExecutionProfile {
   roundProductionByMoqAndLotSizeForAllPeriods?: boolean;
   periodsToRoundProductionByMoqAndLotSize?: number | null;
   firmOrderCogsIncentivePercentage?: number | null;
-  segmentInventoryByBatch?: boolean;
-  increaseWorkingCapitalImpactForOlderBatches?: boolean;
-  maximumPercentageIncreaseWorkingCapitalImpactForOldestBatch?: number | null;
   productionResourceConfigurationSet?: SupplyExecutionProfileProductionResourceConfiguration[] | null;
   [key: string]: unknown;
 }

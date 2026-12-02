@@ -8,7 +8,11 @@ export declare function buildPlanningBookSelectedCellDto(planningBook: PlanningB
     referencePlanId?: string | number | null;
     viewName: string;
     locationId?: string | null;
+    detailMaterialIds?: string[];
+    forDetails?: boolean;
 }): PlanningBookSelectedCellDto;
+/** Resolves the material leaves contributing to a selected Planning Book group. */
+export declare function collectPlanningBookGroupMaterialIds(rows: PlanningBookRow[], row: PlanningBookRow): string[];
 /** Indexes a row scope without manufacturing an editable cell or a fictitious date. */
 export declare function buildPlanningBookRowScopeKey(planningBook: PlanningBookDto, row: PlanningBookRow): string;
 export declare function buildPlanningBookSelectedCellKey(cell: Pick<PlanningBookSelectedCellDto, 'viewName' | 'locationId' | 'keyFigure' | 'period' | 'locationDescriptionCols' | 'materialDescriptionCols'>): string;

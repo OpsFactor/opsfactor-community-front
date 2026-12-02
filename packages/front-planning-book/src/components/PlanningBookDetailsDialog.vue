@@ -23,6 +23,7 @@ type PlanningBookCellDetailColumnDef = {
  * transport remain owned by the calling edition.
  */
 type PlanningBookCellDetails = {
+  unavailabilityReason?: string | null;
   planId: string | number;
   viewName: string;
   materialId?: string | null;
@@ -107,6 +108,14 @@ const columnDefs = computed<ColDef<Record<string, unknown>>[]>(() =>
 );
 
 const hasDetailColumns = computed(() => columnDefs.value.length > 0);
+const detailNotice = computed(() => {
+  switch (editableDetails.value?.unavailabilityReason) {
+    case 'SUPPLY_PLAN_DETAILS_NOT_PERSISTED': return 'No line-level detail was saved for this plan.';
+    case 'SUPPLY_PLAN_LINE_FULFILLMENT_NOT_DETERMINABLE': return 'Part of the fulfillment is available only as a total. Its order-line allocation was not determined.';
+    case 'SUPPLY_PLAN_DETAILS_OUTSIDE_PERIOD': return 'This key figure has no details for the selected period.';
+    default: return '';
+  }
+});
 const hasEditableDetailColumns = computed(() =>
   (editableDetails.value?.columnDefs ?? []).some((column) => column.editable === true),
 );
@@ -148,9 +157,12 @@ function submitDetails() {
     size="xl"
     @close="emit('close')"
   >
+    <p v-if="!props.isLoading && detailNotice" role="status" :class="['mb-3 rounded-[14px] border px-4 py-3 text-sm', emptyClass]">
+      {{ detailNotice }}
+    </p>
     <OfxLoadingState v-if="props.isLoading" label="Loading detail lines" />
 
-    <div v-else-if="editableDetails && hasDetailColumns" :class="['overflow-hidden rounded-[14px] border', gridShellClass]">
+    <div v-else-if="editableDetails && hasDetailColumns && (editableDetails.detailLines.length || !detailNotice)" :class="['overflow-hidden rounded-[14px] border', gridShellClass]">
       <div class="ofx-ag-grid ag-theme-quartz" style="--ofx-ag-grid-min-height: 420px;">
         <AgGridVue
           class="h-full min-h-0 w-full"
@@ -164,7 +176,7 @@ function submitDetails() {
       </div>
     </div>
 
-    <div v-else :class="['rounded-[14px] border border-dashed px-4 py-8 text-center text-sm', emptyClass]">
+    <div v-else-if="!detailNotice" :class="['rounded-[14px] border border-dashed px-4 py-8 text-center text-sm', emptyClass]">
       No detail lines were returned for this cell.
     </div>
 

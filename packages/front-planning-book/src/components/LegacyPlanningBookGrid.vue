@@ -22,7 +22,7 @@ import {
 } from 'ag-grid-community';
 import PlanningBookTreeCellRenderer from './PlanningBookTreeCellRenderer.vue';
 import { applyPendingPlanningBookEdits, createDemandPlanningBookConflictFinder } from '../planning-book.conflicts.js';
-import { buildPlanningBookSelectedCellDto, isPlanningBookReadOnlyColumn } from '../planning-book.edits.js';
+import { buildPlanningBookSelectedCellDto, collectPlanningBookGroupMaterialIds, isPlanningBookReadOnlyColumn } from '../planning-book.edits.js';
 import type {
   PlanningBookColumnDefDto,
   PlanningBookDto,
@@ -73,7 +73,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   edit: [payload: { row: PlanningBookRow; field: string; newValue: number; oldValue: number }];
   'unavailable-edit': [payload: { reason: string }];
-  'request-details': [payload: { row: PlanningBookRow; field: string }];
+  'request-details': [payload: { row: PlanningBookRow; field: string; detailMaterialIds?: string[] }];
   'request-edit': [payload: { row: PlanningBookRow; field: string; resumeEditing: () => Promise<void> }];
 }>();
 
@@ -91,12 +91,24 @@ const hasActiveFilters = ref(false);
 const supplyPlanSuffixes = ['Constrained Plan', 'Unconstrained Plan', 'Working Plan'];
 const supplyMaterialDetailKeyFigures = new Set([
   'Planned Inbound',
-  'Inbound Orders',
   'Planned Production',
   'Production Orders',
 ]);
 const supplyAggregatedDetailKeyFigures = new Set([
   'Indirect Demand',
+]);
+const supplyOpeningDetailKeyFigures = new Set([
+  'Initial Physical Stock',
+  'Initial Free Stock',
+  'Initial Blocked Stock',
+]);
+const supplyProjectedDetailKeyFigures = new Set([
+  'Stock Committed to Shipments',
+  'Blocked Stock',
+  'Blocked Stock Release',
+  'Projected Shipment Outbound',
+  'Outbound Orders',
+  'Inbound Orders',
 ]);
 
 const normalized = computed(() => {
@@ -574,9 +586,18 @@ function getSupplyBaseKeyFigure(keyFigure: string) {
   }, keyFigure);
 }
 
-function canOpenSupplyDetails(row: PlanningBookRow) {
+function canOpenSupplyDetails(row: PlanningBookRow, column: PlanningBookColumnDefDto) {
   const baseKeyFigure = getSupplyBaseKeyFigure(String(row.keyFigure ?? ''));
+  if ((supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyProjectedDetailKeyFigures.has(baseKeyFigure))
+      && !row.materialId && !collectPlanningBookGroupMaterialIds(normalized.value.rows, row).length) {
+    return false;
+  }
 
+  if (supplyOpeningDetailKeyFigures.has(baseKeyFigure)) {
+    const opening = props.planningBook.columnDefs.find((candidate) => candidate.dataColumn && !isPastPeriodColumn(candidate));
+    return opening?.field === column.field;
+  }
+  if (supplyProjectedDetailKeyFigures.has(baseKeyFigure)) return !isPastPeriodColumn(column);
   if (supplyAggregatedDetailKeyFigures.has(baseKeyFigure)) return true;
   if (supplyMaterialDetailKeyFigures.has(baseKeyFigure)) return Boolean(row.materialId);
 
@@ -590,7 +611,7 @@ function canOpenDetailsForField(row: PlanningBookRow, field: string) {
   const column = props.planningBook.columnDefs.find((candidate) => candidate.field === field);
   if (props.mode === 'demand' && (!column || isPlanningBookReadOnlyColumn(column))) return false;
 
-  if (props.mode === 'supply') return canOpenSupplyDetails(row);
+  if (props.mode === 'supply') return Boolean(column && canOpenSupplyDetails(row, column));
 
   return canOpenDetailsForEditMode(row);
 }
@@ -678,10 +699,14 @@ function handleCellKeyDown(event: CellKeyDownEvent<PlanningBookRow>) {
 function openDetailsFromContextMenu() {
   if (!contextMenu.value) return;
 
-  emit('request-details', {
-    row: contextMenu.value.row,
-    field: contextMenu.value.field,
-  });
+  const { row, field } = contextMenu.value;
+  const baseKeyFigure = getSupplyBaseKeyFigure(row.keyFigure);
+  const isSupplySnapshot = props.mode === 'supply'
+    && (supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyProjectedDetailKeyFigures.has(baseKeyFigure));
+  const detailMaterialIds = isSupplySnapshot && !row.materialId
+    ? collectPlanningBookGroupMaterialIds(normalized.value.rows, row)
+    : undefined;
+  emit('request-details', { row, field, detailMaterialIds });
   closeContextMenu();
 }
 

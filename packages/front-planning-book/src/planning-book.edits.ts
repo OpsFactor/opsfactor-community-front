@@ -66,15 +66,23 @@ export function buildPlanningBookSelectedCellDto(
     referencePlanId?: string | number | null;
     viewName: string;
     locationId?: string | null;
+    detailMaterialIds?: string[];
+    forDetails?: boolean;
   },
 ): PlanningBookSelectedCellDto {
-  const period = resolvePlanningBookEditablePeriod(planningBook, field);
+  const period = selection.forDetails
+    ? resolvePlanningBookPeriodFromField(planningBook, field)
+    : resolvePlanningBookEditablePeriod(planningBook, field);
+  if (selection.forDetails && !/^\d{4}-\d{2}-\d{2}$/.test(period)) {
+    throw new Error('Planning Book details require a calendar date.');
+  }
   const descriptorColumns = planningBook.columnDefs.filter((column) => !column.dataColumn && column.field !== 'keyFigure');
   const locationDescriptionCols = collectDescriptorValues(row, descriptorColumns, 'location');
   const materialDescriptionCols = collectDescriptorValues(row, descriptorColumns, 'material');
 
   return {
     planId: selection.planId,
+    ...(selection.detailMaterialIds?.length ? { detailMaterialIds: selection.detailMaterialIds } : {}),
     referencePlanId: selection.referencePlanId ?? undefined,
     viewType: planningBook.viewType,
     viewName: selection.viewName,
@@ -87,6 +95,20 @@ export function buildPlanningBookSelectedCellDto(
     oldValue,
     newValue,
   };
+}
+
+/** Resolves the material leaves contributing to a selected Planning Book group. */
+export function collectPlanningBookGroupMaterialIds(rows: PlanningBookRow[], row: PlanningBookRow): string[] {
+  const owner = row.isPrimaryKeyFigureRow ? row.rowKey : row.parentRowKey;
+  if (!owner) return [];
+  const materials = new Set<string>();
+  for (const child of rows) {
+    if (child.materialId && child.ancestorKeys.includes(owner)
+        && (!row.locationId || child.locationId === row.locationId)) {
+      materials.add(child.materialId);
+    }
+  }
+  return [...materials];
 }
 
 /** Indexes a row scope without manufacturing an editable cell or a fictitious date. */

@@ -159,9 +159,6 @@ type ProfileDraft = SupplyExecutionProfile & {
   safetyStockFairShare?: boolean;
   numberSegmentsSafetyStockGapLinearization?: number | string | null;
   fairShareMaximumPercentagePenaltySafetyStockGap?: number | string | null;
-  segmentInventoryByBatch?: boolean;
-  increaseWorkingCapitalImpactForOlderBatches?: boolean;
-  maximumPercentageIncreaseWorkingCapitalImpactForOldestBatch?: number | string | null;
   estimateUnitCogsForWorkingCapitalAndInventoryPolicy?: boolean;
   workingCapitalPercentualCost?: number | string | null;
   safetyStockGapPercentualCost?: number | string | null;
@@ -1659,36 +1656,6 @@ onMounted(loadPage);
           <div class="grid gap-4">
             <OfxEntityMultiSelect v-model="current.inventoryPolicyIdSet" label="Inventory policies" :options="dtoOptions(inventoryPolicies)" />
             <OfxSelectField v-if="isHeuristic" v-model="current.targetStockModel" label="Target stock model" :options="targetStockOptions" />
-            <OfxToggleField
-              v-if="isOptimizer"
-              v-model="current.segmentInventoryByBatch"
-              label="Segmentation / Aging by production batch"
-              description="Track stock, flows, and direct demand by production batch so the optimizer can keep lot composition and derive aging dynamically."
-            />
-            <div
-              v-if="isOptimizer && current.segmentInventoryByBatch"
-              class="ml-2 grid gap-4 rounded-[18px] border border-[color:rgb(62_76_101_/_0.7)] bg-[linear-gradient(180deg,rgb(10_16_27_/_0.96),rgb(7_12_21_/_0.98))] p-4 shadow-[inset_0_1px_0_rgb(255_255_255_/_0.03)]"
-            >
-              <div class="space-y-2">
-                <div class="text-sm font-semibold text-white/94">Production-batch aging cost bias</div>
-                <p class="text-xs leading-5 text-white/64">
-                  Keep the base working-capital impact for fresh stock and progressively increase the impact for older
-                  production batches, so the optimizer has a monetary incentive to consume the oldest material first.
-                </p>
-              </div>
-              <OfxToggleField
-                v-model="current.increaseWorkingCapitalImpactForOlderBatches"
-                label="Increase working-capital impact for older batches"
-                description="The oldest modeled batch receives the highest increment while the newest batch keeps the base working-capital coefficient."
-              />
-              <OfxTextField
-                v-if="current.increaseWorkingCapitalImpactForOlderBatches"
-                v-model="current.maximumPercentageIncreaseWorkingCapitalImpactForOldestBatch"
-                label="Maximum percentage increase for the oldest modeled batch"
-                format="fraction-percent"
-                help-text="The value is saved as a decimal fraction. The increment grows linearly from aging zero up to the oldest modeled batch."
-              />
-            </div>
           </div>
         </OfxSectionCard>
 
@@ -2232,6 +2199,12 @@ onMounted(loadPage);
         <OfxSectionCard title="Inventory starting point" description="Choose whether transactional inventory should be used as the starting point of the simulation.">
           <div class="grid gap-3">
             <OfxToggleField v-model="current.considerInitialStock" label="Use transactional inventory as the starting point of the simulation" />
+            <OfxSelectField
+              model-value="AGREGADO"
+              label="Initial stock type"
+              :options="[{ value: 'AGREGADO', label: 'Aggregated' }]"
+              disabled
+            />
           </div>
         </OfxSectionCard>
       </section>

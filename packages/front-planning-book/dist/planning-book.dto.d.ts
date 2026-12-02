@@ -62,6 +62,8 @@ export type PlanningBookSelectionDto = {
     locationId?: string | null;
 };
 export type PlanningBookSelectedCellDto = {
+    /** Leaf materials of a selected aggregate for a read-only detail request. */
+    detailMaterialIds?: string[];
     planId: string | number;
     referencePlanId?: string | number | null;
     viewType?: string;
@@ -82,6 +84,7 @@ export type PlanningBookCellDetailColumnDefDto = {
     editable?: boolean;
 };
 export type PlanningBookCellDetailsDto = {
+    unavailabilityReason?: string | null;
     planId: string | number;
     viewName: string;
     materialId?: string | null;
