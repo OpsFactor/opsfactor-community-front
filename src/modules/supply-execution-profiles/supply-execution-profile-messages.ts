@@ -505,7 +505,7 @@ export const supplyExecutionProfileMessages = {
     "newChainStep": "Nova etapa da cadeia de processos",
     "configured": "Configurado",
     "snpHorizonByPeriods": "Horizonte SNP em períodos",
-    "snpHorizonHelp": "Número de posições do calendário global planejadas por este local. Em branco, usa o calendário completo; cada posição mantém seu próprio intervalo de datas.",
+    "snpHorizonHelp": "Número de posições do calendário global planejadas por esta localidade. Em branco, usa o calendário completo; cada posição mantém seu próprio intervalo de datas.",
     "fullCalendarHelp": "Deixe em branco para usar todo o calendário.",
     "copyFromProfile": "Crie um perfil a partir de {id} sem alterar o perfil de origem.",
     "newIdHelp": "O novo ID ainda não pode existir.",

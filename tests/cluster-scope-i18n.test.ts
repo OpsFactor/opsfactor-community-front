@@ -37,7 +37,7 @@ test('clustering workspace renders in Portuguese and English without changing se
     const render = () => renderToString(createSSRApp(page).use(i18n));
     const portuguese = await render();
     assert.match(portuguese, /Clusters de materiais/);
-    assert.match(portuguese, /Clusters de locais/);
+    assert.match(portuguese, /Clusters de localidades/);
     assert.match(portuguese, /value="material"/);
     assert.match(portuguese, /value="location"/);
     i18n.global.locale.value = 'en';

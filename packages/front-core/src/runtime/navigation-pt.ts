@@ -26,7 +26,7 @@ export const navigationPt = {
   'data-download-upload': 'Operações de dados', 'data-api-documentation': 'Documentação da API',
   'configuration-calendars': 'Calendários', 'configuration-sales-curves': 'Curvas de vendas',
   'configuration-transportation-line': 'Linha de transporte', 'configuration-global-parameters': 'Parâmetros globais',
-  'configuration-product-location': 'Produto por localização', 'configuration-production': 'Produção',
+  'configuration-product-location': 'Material por localidade', 'configuration-production': 'Produção',
   'configuration-clustering-profiles': 'Perfis de clusterização', 'configuration-clustering': 'Clusterização',
   'configuration-material-filter': 'Filtro de materiais', 'configuration-product-details': 'Detalhes do produto',
   'admin-users': 'Usuários', 'admin-user-views': 'Visões do usuário', 'admin-user-settings': 'Preferências do usuário',

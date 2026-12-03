@@ -22,10 +22,10 @@ test('inventory pivot remaps fixed dimension filters across locales and preserve
     assert.deepEqual(remapInventoryPivotFilter('Métrica', 'in', ['Estoque', 'Baixa'], 'pt-BR', 'en'), { field: 'metric', operator: 'in', value: ['Stock', 'Write-off'] });
     assert.deepEqual(remapInventoryPivotFilter('plan', 'contains', 'constrained', 'en', 'pt-BR'), { field: 'Plano', operator: 'in', value: ['Com restrição', 'Sem restrição'] });
     assert.deepEqual(remapInventoryPivotFilter('metric', 'not contains', 'stock', 'en', 'pt-BR'), { field: 'Métrica', operator: 'not in', value: ['Estoque'] });
-    assert.deepEqual(remapInventoryPivotFilter('Location: Region', '==', 'Customer A', 'en', 'pt-BR'), { field: 'Local: Region', operator: '==', value: 'Customer A' });
+    assert.deepEqual(remapInventoryPivotFilter('Location: Region', '==', 'Customer A', 'en', 'pt-BR'), { field: 'Localidade: Region', operator: '==', value: 'Customer A' });
     assert.deepEqual(remapPivotFilters([['plan', '==', 'Constrained'], ['Location: Region', '==', 'South']],
       (field, operator, value) => remapInventoryPivotFilter(field, operator, value, 'en', 'pt-BR')),
-    [['Plano', '==', 'Com restrição'], ['Local: Region', '==', 'South']]);
+    [['Plano', '==', 'Com restrição'], ['Localidade: Region', '==', 'South']]);
     assert.deepEqual(remapPivotFilters([['plan', 'is null'], ['metric', 'is not null']],
       (field, operator, value) => remapInventoryPivotFilter(field, operator, value, 'en', 'pt-BR')),
     [['Plano', 'is null'], ['Métrica', 'is not null']]);

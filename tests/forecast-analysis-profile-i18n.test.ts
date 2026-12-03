@@ -11,7 +11,7 @@ test('forecast analysis profile messages preserve configurable model values', as
   assert.deepEqual(Object.keys(forecastAnalysisProfileMessages.en).sort(), Object.keys(forecastAnalysisProfileMessages['pt-BR']).sort());
   const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: forecastAnalysisProfileMessages });
   assert.equal(i18n.global.t('title'), 'Perfis de análise de previsão');
-  assert.equal(i18n.global.t('leafLimit', { count: 64 }), 'Máximo de folhas por par de agrupamentos de material e local: 64.');
+  assert.equal(i18n.global.t('leafLimit', { count: 64 }), 'Máximo de folhas por par de agrupamentos de material e localidade: 64.');
   assert.equal(i18n.global.t('removeSeries', { id: 's1' }), 'Remover série externa s1');
   i18n.global.locale.value = 'en';
   assert.equal(i18n.global.t('title'), 'Forecast Analysis Profiles');

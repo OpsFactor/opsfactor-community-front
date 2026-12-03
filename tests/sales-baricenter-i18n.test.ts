@@ -19,7 +19,7 @@ test('baricenter labels and exported columns are localized without changing orig
     assert.deepEqual(Object.keys(salesBaricenterMessages.en).sort(), Object.keys(salesBaricenterMessages['pt-BR']).sort());
     const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: salesBaricenterMessages });
     assert.equal(i18n.global.t('transfer', { unit: 'kg' }), 'Volume total transferido (kg)');
-    assert.equal(i18n.global.t('simulatedLocation', { id: 4 }), 'Local simulado nº 4');
+    assert.equal(i18n.global.t('simulatedLocation', { id: 4 }), 'Localidade simulada nº 4');
     i18n.global.locale.value = 'en';
     assert.equal(i18n.global.t('transfer', { unit: 'kg' }), 'Total Transfer Volume (kg)');
     const page = readFileSync(directory + 'pages/SalesBaricenterPage.vue', 'utf8');

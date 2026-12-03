@@ -144,9 +144,9 @@ export declare const dataOperationsMessages: {
         readonly trackingAvailability: "O acompanhamento fica disponível enquanto esta página estiver aberta.";
         readonly noWorkflowStage: "Nenhuma etapa do fluxo";
         readonly noWorkflow: "Nenhum fluxo";
-        readonly allLocations: "Consolidado (todos os locais)";
+        readonly allLocations: "Consolidado (todas as localidades)";
         readonly allMaterials: "Consolidado (todos os materiais)";
-        readonly noLocationFilter: "Sem filtro de locais";
+        readonly noLocationFilter: "Sem filtro de localidades";
         readonly noMaterialFilter: "Sem filtro de materiais";
         readonly noFilter: "Sem {name}";
         readonly export: "Exportar";

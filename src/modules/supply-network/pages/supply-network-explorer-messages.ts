@@ -151,7 +151,7 @@ export const supplyNetworkExplorerMessages = {
     "detailCircular": "Grupo circular",
     "detailCut": "Motivo do corte",
     "detailAlternative": "Alternativa",
-    "detailLocalBlocking": "Motivo de bloqueio local",
+    "detailLocalBlocking": "Motivo de bloqueio na localidade",
 
     "element": "Elemento",
     "type": "Tipo",

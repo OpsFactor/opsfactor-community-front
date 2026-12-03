@@ -216,9 +216,9 @@ export declare const commonMessages: {
         readonly productionPlanningBook: "Planejamento de produção";
         readonly planningBookGrid: "Grade do Planning Book";
         readonly filterVisibleBook: "Filtrar visualização";
-        readonly planningBookFilterPlaceholder: "Material, local ou indicador";
+        readonly planningBookFilterPlaceholder: "Material, localidade ou indicador";
         readonly noPlanningBookRows: "Não há linhas disponíveis no Planning Book.";
-        readonly locationId: "Código do local";
+        readonly locationId: "Código da localidade";
         readonly locationDescription: "Descrição da localidade";
         readonly materialId: "Código do material";
         readonly materialDescription: "Descrição do material";

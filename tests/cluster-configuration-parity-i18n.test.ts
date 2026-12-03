@@ -13,7 +13,7 @@ test('cluster configuration messages align across editions and preserve enum val
   assert.equal(i18n.global.t('legacyPercentile'), 'Percentil');
   assert.equal(i18n.global.t('legacySelectBudget'), 'Selecione uma versão de orçamento');
   assert.equal(i18n.global.t('legacyCatalogMissing', { items: 'perfis de execução' }), 'O servidor não retornou: perfis de execução.');
-  assert.equal(i18n.global.t('legacyPreviewRowsOne', { count: 1 }), '1 linha de material e local disponível para análise.');
+  assert.equal(i18n.global.t('legacyPreviewRowsOne', { count: 1 }), '1 linha de material e localidade disponível para análise.');
   i18n.global.locale.value = 'en';
   assert.equal(i18n.global.t('legacyPercentile'), 'Percentile');
   for (const root of [legacy, enterprise]) {

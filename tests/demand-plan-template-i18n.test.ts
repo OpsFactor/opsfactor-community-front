@@ -8,7 +8,7 @@ const header = ['Location Id', 'Product Id', 'Date (represents the end of each p
 test('the XLSX template translates fixed headers and keeps custom indicator identifiers', () => {
   const original = [header];
   const translated = localizeDemandPlanTemplate(original, 'pt-BR');
-  assert.equal(translated[0][0], 'Código do local');
+  assert.equal(translated[0][0], 'Código da localidade');
   assert.equal(translated[0][1], 'Código do material');
   assert.equal(translated[0][8], 'CUSTOM_KF');
   assert.equal(original[0][0], 'Location Id');
