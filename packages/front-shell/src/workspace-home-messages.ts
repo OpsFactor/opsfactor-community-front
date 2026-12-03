@@ -64,7 +64,7 @@ export const workspaceHomeMessages = {
     "moduleDescriptions": {
       "demand-planning": "Previsão, manutenção de planos de demanda, análise de cenários e configurações de demanda.",
       "supply-network": "Planejamento de suprimentos, balanço da rede, restrições, visibilidade e perfis de execução.",
-      "production": "Livro de produção, sequenciamento, execução de suprimentos e visibilidade da produção.",
+      "production": "Área de trabalho de produção, sequenciamento, execução de suprimentos e visibilidade da produção.",
       "distribution": "Implantação, parâmetros de DRP, visibilidade da distribuição e análise da rede.",
       "visibility": "Visibilidade operacional, alertas, monitoramento e análises da rede.",
       "processes": "Execução operacional e acompanhamento do status dos processos de planejamento.",
@@ -75,7 +75,7 @@ export const workspaceHomeMessages = {
       "admin": "Administração de usuários, preferências pessoais, visões de dados e configurações globais."
     },
     "previews": {
-      "planningBook": "Livro de planejamento",
+      "planningBook": "Área de trabalho do planejador",
       "salesDemand": "Visão de vendas e demanda",
       "demandAccuracy": "Acurácia de demanda",
       "supplyFlows": "Fluxos do plano de suprimentos",

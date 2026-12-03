@@ -1,7 +1,7 @@
 /** Translate known planning concepts for display while preserving their API values. */
 const ptLabels: Record<string, string> = {
-  'Demand Planning Book': 'Livro de planejamento de demanda',
-  'Supply Planning Book': 'Livro de planejamento de suprimento',
+  'Demand Planning Book': 'Área de trabalho do planejador de demanda',
+  'Supply Planning Book': 'Área de trabalho do planejador de suprimentos',
   'Direct Demand': 'Demanda direta',
   'Baseline': 'Previsão base',
   'New Products': 'Novos produtos',
