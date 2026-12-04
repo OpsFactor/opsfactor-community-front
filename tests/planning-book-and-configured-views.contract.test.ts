@@ -325,9 +325,12 @@ test('User Views keeps characteristic controls readable without squeezing Positi
 
 test('Planning Book translates standard key figures and filters both languages without changing custom data', async () => {
   const { localizePlanningBookKeyFigure, matchesPlanningBookKeyFigureFilter } = await import('../packages/front-planning-book/src/planning-book-key-figure-labels.ts');
-  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'pt-BR'), 'Estoque-Plano de trabalho');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'pt-BR'), 'Estoque livre projetado-Plano de trabalho');
   assert.equal(localizePlanningBookKeyFigure('Customer-defined KPI', 'pt-BR'), 'Customer-defined KPI');
-  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'en'), 'Stock-Working Plan');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'en'), 'Free Projected Stock-Working Plan');
+  assert.equal(localizePlanningBookKeyFigure('Projected Physical Stock-Working Plan', 'pt-BR'), 'Estoque físico projetado-Plano de trabalho');
+  assert.equal(localizePlanningBookKeyFigure('Committed Stock Outbound', 'pt-BR'), 'Saída de estoque empenhado');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Custom', 'en'), 'Stock-Custom');
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'contains'), true);
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'working', 'contains'), true);
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'notContains'), false);

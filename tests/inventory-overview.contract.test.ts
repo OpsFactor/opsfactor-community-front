@@ -68,5 +68,5 @@ test('Inventory presentation follows the locale while preserving plan filter mea
   assert.deepEqual(remapProductionPivotFilter('planVersion', '==', 'Constrained', 'pt-BR',
     [{ planVersion: 'Restrito' }], 'en'), { operator: '==', value: 'Restrito' });
   i18n.global.locale.value = 'en';
-  assert.equal(i18n.global.t('projectedStock'), 'Projected stock');
+  assert.equal(i18n.global.t('projectedStock'), 'Free projected stock');
 });
