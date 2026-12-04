@@ -19,6 +19,7 @@ const portugueseDetailHeaders: Readonly<Record<string, string>> = {
   'Physical Departure Date': 'Data de expedição',
   'Shipment Receipt Date': 'Data de recebimento da remessa',
   'Balance Bucket Start': 'Início do período de débito',
+  'Departure Bucket Start': 'Início do período de expedição',
   'Receipt Bucket Start': 'Início do período de recebimento',
   'Production Version Id': 'ID da versão de produção',
   'Routing Id': 'ID do roteiro',

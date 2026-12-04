@@ -1,4 +1,4 @@
-const d = {
+const o = {
   "Material Id": "ID do material",
   "Order Id": "ID da ordem",
   "Order Line Id": "ID da linha da ordem",
@@ -18,6 +18,7 @@ const d = {
   "Physical Departure Date": "Data de expedição",
   "Shipment Receipt Date": "Data de recebimento da remessa",
   "Balance Bucket Start": "Início do período de débito",
+  "Departure Bucket Start": "Início do período de expedição",
   "Receipt Bucket Start": "Início do período de recebimento",
   "Production Version Id": "ID da versão de produção",
   "Routing Id": "ID do roteiro",
@@ -46,15 +47,15 @@ const d = {
   UOM: "Unidade de medida"
 };
 function i(e, a, t) {
-  return t !== "pt-BR" || e !== a ? e : d[e] ?? e;
+  return t !== "pt-BR" || e !== a ? e : o[e] ?? e;
 }
-const o = {
+const d = {
   "Persisted Aggregate": "Total gravado",
   "Order Snapshot": "Linha gravada da ordem",
   "Calculated Commitment": "Empenho calculado"
 };
 function r(e, a) {
-  return a === "pt-BR" ? o[e] ?? e : e;
+  return a === "pt-BR" ? d[e] ?? e : e;
 }
 export {
   i as localizePlanningBookDetailHeader,

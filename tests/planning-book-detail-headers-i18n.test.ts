@@ -12,6 +12,7 @@ test('detail grid translates standard headings without altering fields or custom
   const other = await import(pathToFileURL(legacy + 'planning-book-detail-header-labels.ts').href);
   for (const localize of [localizePlanningBookDetailHeader, other.localizePlanningBookDetailHeader]) {
     assert.equal(localize('Quantity', 'Quantity', 'pt-BR'), 'Quantidade');
+    assert.equal(localize('Departure Bucket Start', 'Departure Bucket Start', 'pt-BR'), 'Início do período de expedição');
     assert.equal(localize('Projected Release Date', 'Projected Release Date', 'pt-BR'), 'Data prevista de liberação');
     assert.equal(localize('Release Period', 'Release Period', 'pt-BR'), 'Período de liberação');
     assert.equal(localize('Commitment Release Date', 'Commitment Release Date', 'pt-BR'), 'Data prevista de liberação do empenho');
