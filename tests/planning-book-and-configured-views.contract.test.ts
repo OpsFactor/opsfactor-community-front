@@ -335,6 +335,16 @@ test('Planning Book translates standard key figures and filters both languages w
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'working', 'contains'), true);
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'notContains'), false);
   assert.equal(matchesPlanningBookKeyFigureFilter('customer-defined kpi', 'customer', 'startsWith'), true);
+  const referenceStock = 'Stock-Working Plan (Reference Plan)';
+  const translatedReferenceStock = 'Estoque livre projetado-Plano de trabalho (Plano de referência)';
+  assert.equal(localizePlanningBookKeyFigure(referenceStock, 'pt-BR'), translatedReferenceStock);
+  assert.equal(localizePlanningBookKeyFigure('Projected Physical Stock-Working Plan (Reference Plan)', 'pt-BR'),
+    'Estoque físico projetado-Plano de trabalho (Plano de referência)');
+  assert.equal(localizePlanningBookKeyFigure('Stock-Custom (Reference Plan)', 'pt-BR'), 'Stock-Custom (Reference Plan)');
+  assert.equal(matchesPlanningBookKeyFigureFilter(referenceStock.toLowerCase(), translatedReferenceStock, 'equals'), true);
+  assert.equal(matchesPlanningBookKeyFigureFilter(referenceStock, 'Free Projected Stock-Working Plan (Reference Plan)', 'equals'), true);
+  assert.equal(matchesPlanningBookKeyFigureFilter(referenceStock, referenceStock, 'equals'), true);
+  assert.equal(matchesPlanningBookKeyFigureFilter(referenceStock, 'Plano de referência)', 'endsWith'), true);
   const sharedLabels = readFileSync(new URL('../packages/front-planning-book/src/planning-book-key-figure-labels.ts', import.meta.url), 'utf8');
   const legacyLabels = readFileSync(legacyFrontFile('src/components/ofx/planning/planning-book-key-figure-labels.ts'), 'utf8');
   assert.equal(legacyLabels, sharedLabels);

@@ -44,48 +44,47 @@ const portuguesePlans: Readonly<Record<string, string>> = {
   'Working Plan': 'Plano de trabalho',
 };
 
-/**
- * Resolve fixed key figures and their optional plan suffix for presentation.
- * Unrecognized strings remain unchanged, including customer-defined figures.
- */
-export function localizePlanningBookKeyFigure(value: string, locale: string): string {
-  if (locale !== 'pt-BR') {
-    return value.replace(/^Stock(?=$|-(?:Constrained|Unconstrained|Working) Plan| \((?:Constrained|Unconstrained|Working) Plan\))/, 'Free Projected Stock');
-  }
-  if (portugueseKeyFigures[value]) return portugueseKeyFigures[value];
+const normalize = (text: string) => text.toLocaleLowerCase('pt-BR');
+const labelsByCode = new Map<string, { en: string; pt: string }>();
+const labelsByNormalizedCode = new Map<string, { en: string; pt: string }>();
+const referenceSuffix = ' (Reference Plan)';
+const portugueseReferenceSuffix = ' (Plano de referência)';
+
+function registerLabels(code: string, en: string, pt: string): void {
+  const labels = { en, pt };
+  const referenceLabels = { en: en + referenceSuffix, pt: pt + portugueseReferenceSuffix };
+  labelsByCode.set(code, labels);
+  labelsByCode.set(code + referenceSuffix, referenceLabels);
+  labelsByNormalizedCode.set(normalize(code), labels);
+  labelsByNormalizedCode.set(normalize(code + referenceSuffix), referenceLabels);
+}
+
+// Plan and reference qualifiers only apply to fixed key figures.
+for (const [code, portuguese] of Object.entries(portugueseKeyFigures)) {
+  const english = code === 'Stock' ? 'Free Projected Stock' : code;
+  registerLabels(code, english, portuguese);
   for (const [plan, translatedPlan] of Object.entries(portuguesePlans)) {
     for (const [prefix, suffix] of [['-', ''], [' (', ')']] as const) {
       const ending = prefix + plan + suffix;
-      if (!value.endsWith(ending)) continue;
-      const keyFigure = value.slice(0, -ending.length);
-      if (portugueseKeyFigures[keyFigure]) return portugueseKeyFigures[keyFigure] + prefix + translatedPlan + suffix;
+      registerLabels(code + ending, english + ending, portuguese + prefix + translatedPlan + suffix);
     }
   }
-  return value;
 }
 
-
-// Precompute both plain and plan-qualified labels; filtering runs once per row.
-const normalizedPortugueseKeyFigures = new Map<string, string>();
-for (const key of Object.keys(portugueseKeyFigures)) {
-  normalizedPortugueseKeyFigures.set(key.toLocaleLowerCase('pt-BR'), portugueseKeyFigures[key]);
-  for (const plan of Object.keys(portuguesePlans)) {
-    for (const ending of ['-' + plan, ' (' + plan + ')']) {
-      const qualified = key + ending;
-      normalizedPortugueseKeyFigures.set(qualified.toLocaleLowerCase('pt-BR'), localizePlanningBookKeyFigure(qualified, 'pt-BR'));
-    }
-  }
+/** Resolve fixed key figures and optional plan qualifiers, leaving customer figures unchanged. */
+export function localizePlanningBookKeyFigure(value: string, locale: string): string {
+  const labels = labelsByCode.get(value);
+  return labels ? (locale === 'pt-BR' ? labels.pt : labels.en) : value;
 }
 
 /**
- * Match canonical and Portuguese labels so a saved text filter remains valid
+ * Match canonical and localized labels so a saved text filter remains valid
  * when the interface language changes. Unknown customer labels remain literal.
  */
 export function matchesPlanningBookKeyFigureFilter(value: string, filterText: string, option: string): boolean {
-  const normalize = (text: string) => text.toLocaleLowerCase('pt-BR');
   const normalizedValue = normalize(value);
-  const variants = [normalizedValue, normalize(normalizedPortugueseKeyFigures.get(normalizedValue) ?? value),
-    normalize(localizePlanningBookKeyFigure(value, 'en'))];
+  const labels = labelsByNormalizedCode.get(normalizedValue);
+  const variants = labels ? [normalizedValue, normalize(labels.pt), normalize(labels.en)] : [normalizedValue];
   const query = normalize(filterText);
   const positiveOption = option === 'notContains' ? 'contains' : option === 'notEqual' ? 'equals' : option;
   const matches = variants.some((candidate) => {

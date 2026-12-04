@@ -1,4 +1,4 @@
-const r = {
+const p = {
   Baseline: "Previsão base",
   "New Products": "Novos produtos",
   Uplift: "Acréscimo",
@@ -36,55 +36,46 @@ const r = {
   "Blocked Stock Release": "Liberação de estoque bloqueado",
   "Production Orders": "Ordens de produção",
   "Planned Outbound": "Saída planejada"
-}, m = {
+}, S = {
   "Constrained Plan": "Plano com restrições",
   "Unconstrained Plan": "Plano sem restrições",
   "Working Plan": "Plano de trabalho"
-};
-function P(e, a) {
-  if (a !== "pt-BR")
-    return e.replace(/^Stock(?=$|-(?:Constrained|Unconstrained|Working) Plan| \((?:Constrained|Unconstrained|Working) Plan\))/, "Free Projected Stock");
-  if (r[e]) return r[e];
-  for (const [n, o] of Object.entries(m))
-    for (const [d, i] of [["-", ""], [" (", ")"]]) {
-      const t = d + n + i;
-      if (!e.endsWith(t)) continue;
-      const c = e.slice(0, -t.length);
-      if (r[c]) return r[c] + d + o + i;
-    }
-  return e;
+}, r = (e) => e.toLocaleLowerCase("pt-BR"), u = /* @__PURE__ */ new Map(), m = /* @__PURE__ */ new Map(), c = " (Reference Plan)", b = " (Plano de referência)";
+function f(e, t, a) {
+  const n = { en: t, pt: a }, o = { en: t + c, pt: a + b };
+  u.set(e, n), u.set(e + c, o), m.set(r(e), n), m.set(r(e + c), o);
 }
-const l = /* @__PURE__ */ new Map();
-for (const e of Object.keys(r)) {
-  l.set(e.toLocaleLowerCase("pt-BR"), r[e]);
-  for (const a of Object.keys(m))
-    for (const n of ["-" + a, " (" + a + ")"]) {
-      const o = e + n;
-      l.set(o.toLocaleLowerCase("pt-BR"), P(o, "pt-BR"));
+for (const [e, t] of Object.entries(p)) {
+  const a = e === "Stock" ? "Free Projected Stock" : e;
+  f(e, a, t);
+  for (const [n, o] of Object.entries(S))
+    for (const [d, s] of [["-", ""], [" (", ")"]]) {
+      const i = d + n + s;
+      f(e + i, a + i, t + d + o + s);
     }
 }
-function p(e, a, n) {
-  const o = (s) => s.toLocaleLowerCase("pt-BR"), d = o(e), i = [
-    d,
-    o(l.get(d) ?? e),
-    o(P(e, "en"))
-  ], t = o(a), c = n === "notContains" ? "contains" : n === "notEqual" ? "equals" : n, u = i.some((s) => {
-    switch (c) {
+function k(e, t) {
+  const a = u.get(e);
+  return a ? t === "pt-BR" ? a.pt : a.en : e;
+}
+function q(e, t, a) {
+  const n = r(e), o = m.get(n), d = o ? [n, r(o.pt), r(o.en)] : [n], s = r(t), i = a === "notContains" ? "contains" : a === "notEqual" ? "equals" : a, P = d.some((l) => {
+    switch (i) {
       case "contains":
-        return s.includes(t);
+        return l.includes(s);
       case "equals":
-        return s === t;
+        return l === s;
       case "startsWith":
-        return s.startsWith(t);
+        return l.startsWith(s);
       case "endsWith":
-        return s.endsWith(t);
+        return l.endsWith(s);
       default:
-        throw new Error("Unsupported key-figure filter: " + n);
+        throw new Error("Unsupported key-figure filter: " + a);
     }
   });
-  return n === "notContains" || n === "notEqual" ? !u : u;
+  return a === "notContains" || a === "notEqual" ? !P : P;
 }
 export {
-  P as localizePlanningBookKeyFigure,
-  p as matchesPlanningBookKeyFigureFilter
+  k as localizePlanningBookKeyFigure,
+  q as matchesPlanningBookKeyFigureFilter
 };
