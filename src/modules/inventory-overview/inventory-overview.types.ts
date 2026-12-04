@@ -50,6 +50,16 @@ export interface InventoryOverviewMaterialLocationDetail {
   valuesByMaterialCharacteristicId: Record<string, string>;
   constrainedProjectedStock: number[];
   unconstrainedProjectedStock: number[];
+  constrainedPhysicalStock: number[];
+  unconstrainedPhysicalStock: number[];
+  blockedStock: number[];
+  committedStock: number[];
+  constrainedHealthyStock: number[];
+  unconstrainedHealthyStock: number[];
+  constrainedExcessStock: number[];
+  unconstrainedExcessStock: number[];
+  constrainedUnclassifiedStock: number[];
+  unconstrainedUnclassifiedStock: number[];
   constrainedConsumption: number[];
   unconstrainedConsumption: number[];
 }
@@ -65,6 +75,16 @@ export interface InventoryOverviewPeriod {
   periodEnd: string;
   constrainedProjectedStock: number;
   unconstrainedProjectedStock: number;
+  constrainedPhysicalStock: number;
+  unconstrainedPhysicalStock: number;
+  blockedStock: number;
+  committedStock: number;
+  constrainedHealthyStock: number;
+  unconstrainedHealthyStock: number;
+  constrainedExcessStock: number;
+  unconstrainedExcessStock: number;
+  constrainedUnclassifiedStock: number;
+  unconstrainedUnclassifiedStock: number;
   constrainedDaysOfSupply: number;
   unconstrainedDaysOfSupply: number;
 }

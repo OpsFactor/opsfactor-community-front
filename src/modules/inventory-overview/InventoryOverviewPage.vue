@@ -33,7 +33,33 @@ import type {
 
 const { t } = useI18n({ useScope: 'local', messages: inventoryOverviewMessages });
 
-type PlanSeries = { stock: number[]; consumption: number[] };
+const stockBars = [
+  { key: 'physicalStock', color: '#497bbb' },
+  { key: 'freeStock', stack: 'position', color: '#36a394' },
+  { key: 'committedStock', stack: 'position', color: '#8062b1' },
+  { key: 'blockedStock', stack: 'position', color: '#68788d' },
+  { key: 'healthyStock', stack: 'policy', color: '#54985d' },
+  { key: 'excessStock', stack: 'policy', color: '#dc8237' },
+  { key: 'unclassifiedStock', stack: 'policy', color: '#9aa4ac' },
+] as const;
+
+type StockMetric = typeof stockBars[number]['key'];
+type PlanSeries = Record<StockMetric | 'consumption', number[]>;
+type PivotAggregation = NonNullable<InstanceType<typeof OfxPivotTable>['$props']['seriesAggregation']>;
+
+const plans = ['Constrained', 'Unconstrained'] as const;
+const pivotGrouping = ref('locationAndMaterial');
+const pivotGroupingOptions = computed(() => [
+  { value: 'locationAndMaterial', label: t('locationAndMaterial') },
+  { value: 'location', label: t('byLocation') },
+  { value: 'material', label: t('byMaterial') },
+  { value: 'scope', label: t('wholeScope') },
+]);
+const pivotRows = computed(() => [
+  ...(['locationAndMaterial', 'location'].includes(pivotGrouping.value) ? ['location'] : []),
+  ...(['locationAndMaterial', 'material'].includes(pivotGrouping.value) ? ['material'] : []),
+  'plan', 'metric',
+]);
 
 const supplyPlans = ref<SupplyPlanOption[]>([]);
 const unitOfMeasureIds = ref<string[]>([]);
@@ -53,6 +79,7 @@ const analysisLocationIds = ref<string[]>([]);
 const analysisMaterialCharacteristicValues = ref<Record<string, string[]>>({});
 const analysisLocationCharacteristicValues = ref<Record<string, string[]>>({});
 const postHorizonPolicy = ref<PostHorizonPolicy>('LIMIT_TO_PLANNING_HORIZON');
+const openedPostHorizonPolicy = ref<PostHorizonPolicy>('LIMIT_TO_PLANNING_HORIZON');
 const inventoryOverview = ref<InventoryOverview | null>(null);
 const isEditingInitialSelection = ref(true);
 const isLoadingSelectors = ref(true);
@@ -71,7 +98,14 @@ const postHorizonOptions = computed(() => [
 const loadedDetails = computed(() => inventoryOverview.value?.materialLocationDetails ?? []);
 /** Distinguishes an old running backend (field absent) from a valid empty physical scope. */
 const isDetailedSnapshotUnavailable = computed(() => (
-  inventoryOverview.value !== null && !Array.isArray(inventoryOverview.value.materialLocationDetails)
+  inventoryOverview.value !== null && (
+    !Array.isArray(inventoryOverview.value.materialLocationDetails)
+    || inventoryOverview.value.materialLocationDetails.some((detail) => plans.some((plan) => (
+      Object.values(readPlanSeries(detail, plan)).some((values) => (
+        !Array.isArray(values) || values.length !== inventoryOverview.value?.periods.length
+      ))
+    )))
+  )
 ));
 const analysisMaterialOptions = computed(() => distinctEntityOptions(loadedDetails.value, 'material'));
 const analysisLocationOptions = computed(() => distinctEntityOptions(loadedDetails.value, 'location'));
@@ -93,33 +127,35 @@ const filteredDetails = computed(() => loadedDetails.value.filter((detail) => (
   && hasCharacteristicValues(detail.valuesByLocationCharacteristicId, analysisLocationCharacteristicValues.value)
 )));
 
-const constrainedSeries = computed(() => aggregateSeries(filteredDetails.value, 'constrained'));
-const unconstrainedSeries = computed(() => aggregateSeries(filteredDetails.value, 'unconstrained'));
-const constrainedCoverage = computed(() => calculateCoverageDays(constrainedSeries.value));
-const unconstrainedCoverage = computed(() => calculateCoverageDays(unconstrainedSeries.value));
+const constrainedSeries = computed(() => aggregateSeries(filteredDetails.value, 'Constrained'));
+const unconstrainedSeries = computed(() => aggregateSeries(filteredDetails.value, 'Unconstrained'));
+const constrainedCoverage = computed(() => calculateCoverageDays(constrainedSeries.value.freeStock, constrainedSeries.value.consumption));
+const unconstrainedCoverage = computed(() => calculateCoverageDays(unconstrainedSeries.value.freeStock, unconstrainedSeries.value.consumption));
 
-const pivotRows = computed(() => {
-  const rows: Record<string, unknown>[] = [];
-  filteredDetails.value.forEach((detail) => {
-    const seriesByPlan = [
-      { plan: 'Constrained', stock: detail.constrainedProjectedStock },
-      { plan: 'Unconstrained', stock: detail.unconstrainedProjectedStock },
-    ];
-    seriesByPlan.forEach((series) => series.stock.forEach((value, periodIndex) => rows.push({
-      location: selectorLabel({ id: detail.locationId, description: detail.locationDescription }),
-      material: selectorLabel({ id: detail.materialId, description: detail.materialDescription }),
-      plan: series.plan,
-      period: inventoryOverview.value?.periods[periodIndex]?.periodEnd ?? '',
-      value,
-    })));
-  });
-  return rows;
-});
+/** Pass complete temporal vectors so the pivot can calculate coverage after aggregation. */
+const displayedPivotRows = computed(() => filteredDetails.value.flatMap((detail) => plans.map((plan) => ({
+  location: selectorLabel({ id: detail.locationId, description: detail.locationDescription }),
+  material: selectorLabel({ id: detail.materialId, description: detail.materialDescription }),
+  plan: localizeProductionPivotLabel(plan, i18n.global.locale.value),
+  ...readPlanSeries(detail, plan),
+}))));
 
-/** Translate fixed plan labels for display; the underlying physical rows remain canonical. */
-const displayedPivotRows = computed(() => pivotRows.value.map((row) => ({
-  ...row, plan: localizeProductionPivotLabel(String(row.plan), i18n.global.locale.value),
-})));
+const inventoryPivotAggregation = computed<PivotAggregation>(() => ({
+  columnField: 'period',
+  columnValues: inventoryOverview.value?.periods.map((period) => period.periodEnd) ?? [],
+  series: [
+    ...stockBars.map(({ key }) => ({ id: key, label: t(key), kind: 'base' as const, sourceField: key })),
+    { id: 'consumption', kind: 'base', sourceField: 'consumption', visible: false },
+    {
+      id: 'daysOfSupply',
+      kind: 'custom',
+      label: t('daysOfSupply'),
+      dependsOn: ['freeStock', 'consumption'],
+      calculate: ({ series }) => calculateCoverageDays(series.freeStock, series.consumption),
+    },
+  ],
+}));
+
 function mapPivotFilter(field: string, operator: string, value: unknown, previousLocale: string | undefined,
                         targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) {
   if (field !== 'plan') return { operator, value };
@@ -187,8 +223,9 @@ function supplyPlanLabel(supplyPlan: SupplyPlanOption): string {
 
 function formatDate(value: string): string {
 
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium' }).format(date);
+  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? value
+    : new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
 }
 
 function includesWhenSelected(selectedValues: string[], candidate: string): boolean {
@@ -204,64 +241,89 @@ function hasCharacteristicValues(valuesByCharacteristicId: Record<string, string
   ));
 }
 
-function aggregateSeries(details: InventoryOverviewMaterialLocationDetail[], plan: 'constrained' | 'unconstrained'): PlanSeries {
+/** The API has already classified each SKU and location for the period's policy. */
+function readPlanSeries(detail: InventoryOverviewMaterialLocationDetail, plan: typeof plans[number]): PlanSeries {
 
-  const numberOfPeriods = inventoryOverview.value?.periods.length ?? 0;
-  const aggregate: PlanSeries = { stock: new Array(numberOfPeriods).fill(0), consumption: new Array(numberOfPeriods).fill(0) };
-  details.forEach((detail) => {
-    const stock = plan === 'constrained' ? detail.constrainedProjectedStock : detail.unconstrainedProjectedStock;
-    const consumption = plan === 'constrained' ? detail.constrainedConsumption : detail.unconstrainedConsumption;
-    stock.forEach((value, index) => { aggregate.stock[index] += Number(value ?? 0); });
-    consumption.forEach((value, index) => { aggregate.consumption[index] += Number(value ?? 0); });
-  });
-  return aggregate;
+  const prefix = plan === 'Constrained' ? 'constrained' : 'unconstrained';
+  return {
+    physicalStock: detail[`${prefix}PhysicalStock`],
+    freeStock: detail[`${prefix}ProjectedStock`],
+    committedStock: detail.committedStock,
+    blockedStock: detail.blockedStock,
+    healthyStock: detail[`${prefix}HealthyStock`],
+    excessStock: detail[`${prefix}ExcessStock`],
+    unclassifiedStock: detail[`${prefix}UnclassifiedStock`],
+    consumption: detail[`${prefix}Consumption`],
+  };
+
 }
 
-/** Reapplies the physical depletion rule after local analysis filters aggregate the snapshot. */
-function calculateCoverageDays(series: PlanSeries): number[] {
+function aggregateSeries(details: InventoryOverviewMaterialLocationDetail[], plan: typeof plans[number]): PlanSeries {
+
+  const numberOfPeriods = inventoryOverview.value?.periods.length ?? 0;
+  const seriesKeys = [...stockBars.map(({ key }) => key), 'consumption'] as const;
+  const aggregate = Object.fromEntries(seriesKeys.map((key) => [key, new Array<number>(numberOfPeriods).fill(0)])) as PlanSeries;
+  for (const detail of details) {
+    const series = readPlanSeries(detail, plan);
+    for (const key of seriesKeys) {
+      series[key].forEach((value, periodIndex) => { aggregate[key][periodIndex] += value; });
+    }
+  }
+  return aggregate;
+
+}
+
+/** Coverage starts from free stock at closing and consumes subsequent calendar buckets. */
+function calculateCoverageDays(freeStock: readonly number[], consumption: readonly number[]): number[] {
 
   const periodDays = inventoryOverview.value?.daysInPeriod ?? [];
   const totalDays = periodDays.reduce((total, days) => total + days, 0);
   const averageDailyConsumption = totalDays > 0
-    ? series.consumption.reduce((total, value) => total + value, 0) / totalDays
+    ? consumption.reduce((total, value) => total + value, 0) / totalDays
     : 0;
-  return series.stock.map((stockAtPeriodEnd, periodIndex) => {
+  return freeStock.map((stockAtPeriodEnd, periodIndex) => {
     let remainingStock = stockAtPeriodEnd;
     let coverageDays = 0;
-    for (let futurePeriodIndex = periodIndex + 1; futurePeriodIndex < series.consumption.length && remainingStock > 0; futurePeriodIndex += 1) {
-      const consumption = series.consumption[futurePeriodIndex] ?? 0;
-      const days = periodDays[futurePeriodIndex] ?? 0;
-      if (consumption <= 0) coverageDays += days;
-      else if (remainingStock > consumption) { coverageDays += days; remainingStock -= consumption; }
-      else { coverageDays += days * remainingStock / consumption; remainingStock = 0; }
+    for (let futurePeriodIndex = periodIndex + 1; futurePeriodIndex < consumption.length && remainingStock > 0; futurePeriodIndex += 1) {
+      const futureConsumption = consumption[futurePeriodIndex];
+      const days = periodDays[futurePeriodIndex];
+      if (futureConsumption <= 0) coverageDays += days;
+      else if (remainingStock > futureConsumption) { coverageDays += days; remainingStock -= futureConsumption; }
+      else { coverageDays += days * remainingStock / futureConsumption; remainingStock = 0; }
     }
-    if (remainingStock > 0 && postHorizonPolicy.value === 'AVERAGE_ALL_PERIODS' && averageDailyConsumption > 0) coverageDays += remainingStock / averageDailyConsumption;
+    if (remainingStock > 0 && openedPostHorizonPolicy.value === 'AVERAGE_ALL_PERIODS' && averageDailyConsumption > 0) coverageDays += remainingStock / averageDailyConsumption;
     return coverageDays;
   });
+
 }
 
-function buildInventoryChartOption(plan: 'constrained' | 'unconstrained') {
+function buildInventoryChartOption(series: PlanSeries, coverage: number[]) {
 
-  const series = plan === 'constrained' ? constrainedSeries.value : unconstrainedSeries.value;
-  const coverage = plan === 'constrained' ? constrainedCoverage.value : unconstrainedCoverage.value;
   return {
     tooltip: { trigger: 'axis' },
-    legend: { top: 0 },
-    grid: { top: 42, left: 52, right: 52, bottom: 42 },
-    xAxis: { type: 'category', data: periodLabels.value, axisLabel: { rotate: 25 } },
+    legend: { type: 'scroll', top: 0 },
+    grid: { top: 62, left: 70, right: 70, bottom: 52 },
+    xAxis: { type: 'category', data: periodLabels.value, axisLabel: { hideOverlap: true }, axisPointer: { type: 'shadow' } },
     yAxis: [
-      { type: 'value', name: t('daysOfSupply') },
-      { type: 'value', name: inventoryOverview.value?.unitOfMeasureId ?? '', position: 'right', splitLine: { show: false } },
+      { type: 'value', name: inventoryOverview.value?.unitOfMeasureId ?? '' },
+      { type: 'value', name: t('daysAxis'), position: 'right', min: 0, splitLine: { show: false } },
     ],
     series: [
-      { name: t('daysOfSupply'), type: 'line', data: coverage, smooth: false, lineStyle: { color: '#d88717', width: 2 }, itemStyle: { color: '#d88717' } },
-      { name: t('projectedStock'), type: 'line', yAxisIndex: 1, data: series.stock, smooth: false, lineStyle: { color: '#2563eb', width: 2 }, itemStyle: { color: '#2563eb' } },
+      ...stockBars.map((bar) => ({
+        name: t(bar.key), type: 'bar', stack: 'stack' in bar ? bar.stack : undefined,
+        data: series[bar.key], barMaxWidth: 28, itemStyle: { color: bar.color },
+      })),
+      {
+        name: t('daysOfSupply'), type: 'line', yAxisIndex: 1, data: coverage,
+        lineStyle: { color: '#bd5558', width: 2 }, itemStyle: { color: '#bd5558' },
+      },
     ],
   };
+
 }
 
-const constrainedChartOption = computed(() => buildInventoryChartOption('constrained'));
-const unconstrainedChartOption = computed(() => buildInventoryChartOption('unconstrained'));
+const constrainedChartOption = computed(() => buildInventoryChartOption(constrainedSeries.value, constrainedCoverage.value));
+const unconstrainedChartOption = computed(() => buildInventoryChartOption(unconstrainedSeries.value, unconstrainedCoverage.value));
 
 function selectedScopeLabel(selectedValues: string[], allLabel: string): string {
 
@@ -326,12 +388,14 @@ async function loadOverview(): Promise<void> {
   isLoadingOverview.value = true;
   errorMessage.value = null;
   try {
+    const requestedPostHorizonPolicy = postHorizonPolicy.value;
     inventoryOverview.value = await getInventoryOverview({
       supplyPlanId: supplyPlanId.value,
       unitOfMeasureId: unitOfMeasureId.value,
       ...initialScope.value,
-      postHorizonPolicy: postHorizonPolicy.value,
+      postHorizonPolicy: requestedPostHorizonPolicy,
     });
+    openedPostHorizonPolicy.value = requestedPostHorizonPolicy;
     resetAnalysisFilters();
     isEditingInitialSelection.value = false;
   } catch (error) {
@@ -386,12 +450,15 @@ onMounted(loadSelectors);
       <OfxEmptyState v-if="isDetailedSnapshotUnavailable" class="mt-6" :title="t('snapshotUnavailable')" :description="t('snapshotHelp')" />
       <OfxEmptyState v-else-if="!filteredDetails.length" class="mt-6" :title="t('noRows')" :description="t('noRowsHelp')" />
       <template v-else>
-        <div v-if="inventoryOverview.periods.length" class="mt-6 grid gap-6 xl:grid-cols-2">
-          <OfxSectionCard :title="t('constrainedTitle', { unit: inventoryOverview.unitOfMeasureId })" :description="t('constrainedHelp')"><EChartAdapter :option="constrainedChartOption" :height="340" /></OfxSectionCard>
-          <OfxSectionCard :title="t('unconstrainedTitle', { unit: inventoryOverview.unitOfMeasureId })" :description="t('unconstrainedHelp')"><EChartAdapter :option="unconstrainedChartOption" :height="340" /></OfxSectionCard>
+        <div v-if="inventoryOverview.periods.length" class="mt-6 grid gap-6">
+          <OfxSectionCard :title="t('constrainedTitle', { unit: inventoryOverview.unitOfMeasureId })"><EChartAdapter :option="constrainedChartOption" :height="380" /></OfxSectionCard>
+          <OfxSectionCard :title="t('unconstrainedTitle', { unit: inventoryOverview.unitOfMeasureId })"><EChartAdapter :option="unconstrainedChartOption" :height="380" /></OfxSectionCard>
         </div>
         <OfxSectionCard class="mt-6" :title="t('inventoryAnalysis')" :description="t('inventoryHelp')">
-          <OfxPivotTable :data="displayedPivotRows" :map-filter-value="mapPivotFilter" :filter-locale-token="i18n.global.locale.value" :rows="['location', 'material', 'plan']" :columns="['period']" :measures="[{ field: 'value', label: t('projectedStock'), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :allow-group-rollup-mode-selection="true" :hide-grand-totals="true" temporal-bucket-size="monthly" />
+          <div class="mb-4 max-w-sm">
+            <OfxSelectField :label="t('groupBy')" v-model="pivotGrouping" :options="pivotGroupingOptions" :show-placeholder-option="false" />
+          </div>
+          <OfxPivotTable :data="displayedPivotRows" :map-filter-value="mapPivotFilter" :filter-locale-token="i18n.global.locale.value" :series-aggregation="inventoryPivotAggregation" :rows="pivotRows" :allow-row-selection="false" :columns="['period']" :measures="[{ field: 'value', label: t('periodValue'), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :hide-grand-totals="true" temporal-bucket-size="monthly" />
         </OfxSectionCard>
       </template>
     </template>
