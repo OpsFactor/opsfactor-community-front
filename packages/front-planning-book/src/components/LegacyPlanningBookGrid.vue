@@ -117,9 +117,13 @@ const supplyOpeningDetailKeyFigures = new Set([
   'Initial Free Stock',
   'Initial Blocked Stock',
 ]);
-const supplyProjectedDetailKeyFigures = new Set([
+const supplyPositionDetailKeyFigures = new Set([
+  'Projected Physical Stock',
   'Stock Committed to Shipments',
   'Blocked Stock',
+]);
+const supplyProjectedDetailKeyFigures = new Set([
+  'Committed Stock Outbound',
   'Blocked Stock Release',
   'Projected Shipment Outbound',
   'Outbound Orders',
@@ -609,7 +613,8 @@ function getSupplyBaseKeyFigure(keyFigure: string) {
 
 function canOpenSupplyDetails(row: PlanningBookRow, column: PlanningBookColumnDefDto) {
   const baseKeyFigure = getSupplyBaseKeyFigure(String(row.keyFigure ?? ''));
-  if ((supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyProjectedDetailKeyFigures.has(baseKeyFigure))
+  if ((supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyPositionDetailKeyFigures.has(baseKeyFigure)
+        || supplyProjectedDetailKeyFigures.has(baseKeyFigure))
       && !row.materialId && !collectPlanningBookGroupMaterialIds(normalized.value.rows, row).length) {
     return false;
   }
@@ -617,6 +622,11 @@ function canOpenSupplyDetails(row: PlanningBookRow, column: PlanningBookColumnDe
   if (supplyOpeningDetailKeyFigures.has(baseKeyFigure)) {
     const opening = props.planningBook.columnDefs.find((candidate) => candidate.dataColumn && !isPastPeriodColumn(candidate));
     return opening?.field === column.field;
+  }
+  if (supplyPositionDetailKeyFigures.has(baseKeyFigure)) {
+    const periods = props.planningBook.columnDefs.filter((candidate) => candidate.dataColumn);
+    const firstFuture = periods.findIndex((candidate) => !isPastPeriodColumn(candidate));
+    return !isPastPeriodColumn(column) || (firstFuture > 0 && periods[firstFuture - 1]?.field === column.field);
   }
   if (supplyProjectedDetailKeyFigures.has(baseKeyFigure)) return !isPastPeriodColumn(column);
   if (supplyAggregatedDetailKeyFigures.has(baseKeyFigure)) return true;
@@ -723,7 +733,8 @@ function openDetailsFromContextMenu() {
   const { row, field } = contextMenu.value;
   const baseKeyFigure = getSupplyBaseKeyFigure(row.keyFigure);
   const isSupplySnapshot = props.mode === 'supply'
-    && (supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyProjectedDetailKeyFigures.has(baseKeyFigure));
+    && (supplyOpeningDetailKeyFigures.has(baseKeyFigure) || supplyPositionDetailKeyFigures.has(baseKeyFigure)
+        || supplyProjectedDetailKeyFigures.has(baseKeyFigure));
   const detailMaterialIds = isSupplySnapshot && !row.materialId
     ? collectPlanningBookGroupMaterialIds(normalized.value.rows, row)
     : undefined;

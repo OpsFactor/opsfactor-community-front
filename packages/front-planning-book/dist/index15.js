@@ -16,7 +16,8 @@ const r = {
   "Net Average Price": "Preço médio líquido",
   "Total Demand": "Demanda total",
   "Indirect Demand": "Demanda indireta",
-  Stock: "Estoque",
+  Stock: "Estoque livre projetado",
+  "Projected Physical Stock": "Estoque físico projetado",
   "Stock in Days": "Estoque em dias",
   "Safety Stock": "Estoque de segurança",
   Writeoff: "Baixa",
@@ -29,6 +30,7 @@ const r = {
   "Initial Free Stock": "Estoque livre inicial",
   "Initial Blocked Stock": "Estoque bloqueado inicial",
   "Stock Committed to Shipments": "Estoque empenhado para remessas",
+  "Committed Stock Outbound": "Saída de estoque empenhado",
   "Projected Shipment Outbound": "Saída projetada de remessas",
   "Blocked Stock": "Estoque bloqueado",
   "Blocked Stock Release": "Liberação de estoque bloqueado",
@@ -39,29 +41,34 @@ const r = {
   "Unconstrained Plan": "Plano sem restrições",
   "Working Plan": "Plano de trabalho"
 };
-function P(e, o) {
-  if (o !== "pt-BR") return e;
+function P(e, a) {
+  if (a !== "pt-BR")
+    return e.replace(/^Stock(?=$|-(?:Constrained|Unconstrained|Working) Plan| \((?:Constrained|Unconstrained|Working) Plan\))/, "Free Projected Stock");
   if (r[e]) return r[e];
-  for (const [n, a] of Object.entries(m))
-    for (const [i, d] of [["-", ""], [" (", ")"]]) {
-      const t = i + n + d;
+  for (const [n, o] of Object.entries(m))
+    for (const [d, i] of [["-", ""], [" (", ")"]]) {
+      const t = d + n + i;
       if (!e.endsWith(t)) continue;
       const c = e.slice(0, -t.length);
-      if (r[c]) return r[c] + i + a + d;
+      if (r[c]) return r[c] + d + o + i;
     }
   return e;
 }
 const l = /* @__PURE__ */ new Map();
 for (const e of Object.keys(r)) {
   l.set(e.toLocaleLowerCase("pt-BR"), r[e]);
-  for (const o of Object.keys(m))
-    for (const n of ["-" + o, " (" + o + ")"]) {
-      const a = e + n;
-      l.set(a.toLocaleLowerCase("pt-BR"), P(a, "pt-BR"));
+  for (const a of Object.keys(m))
+    for (const n of ["-" + a, " (" + a + ")"]) {
+      const o = e + n;
+      l.set(o.toLocaleLowerCase("pt-BR"), P(o, "pt-BR"));
     }
 }
-function f(e, o, n) {
-  const a = (s) => s.toLocaleLowerCase("pt-BR"), i = a(e), d = [i, a(l.get(i) ?? e)], t = a(o), c = n === "notContains" ? "contains" : n === "notEqual" ? "equals" : n, u = d.some((s) => {
+function p(e, a, n) {
+  const o = (s) => s.toLocaleLowerCase("pt-BR"), d = o(e), i = [
+    d,
+    o(l.get(d) ?? e),
+    o(P(e, "en"))
+  ], t = o(a), c = n === "notContains" ? "contains" : n === "notEqual" ? "equals" : n, u = i.some((s) => {
     switch (c) {
       case "contains":
         return s.includes(t);
@@ -79,5 +86,5 @@ function f(e, o, n) {
 }
 export {
   P as localizePlanningBookKeyFigure,
-  f as matchesPlanningBookKeyFigureFilter
+  p as matchesPlanningBookKeyFigureFilter
 };

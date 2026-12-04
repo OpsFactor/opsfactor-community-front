@@ -1,27 +1,23 @@
-import { ref as l, shallowRef as f, computed as v, watch as d, nextTick as p } from "vue";
-import { AG_GRID_LOCALE_BR as L, AG_GRID_LOCALE_EN as g } from "@ag-grid-community/locale";
-function G(o, e) {
-  const t = l(e.value), u = f(), n = l(!1), r = v(() => t.value === "pt-BR" ? L : g);
-  function a() {
-    if (t.value === e.value) return;
-    const i = o.value;
-    if (i && !i.isDestroyed()) {
-      if (i.getEditingCells().length) return;
-      u.value = i.getState(), n.value = !0, o.value = null;
-    }
-    t.value = e.value;
-  }
-  d(e, () => {
-    setTimeout(a, 0);
-  });
-  function s() {
-    p(a);
-  }
-  function c() {
-    n.value = !1;
-  }
-  return { gridLocale: t, localeText: r, initialState: u, restoringState: n, editingStopped: s, restored: c };
-}
+const o = {
+  "locationId\0Location Id": "common.locationId",
+  "locationDescription\0Location Description": "common.locationDescription",
+  "materialId\0Material Id": "common.materialId",
+  "materialDescription\0Material Description": "common.materialDescription",
+  "keyFigure\0Key Figure": "common.keyFigure",
+  "uom\0UOM": "common.unitOfMeasure",
+  "Average Historical Sales\0Average Historical Sales": "common.averageHistoricalSales"
+}, n = {
+  "Demand Planning Book": "common.demandPlanningBook",
+  "Supply Planning Book": "common.supplyPlanningBook",
+  "Production Planning Book": "common.productionPlanningBook"
+}, i = {
+  resource: "common.resource",
+  sku: "common.sku",
+  description: "common.description",
+  line: "common.line"
+};
 export {
-  G as useLocalizedGrid
+  o as planningBookColumnMessageKeys,
+  n as planningBookViewMessageKeys,
+  i as productionColumnMessageKeys
 };

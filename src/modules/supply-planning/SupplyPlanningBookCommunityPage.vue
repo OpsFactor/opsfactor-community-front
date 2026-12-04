@@ -33,7 +33,6 @@ import type {
 } from './supply-planning-book.types';
 
 const COMMUNITY_EDITABLE_KEY_FIGURES = new Set([
-  'Stock-Working Plan',
   'Planned Production-Working Plan',
   'Planned Inbound-Working Plan',
 ]);

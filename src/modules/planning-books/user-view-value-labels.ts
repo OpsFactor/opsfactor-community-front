@@ -19,7 +19,8 @@ const ptLabels: Record<string, string> = {
   'Direct Demand - Sales Orders': 'Demanda direta - pedidos de venda',
   'Indirect Demand': 'Demanda indireta',
   'Safety Stock': 'Estoque de segurança',
-  'Stock': 'Estoque',
+  'Stock': 'Estoque livre projetado',
+  'Projected Physical Stock': 'Estoque físico projetado',
   'Writeoff': 'Baixa de estoque',
   'Production Orders': 'Ordens de produção',
   'Planned Production': 'Produção planejada',
@@ -31,6 +32,7 @@ const ptLabels: Record<string, string> = {
   'Initial Free Stock': 'Estoque livre inicial',
   'Initial Blocked Stock': 'Estoque bloqueado inicial',
   'Stock Committed to Shipments': 'Estoque empenhado para remessas',
+  'Committed Stock Outbound': 'Saída de estoque empenhado',
   'Projected Shipment Outbound': 'Saída projetada de remessas',
   'Blocked Stock': 'Estoque bloqueado',
   'Blocked Stock Release': 'Liberação de estoque bloqueado',
@@ -43,7 +45,15 @@ const ptLabels: Record<string, string> = {
 
 /** Translate only known codes, retaining custom server-provided labels unchanged. */
 export function userViewValueLabel(value: string, locale: string, defaultLabel = value): string {
-  if (locale !== 'pt-BR') return defaultLabel;
+  if (locale !== 'pt-BR') {
+    if (value === 'Stock') return 'Free Projected Stock';
+    if (value.startsWith('Stock-')) {
+      return defaultLabel.startsWith('Stock')
+        ? 'Free Projected Stock' + defaultLabel.slice('Stock'.length)
+        : 'Free Projected Stock' + value.slice('Stock'.length);
+    }
+    return defaultLabel;
+  }
   const direct = ptLabels[value];
   if (direct) return direct;
   for (const plan of ['Unconstrained Plan', 'Constrained Plan', 'Working Plan']) {

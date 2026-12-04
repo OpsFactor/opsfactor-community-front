@@ -1,7 +1,7 @@
 /** Presentation labels for supply execution profiles. */
 export const supplyExecutionProfileMessages = {
   "en": {
-    "initialStockAggregated": "Aggregated", "initialStockByBatch": "Segmented by batch", "initialStockType": "Initial stock type", "initialStockShelfLife": "Project shelf-life write-off", "initialStockBlocked": "Respect blocked stock", "initialStockRelease": "Use projected stock release date", "initialStockReleaseHelp": "Stock becomes available in the planning period of its projected release.", "shipmentPriority": "Shipment priority increase", "shipmentPriorityHelp": "Increases the order fulfillment incentive for shipments in picking.",
+    "initialStockAggregated": "Aggregated", "initialStockByBatch": "Segmented by batch", "initialStockType": "Initial stock type", "initialStockShelfLife": "Project shelf-life write-off", "initialStockBlocked": "Respect blocked stock", "initialStockRelease": "Use projected stock release date", "initialStockReleaseHelp": "Stock becomes available in the planning period of its projected release.",
     "agingCapitalHelp": "Keep the base working-capital impact for fresh stock and progressively increase the impact for older production batches, so the optimizer has a monetary incentive to consume the oldest material first.",
     "combinatorialScaleDescription": "The Combinatorial model represents continuous planning quantities in discrete steps. The scale determines how many integer units represent one original unit.",
     "combinatorialScaleExample": "For example, with scale 1,000, a quantity from 0 to 110 is represented by the integer domain 0 to 110,000, with steps of 0.001.",
@@ -487,7 +487,7 @@ export const supplyExecutionProfileMessages = {
     "locationTitle": "Location {id}"
   },
   "pt-BR": {
-    "initialStockAggregated": "Agregado", "initialStockByBatch": "Segmentado por lote", "initialStockType": "Tipo de estoque inicial", "initialStockShelfLife": "Projetar perdas por validade", "initialStockBlocked": "Considerar estoque bloqueado", "initialStockRelease": "Usar data prevista de liberação", "initialStockReleaseHelp": "O estoque fica disponível no período de planejamento de sua liberação prevista.", "shipmentPriority": "Acréscimo de prioridade para remessas", "shipmentPriorityHelp": "Aumenta o incentivo de atendimento para remessas em separação.",
+    "initialStockAggregated": "Agregado", "initialStockByBatch": "Segmentado por lote", "initialStockType": "Tipo de estoque inicial", "initialStockShelfLife": "Projetar perdas por validade", "initialStockBlocked": "Considerar estoque bloqueado", "initialStockRelease": "Usar data prevista de liberação", "initialStockReleaseHelp": "O estoque fica disponível no período de planejamento de sua liberação prevista.",
     "agingCapitalHelp": "Mantenha o impacto básico de capital de giro para estoques recentes e aumente-o progressivamente para lotes mais antigos, incentivando o otimizador a consumir primeiro o material mais antigo.",
     "combinatorialScaleDescription": "O modelo combinatório representa quantidades contínuas de planejamento em passos discretos. A escala determina quantas unidades inteiras representam uma unidade original.",
     "combinatorialScaleExample": "Por exemplo, com escala 1.000, uma quantidade de 0 a 110 é representada pelo domínio inteiro de 0 a 110.000, em passos de 0,001.",

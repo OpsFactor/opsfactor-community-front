@@ -17,7 +17,8 @@ const portugueseKeyFigures: Readonly<Record<string, string>> = {
   'Net Average Price': 'Preço médio líquido',
   'Total Demand': 'Demanda total',
   'Indirect Demand': 'Demanda indireta',
-  'Stock': 'Estoque',
+  'Stock': 'Estoque livre projetado',
+  'Projected Physical Stock': 'Estoque físico projetado',
   'Stock in Days': 'Estoque em dias',
   'Safety Stock': 'Estoque de segurança',
   'Writeoff': 'Baixa',
@@ -30,6 +31,7 @@ const portugueseKeyFigures: Readonly<Record<string, string>> = {
   'Initial Free Stock': 'Estoque livre inicial',
   'Initial Blocked Stock': 'Estoque bloqueado inicial',
   'Stock Committed to Shipments': 'Estoque empenhado para remessas',
+  'Committed Stock Outbound': 'Saída de estoque empenhado',
   'Projected Shipment Outbound': 'Saída projetada de remessas',
   'Blocked Stock': 'Estoque bloqueado',
   'Blocked Stock Release': 'Liberação de estoque bloqueado',
@@ -47,7 +49,9 @@ const portuguesePlans: Readonly<Record<string, string>> = {
  * Unrecognized strings remain unchanged, including customer-defined figures.
  */
 export function localizePlanningBookKeyFigure(value: string, locale: string): string {
-  if (locale !== 'pt-BR') return value;
+  if (locale !== 'pt-BR') {
+    return value.replace(/^Stock(?=$|-(?:Constrained|Unconstrained|Working) Plan| \((?:Constrained|Unconstrained|Working) Plan\))/, 'Free Projected Stock');
+  }
   if (portugueseKeyFigures[value]) return portugueseKeyFigures[value];
   for (const [plan, translatedPlan] of Object.entries(portuguesePlans)) {
     for (const [prefix, suffix] of [['-', ''], [' (', ')']] as const) {
@@ -80,7 +84,8 @@ for (const key of Object.keys(portugueseKeyFigures)) {
 export function matchesPlanningBookKeyFigureFilter(value: string, filterText: string, option: string): boolean {
   const normalize = (text: string) => text.toLocaleLowerCase('pt-BR');
   const normalizedValue = normalize(value);
-  const variants = [normalizedValue, normalize(normalizedPortugueseKeyFigures.get(normalizedValue) ?? value)];
+  const variants = [normalizedValue, normalize(normalizedPortugueseKeyFigures.get(normalizedValue) ?? value),
+    normalize(localizePlanningBookKeyFigure(value, 'en'))];
   const query = normalize(filterText);
   const positiveOption = option === 'notContains' ? 'contains' : option === 'notEqual' ? 'equals' : option;
   const matches = variants.some((candidate) => {
