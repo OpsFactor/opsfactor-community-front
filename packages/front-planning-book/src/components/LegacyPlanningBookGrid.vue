@@ -54,6 +54,7 @@ const props = withDefaults(
     isSaving?: boolean;
     orderedFields?: string[];
     pinnedFields?: string[];
+    planIdColumn?: { label: string; getPlanId: (keyFigure: string) => string };
     pendingEdits?: PlanningBookSelectedCellDto[];
     detailsEnabled?: boolean;
     themeMode?: 'light' | 'dark';
@@ -143,6 +144,8 @@ const demandConflictFinder = computed(() => createDemandPlanningBookConflictFind
   props.planningBook, props.pendingEdits, normalized.value.rows,
 ));
 
+const planIdColumnField = '__comparisonPlanId__';
+
 const orderedColumns = computed(() => {
   const columnsByField = new Map(props.planningBook.columnDefs.map((column) => [column.field, column]));
   const configuredOrder = props.orderedFields
@@ -150,10 +153,19 @@ const orderedColumns = computed(() => {
     .filter((column): column is PlanningBookColumnDefDto => Boolean(column));
   const configuredFields = new Set(configuredOrder.map((column) => column.field));
 
-  return [
+  const columns = [
     ...configuredOrder,
     ...props.planningBook.columnDefs.filter((column) => !configuredFields.has(column.field)),
   ];
+  const indicatorIndex = columns.findIndex((column) => column.field === 'keyFigure');
+  if (props.planIdColumn && indicatorIndex !== -1) {
+    columns.splice(indicatorIndex, 0, {
+      field: planIdColumnField,
+      name: props.planIdColumn.label,
+      enableCellEdit: false,
+    });
+  }
+  return columns;
 });
 
 const pinnedFieldSet = computed(() => new Set([
@@ -477,6 +489,7 @@ function autoSizeLeadingColumns() {
 function getColumnWidth(column: PlanningBookColumnDefDto) {
   if (column.dataColumn) return isPastPeriodColumn(column) ? 112 : 124;
   if (column.field === 'uom') return 58;
+  if (column.field === planIdColumnField) return 96;
   if (column.field === 'keyFigure') return 156;
   if (column.field.endsWith('Description')) return 164;
   if (column.field.endsWith('Id')) return 138;
@@ -502,14 +515,17 @@ const columnDefs = computed<ColDef<PlanningBookRow>[]>(() => [
     headerClass: ['ofx-ag-grid-header-cell', 'ofx-planning-book-hierarchy-header'],
     cellClass: buildHierarchyCellClasses,
   },
-  ...orderedColumns.value.map((column) => ({
+  ...orderedColumns.value.map<ColDef<PlanningBookRow>>((column) => ({
     colId: column.field,
     field: column.field,
+    valueGetter: column.field === planIdColumnField
+      ? ({ data }) => data ? props.planIdColumn?.getPlanId(data.keyFigure) : undefined
+      : undefined,
     headerName: planningBookColumnMessageKeys[`${column.field}\u0000${column.name}`]
       ? t(planningBookColumnMessageKeys[`${column.field}\u0000${column.name}`]) : column.name,
     minWidth: getColumnWidth(column),
     width: getColumnWidth(column),
-    pinned: pinnedFieldSet.value.has(column.field) ? ('left' as const) : undefined,
+    pinned: pinnedFieldSet.value.has(column.field === planIdColumnField ? 'keyFigure' : column.field) ? ('left' as const) : undefined,
     sortable: column.enableSorting !== false,
     filter: column.enableFiltering === false ? false : isNumberColumn(column) ? 'agNumberColumnFilter' : 'agTextColumnFilter',
     // Match both stable backend identifiers and translated text after a locale change.

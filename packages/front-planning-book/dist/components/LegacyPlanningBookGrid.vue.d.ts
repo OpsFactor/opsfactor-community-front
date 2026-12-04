@@ -7,6 +7,10 @@ type __VLS_Props = {
     isSaving?: boolean;
     orderedFields?: string[];
     pinnedFields?: string[];
+    planIdColumn?: {
+        label: string;
+        getPlanId: (keyFigure: string) => string;
+    };
     pendingEdits?: PlanningBookSelectedCellDto[];
     detailsEnabled?: boolean;
     themeMode?: 'light' | 'dark';

@@ -1,7 +1,7 @@
 import { defineComponent as H, ref as b, computed as d, watch as C, openBlock as n, createBlock as m, unref as l, withCtx as f, createElementBlock as p, normalizeClass as x, toDisplayString as u, createCommentVNode as g, createElementVNode as w, createVNode as Y, createTextVNode as k } from "vue";
 import { useI18n as J } from "vue-i18n";
-import { localizePlanningBookDetailSource as W, localizePlanningBookDetailHeader as $ } from "./index26.js";
-import { useLocalizedGrid as j } from "./index27.js";
+import { localizePlanningBookDetailSource as W, localizePlanningBookDetailHeader as $ } from "./index28.js";
+import { useLocalizedGrid as j } from "./index26.js";
 import { parseLocalizedNumber as q } from "@opsfactor/front-core";
 import { AgGridVue as K } from "ag-grid-vue3";
 import { ModuleRegistry as Q, AllCommunityModule as X } from "ag-grid-community";
