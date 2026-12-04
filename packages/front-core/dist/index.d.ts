@@ -58,4 +58,5 @@ export type { ProcessStatusTask, ProcessStatusTransport, ProcessTaskState } from
 export { planningDataJobApiPath, readPlanningDataJobReceipt, planningDataJobProgress, watchPlanningDataJob } from './planning/planning-data-jobs.service.js';
 export type { PlanningDataJobReceipt, PlanningDataTaskStatus, PlanningDataJobState, PlanningDataJobProgress } from './planning/planning-data-jobs.service.js';
 export { localizeProductionPivotLabel, localizeProductionPivotRows, remapProductionPivotFilter } from './i18n/production-pivot.js';
+export { recoverRouteAssetLoad } from './router/route-asset-recovery.js';
 //# sourceMappingURL=index.d.ts.map

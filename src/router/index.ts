@@ -5,6 +5,7 @@ import { ROUTE_NAMES } from './route-names';
 import { authRoutes } from './modules/auth.routes';
 import { useNavigationStore } from '@/stores/app/navigation.store';
 import { APP_ROUTE_RECORDS } from '@/app/navigation.config';
+import { recoverRouteAssetLoad } from '@opsfactor/front-core';
 
 const DEFAULT_ROUTE = '/';
 const LEGACY_NAV_REDIRECTS = [
@@ -184,6 +185,9 @@ export function createRouter() {
   });
 
   router.beforeEach(authGuard);
+  router.onError((error, to) => {
+    if (!recoverRouteAssetLoad(error, router.resolve(to).href)) console.error(error);
+  });
   router.afterEach((to) => {
     const navigationStore = useNavigationStore();
     navigationStore.setFromRoute(to);

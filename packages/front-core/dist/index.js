@@ -39,4 +39,5 @@ export { createDemandPlansService, createPlanHistoryService, createSupplyPlansSe
 export { createProcessStatusService, deriveProcessTaskState, deriveScheduledCronTaskState, getProcessExecutionRows, getScheduledCronRows, } from './planning/processes.service.js';
 export { planningDataJobApiPath, readPlanningDataJobReceipt, planningDataJobProgress, watchPlanningDataJob } from './planning/planning-data-jobs.service.js';
 export { localizeProductionPivotLabel, localizeProductionPivotRows, remapProductionPivotFilter } from './i18n/production-pivot.js';
+export { recoverRouteAssetLoad } from './router/route-asset-recovery.js';
 //# sourceMappingURL=index.js.map

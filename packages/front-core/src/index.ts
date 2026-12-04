@@ -73,3 +73,5 @@ export { planningDataJobApiPath, readPlanningDataJobReceipt, planningDataJobProg
 export type { PlanningDataJobReceipt, PlanningDataTaskStatus, PlanningDataJobState, PlanningDataJobProgress } from './planning/planning-data-jobs.service.js';
 
 export { localizeProductionPivotLabel, localizeProductionPivotRows, remapProductionPivotFilter } from './i18n/production-pivot.js';
+
+export { recoverRouteAssetLoad } from './router/route-asset-recovery.js';
