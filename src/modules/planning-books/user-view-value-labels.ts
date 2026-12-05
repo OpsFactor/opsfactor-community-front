@@ -27,7 +27,8 @@ const ptLabels: Record<string, string> = {
   'Inbound Orders': 'Ordens de entrada',
   'Outbound Orders': 'Ordens de saída',
   'Planned Inbound': 'Entrada planejada',
-  'In Transit Inbound': 'Entrada em trânsito',
+  'In Transit Inbound': 'Remessas em trânsito a receber',
+  'Shipments in Picking to Receive': 'Remessas em separação a receber',
   'Initial Physical Stock': 'Estoque físico inicial',
   'Initial Free Stock': 'Estoque livre inicial',
   'Initial Blocked Stock': 'Estoque bloqueado inicial',
@@ -47,6 +48,7 @@ const ptLabels: Record<string, string> = {
 export function userViewValueLabel(value: string, locale: string, defaultLabel = value): string {
   if (locale !== 'pt-BR') {
     if (value === 'Stock') return 'Free Projected Stock';
+    if (value === 'In Transit Inbound') return 'Shipments in Transit to Receive';
     if (value.startsWith('Stock-')) {
       return defaultLabel.startsWith('Stock')
         ? 'Free Projected Stock' + defaultLabel.slice('Stock'.length)

@@ -330,6 +330,11 @@ test('Planning Book translates standard key figures and filters both languages w
   assert.equal(localizePlanningBookKeyFigure('Stock-Working Plan', 'en'), 'Free Projected Stock-Working Plan');
   assert.equal(localizePlanningBookKeyFigure('Projected Physical Stock-Working Plan', 'pt-BR'), 'Estoque físico projetado-Plano de trabalho');
   assert.equal(localizePlanningBookKeyFigure('Committed Stock Outbound', 'pt-BR'), 'Saída de estoque empenhado');
+  assert.equal(localizePlanningBookKeyFigure('In Transit Inbound', 'pt-BR'), 'Remessas em trânsito a receber');
+  assert.equal(localizePlanningBookKeyFigure('In Transit Inbound', 'en'), 'Shipments in Transit to Receive');
+  assert.equal(localizePlanningBookKeyFigure('Shipments in Picking to Receive', 'pt-BR'),
+    'Remessas em separação a receber');
+  assert.equal(matchesPlanningBookKeyFigureFilter('In Transit Inbound', 'Entrada em trânsito', 'equals'), true);
   assert.equal(localizePlanningBookKeyFigure('Stock-Custom', 'en'), 'Stock-Custom');
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'estoque', 'contains'), true);
   assert.equal(matchesPlanningBookKeyFigureFilter('stock-working plan', 'working', 'contains'), true);
@@ -347,5 +352,5 @@ test('Planning Book translates standard key figures and filters both languages w
   assert.equal(matchesPlanningBookKeyFigureFilter(referenceStock, 'Plano de referência)', 'endsWith'), true);
   const sharedLabels = readFileSync(new URL('../packages/front-planning-book/src/planning-book-key-figure-labels.ts', import.meta.url), 'utf8');
   const legacyLabels = readFileSync(legacyFrontFile('src/components/ofx/planning/planning-book-key-figure-labels.ts'), 'utf8');
-  assert.equal(legacyLabels, sharedLabels);
+  assert.equal(legacyLabels.replaceAll('\r\n', '\n'), sharedLabels.replaceAll('\r\n', '\n'));
 });

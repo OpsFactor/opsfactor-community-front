@@ -26,7 +26,8 @@ const portugueseKeyFigures: Readonly<Record<string, string>> = {
   'Planned Production': 'Produção planejada',
   'Inbound Orders': 'Ordens de entrada',
   'Outbound Orders': 'Ordens de saída',
-  'In Transit Inbound': 'Entrada em trânsito',
+  'In Transit Inbound': 'Remessas em trânsito a receber',
+  'Shipments in Picking to Receive': 'Remessas em separação a receber',
   'Initial Physical Stock': 'Estoque físico inicial',
   'Initial Free Stock': 'Estoque livre inicial',
   'Initial Blocked Stock': 'Estoque bloqueado inicial',
@@ -44,15 +45,33 @@ const portuguesePlans: Readonly<Record<string, string>> = {
   'Working Plan': 'Plano de trabalho',
 };
 
+const englishDisplayLabels: Readonly<Record<string, string>> = {
+  'Stock': 'Free Projected Stock',
+  'In Transit Inbound': 'Shipments in Transit to Receive',
+};
+const previousPortugueseLabels: Readonly<Partial<Record<string, string>>> = {
+  'In Transit Inbound': 'Entrada em trânsito',
+};
+
+interface KeyFigureLabels {
+  en: string;
+  pt: string;
+  previousPt?: string;
+}
+
 const normalize = (text: string) => text.toLocaleLowerCase('pt-BR');
-const labelsByCode = new Map<string, { en: string; pt: string }>();
-const labelsByNormalizedCode = new Map<string, { en: string; pt: string }>();
+const labelsByCode = new Map<string, KeyFigureLabels>();
+const labelsByNormalizedCode = new Map<string, KeyFigureLabels>();
 const referenceSuffix = ' (Reference Plan)';
 const portugueseReferenceSuffix = ' (Plano de referência)';
 
-function registerLabels(code: string, en: string, pt: string): void {
-  const labels = { en, pt };
-  const referenceLabels = { en: en + referenceSuffix, pt: pt + portugueseReferenceSuffix };
+function registerLabels(code: string, en: string, pt: string, previousPt?: string): void {
+  const labels = { en, pt, previousPt };
+  const referenceLabels = {
+    en: en + referenceSuffix,
+    pt: pt + portugueseReferenceSuffix,
+    previousPt: previousPt && previousPt + portugueseReferenceSuffix,
+  };
   labelsByCode.set(code, labels);
   labelsByCode.set(code + referenceSuffix, referenceLabels);
   labelsByNormalizedCode.set(normalize(code), labels);
@@ -61,12 +80,15 @@ function registerLabels(code: string, en: string, pt: string): void {
 
 // Plan and reference qualifiers only apply to fixed key figures.
 for (const [code, portuguese] of Object.entries(portugueseKeyFigures)) {
-  const english = code === 'Stock' ? 'Free Projected Stock' : code;
-  registerLabels(code, english, portuguese);
+  const english = englishDisplayLabels[code] ?? code;
+  const previousPt = previousPortugueseLabels[code];
+  registerLabels(code, english, portuguese, previousPt);
   for (const [plan, translatedPlan] of Object.entries(portuguesePlans)) {
     for (const [prefix, suffix] of [['-', ''], [' (', ')']] as const) {
       const ending = prefix + plan + suffix;
-      registerLabels(code + ending, english + ending, portuguese + prefix + translatedPlan + suffix);
+      const portugueseEnding = prefix + translatedPlan + suffix;
+      registerLabels(code + ending, english + ending, portuguese + portugueseEnding,
+        previousPt && previousPt + portugueseEnding);
     }
   }
 }
@@ -85,6 +107,7 @@ export function matchesPlanningBookKeyFigureFilter(value: string, filterText: st
   const normalizedValue = normalize(value);
   const labels = labelsByNormalizedCode.get(normalizedValue);
   const variants = labels ? [normalizedValue, normalize(labels.pt), normalize(labels.en)] : [normalizedValue];
+  if (labels?.previousPt) variants.push(normalize(labels.previousPt));
   const query = normalize(filterText);
   const positiveOption = option === 'notContains' ? 'contains' : option === 'notEqual' ? 'equals' : option;
   const matches = variants.some((candidate) => {
