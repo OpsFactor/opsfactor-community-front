@@ -126,6 +126,8 @@ const supplyPositionDetailKeyFigures = new Set([
 const supplyProjectedDetailKeyFigures = new Set([
   'Committed Stock Outbound',
   'Blocked Stock Release',
+  'In Transit Inbound',
+  'Shipments in Picking to Receive',
   'Projected Shipment Outbound',
   'Outbound Orders',
   'Inbound Orders',

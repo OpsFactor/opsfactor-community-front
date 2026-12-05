@@ -14,7 +14,7 @@ const Dt = {
   key: 0,
   role: "alert",
   class: "px-3 py-2 text-sm text-red-600"
-}, Mt = { class: "flex flex-wrap items-center justify-between gap-3" }, Rt = { key: 1 }, It = { class: "flex flex-wrap items-center justify-end gap-2" }, Kt = ["value"], Nt = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, Ot = 30, Vt = 32, L = "__comparisonPlanId__", Yt = /* @__PURE__ */ it({
+}, Rt = { class: "flex flex-wrap items-center justify-between gap-3" }, Mt = { key: 1 }, It = { class: "flex flex-wrap items-center justify-end gap-2" }, Kt = ["value"], Nt = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, Ot = 30, Vt = 32, L = "__comparisonPlanId__", Yt = /* @__PURE__ */ it({
   __name: "LegacyPlanningBookGrid",
   props: {
     planningBook: {},
@@ -33,7 +33,7 @@ const Dt = {
   emits: ["edit", "unavailable-edit", "request-details", "request-edit"],
   setup(pe, { emit: he }) {
     xt.registerModules([kt]);
-    const a = pe, M = he, s = r(() => a.themeMode === "light"), { locale: P, t: C } = mt(), T = y(!1), d = y(null), { gridLocale: X, localeText: me, initialState: ve, restoringState: be, editingStopped: ye, restored: Ce } = vt(d, P);
+    const a = pe, R = he, s = r(() => a.themeMode === "light"), { locale: P, t: C } = mt(), T = y(!1), d = y(null), { gridLocale: X, localeText: me, initialState: ve, restoringState: be, editingStopped: ye, restored: Ce } = vt(d, P);
     N(P, () => {
       var e, t;
       (e = d.value) != null && e.getEditingCells().length || (t = d.value) == null || t.refreshCells({ force: !0 });
@@ -44,7 +44,7 @@ const Dt = {
         return (e = d.value) == null ? void 0 : e.refreshCells({ force: !0 });
       }), ye();
     }
-    const R = y(null), U = y(null), v = rt({}), b = y(""), D = y([]), x = y(null), Y = y(!1), I = y(!1), ke = ["Constrained Plan", "Unconstrained Plan", "Working Plan"], we = /* @__PURE__ */ new Set([
+    const M = y(null), U = y(null), v = rt({}), b = y(""), D = y([]), x = y(null), Y = y(!1), I = y(!1), ke = ["Constrained Plan", "Unconstrained Plan", "Working Plan"], we = /* @__PURE__ */ new Set([
       "Planned Inbound",
       "Planned Production",
       "Production Orders"
@@ -61,6 +61,8 @@ const Dt = {
     ]), $ = /* @__PURE__ */ new Set([
       "Committed Stock Outbound",
       "Blocked Stock Release",
+      "In Transit Inbound",
+      "Shipments in Picking to Receive",
       "Projected Shipment Outbound",
       "Outbound Orders",
       "Inbound Orders"
@@ -163,7 +165,7 @@ const Dt = {
       var n, l, o, i;
       return ((n = e.unavailableReasons) == null ? void 0 : n[t]) ?? ((l = e.lockedCells) == null ? void 0 : l[t]) ?? ((o = e.updatedCells) == null ? void 0 : o[t]) ?? ((i = e.toolTips) == null ? void 0 : i[t]) ?? void 0;
     }
-    function Me(e, t) {
+    function Re(e, t) {
       var l, o, i;
       const n = [
         "ofx-ag-grid-body-cell",
@@ -171,7 +173,7 @@ const Dt = {
       ];
       return e.field === "keyFigure" && n.push("ofx-planning-book-key-figure-column"), (l = t.data) != null && l.isPrimaryKeyFigureRow && !e.dataColumn && n.push("ofx-planning-book-primary-row"), !((o = t.data) != null && o.isPrimaryKeyFigureRow) && e.field === "keyFigure" && n.push("ofx-planning-book-secondary-key-figure"), B(e) && n.push("ofx-planning-book-past-period"), (i = t.data) != null && i.isDetailedRow && n.push("ofx-planning-book-detailed-row"), t.node.rowPinned === "bottom" && n.push("ofx-planning-book-subtotal-row"), n;
     }
-    function Re(e) {
+    function Me(e) {
       var n;
       const t = ["ofx-ag-grid-body-cell", "is-center", "ofx-planning-book-hierarchy-column"];
       return (n = e.data) != null && n.isDetailedRow && t.push("ofx-planning-book-detailed-row"), e.node.rowPinned === "bottom" && t.push("ofx-planning-book-subtotal-row"), t;
@@ -255,7 +257,7 @@ const Dt = {
         editable: !1,
         cellRenderer: "planningBookTreeCellRenderer",
         headerClass: ["ofx-ag-grid-header-cell", "ofx-planning-book-hierarchy-header"],
-        cellClass: Re
+        cellClass: Me
       },
       ...J.value.map((e) => ({
         colId: e.field,
@@ -289,7 +291,7 @@ const Dt = {
           return (n = t.node) != null && n.rowPinned ? void 0 : De(t.data, e.field);
         },
         headerClass: e.dataColumn ? ["ofx-ag-grid-header-cell", "is-right"] : ["ofx-ag-grid-header-cell"],
-        cellClass: (t) => Me(e, t)
+        cellClass: (t) => Re(e, t)
       }))
     ]), qe = r(() => ({
       initialState: ve.value,
@@ -363,7 +365,7 @@ const Dt = {
         k();
         return;
       }
-      const o = (w = R.value) == null ? void 0 : w.getBoundingClientRect();
+      const o = (w = M.value) == null ? void 0 : w.getBoundingClientRect();
       if (!o || !l) return;
       const i = 172, u = 52, h = Math.min(Math.max(l.clientX - o.left, 12), Math.max(o.width - i - 12, 12)), m = Math.min(Math.max(l.clientY - o.top, 12), Math.max(o.height - u - 12, 12));
       x.value = {
@@ -376,7 +378,7 @@ const Dt = {
     function tt(e) {
       var o;
       const t = e.data, n = String(e.colDef.field ?? ""), l = (o = t == null ? void 0 : t.unavailableReasons) == null ? void 0 : o[n];
-      l && M("unavailable-edit", { reason: l });
+      l && R("unavailable-edit", { reason: l });
     }
     function le(e, t) {
       if (a.mode !== "demand" || !a.pendingEdits.length) return !1;
@@ -392,7 +394,7 @@ const Dt = {
     }
     function ae(e, t, n) {
       const l = a.planningBook.columnDefs.find((o) => o.field === t);
-      !e || !(l != null && l.dataColumn) || !j(e, t, l) || !le(e, t) || M("request-edit", {
+      !e || !(l != null && l.dataColumn) || !j(e, t, l) || !le(e, t) || R("request-edit", {
         row: e,
         field: t,
         resumeEditing: async () => {
@@ -413,7 +415,7 @@ const Dt = {
     function at() {
       if (!x.value) return;
       const { row: e, field: t } = x.value, n = ne(e.keyFigure), o = a.mode === "supply" && (z.has(n) || A.has(n) || $.has(n)) && !e.materialId ? ge(p.value.rows, e) : void 0;
-      M("request-details", { row: e, field: t, detailMaterialIds: o }), k();
+      R("request-details", { row: e, field: t, detailMaterialIds: o }), k();
     }
     function ot(e) {
       var i, u, h, m, w;
@@ -431,7 +433,7 @@ const Dt = {
           e.data[t] = n, (h = d.value) == null || h.refreshCells({ columns: [t], force: !0 });
           return;
         }
-        a.mode === "demand" ? e.data[t] = n : (e.data[t] = l, (m = e.data).updatedCells ?? (m.updatedCells = {}), e.data.updatedCells[t] = `Modified cell: from ${G(n)} to ${G(l)}`), M("edit", {
+        a.mode === "demand" ? e.data[t] = n : (e.data[t] = l, (m = e.data).updatedCells ?? (m.updatedCells = {}), e.data.updatedCells[t] = `Modified cell: from ${G(n)} to ${G(l)}`), R("edit", {
           row: e.data,
           field: t,
           oldValue: n,
@@ -457,13 +459,13 @@ const Dt = {
     }
     return st(() => {
       var e;
-      (e = R.value) == null || e.addEventListener("contextmenu", ie, !0), window.addEventListener("pointerdown", oe, !0), window.addEventListener("resize", k), window.addEventListener("scroll", k, !0);
+      (e = M.value) == null || e.addEventListener("contextmenu", ie, !0), window.addEventListener("pointerdown", oe, !0), window.addEventListener("resize", k), window.addEventListener("scroll", k, !0);
     }), dt(() => {
       var e;
-      (e = R.value) == null || e.removeEventListener("contextmenu", ie, !0), window.removeEventListener("pointerdown", oe, !0), window.removeEventListener("resize", k), window.removeEventListener("scroll", k, !0);
+      (e = M.value) == null || e.removeEventListener("contextmenu", ie, !0), window.removeEventListener("pointerdown", oe, !0), window.removeEventListener("resize", k), window.removeEventListener("scroll", k, !0);
     }), (e, t) => (S(), _("div", {
       ref_key: "rootElement",
-      ref: R,
+      ref: M,
       class: g(["relative flex min-h-0 flex-col overflow-hidden", Oe.value]),
       style: re({ height: Ne.value }),
       onContextmenu: t[1] || (t[1] = ut(() => {
@@ -473,7 +475,7 @@ const Dt = {
       c("div", {
         class: g(["shrink-0 border-b px-3 py-2", Ve.value])
       }, [
-        c("div", Mt, [
+        c("div", Rt, [
           c("div", {
             class: g(["flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em]", Le.value])
           }, [
@@ -491,7 +493,7 @@ const Dt = {
               key: 0,
               class: g(["h-1 w-1 rounded-full", q.value])
             }, null, 2)) : V("", !0),
-            a.pendingEditCount ? (S(), _("span", Rt, F(f(C)("common.pendingEdits", { count: a.pendingEditCount })), 1)) : V("", !0)
+            a.pendingEditCount ? (S(), _("span", Mt, F(f(C)("common.pendingEdits", { count: a.pendingEditCount })), 1)) : V("", !0)
           ], 2),
           c("div", It, [
             se(e.$slots, "header-actions"),
