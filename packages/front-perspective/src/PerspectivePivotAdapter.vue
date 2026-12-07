@@ -92,6 +92,7 @@ const props = withDefaults(
     showActions?: boolean;
     showCopyAction?: boolean;
     showExportActions?: boolean;
+    showSettingsToggle?: boolean;
     openSettingsByDefault?: boolean;
     allowSplitBySelection?: boolean;
     showDatagridToolbar?: boolean;
@@ -124,6 +125,7 @@ const props = withDefaults(
     showActions: false,
     showCopyAction: true,
     showExportActions: true,
+    showSettingsToggle: true,
     openSettingsByDefault: false,
     allowSplitBySelection: true,
     showDatagridToolbar: false,
@@ -502,7 +504,7 @@ function buildViewerConfig() {
   return {
     plugin: 'Datagrid',
     title: '',
-    settings: isSettingsPanelOpen.value,
+    settings: props.showSettingsToggle && isSettingsPanelOpen.value,
     group_by: [...props.rows],
     split_by: [...props.columns],
     columns: [...lockedColumns.value],
@@ -669,6 +671,10 @@ async function applyPolicyGuard() {
   try {
     const saved = await viewer.save();
     const patch: Record<string, unknown> = {};
+
+    if (!props.showSettingsToggle && saved.settings) {
+      patch.settings = false;
+    }
 
     if (!props.allowRowSelection) {
       const savedRows = normalizeStringArray(saved.group_by);
@@ -993,8 +999,8 @@ function applyViewerChromePolicy() {
   const root = viewer?.shadowRoot;
   if (!viewer || !root) return;
 
-  // Keep the status bar host visible so Perspective's settings toggle remains available.
-  const showStatusBar = true;
+  // Semantic tables can supply their own controls because Perspective cannot recalculate their measures.
+  const showStatusBar = props.showSettingsToggle || props.showStatusMetrics || props.showTitleField || props.showResetControl;
   setElementVisibility(root, 'reset', props.showResetControl);
   setElementVisibility(root, 'plugin_selector_container', props.showPluginSelector);
   setElementVisibility(root, 'debug_open_button', props.showPluginSettingsControl);
@@ -1003,7 +1009,7 @@ function applyViewerChromePolicy() {
   setElementVisibility(root, 'status', props.showStatusMetrics);
   setElementVisibility(root, 'title', props.showTitleField);
   setElementVisibility(root, 'name', props.showTitleField);
-  setElementVisibility(root, 'settings_button', true);
+  setElementVisibility(root, 'settings_button', props.showSettingsToggle);
   setElementVisibility(root, 'close_button', true);
   setElementVisibility(root, 'settings_close_button', true);
   setElementVisibility(root, 'main_column_container', true);
@@ -1020,10 +1026,11 @@ function applyViewerChromePolicy() {
     const children = Array.from(statusBar.children);
     children.forEach((child) => {
       if (!(child instanceof HTMLElement)) return;
-      const keepVisible =
+      const keepVisible = props.showSettingsToggle && (
         child.id === 'settings_button' ||
         child.id === 'close_button' ||
-        child.id === 'settings_close_button';
+        child.id === 'settings_close_button'
+      );
       if (keepVisible) {
         if (child.style.display !== '') {
           child.style.display = '';
@@ -1565,6 +1572,7 @@ watch(
     props.allowMeasureSelection,
     props.allowAggregationSelection,
     props.allowSplitBySelection,
+    props.showSettingsToggle,
     props.groupRollupMode,
     props.allowGroupRollupModeSelection,
   ],
@@ -1584,6 +1592,7 @@ watch(
     props.showExpressionsSection,
     props.showStatusMetrics,
     props.showTitleField,
+    props.showSettingsToggle,
     props.allowSplitBySelection,
     props.allowMeasureSelection,
     props.groupRollupMode,
@@ -1616,7 +1625,7 @@ onMounted(async () => {
   // Our layout policy measures the datagrid directly. Keep the viewer's view
   // alive offscreen so a scheduled measurement cannot target an auto-deleted view.
   viewerRef.value?.setAutoPause(false);
-  isSettingsPanelOpen.value = props.openSettingsByDefault;
+  isSettingsPanelOpen.value = props.showSettingsToggle && props.openSettingsByDefault;
 
   eventAbortController = new AbortController();
   viewerRef.value?.addEventListener('perspective-config-update', async () => {

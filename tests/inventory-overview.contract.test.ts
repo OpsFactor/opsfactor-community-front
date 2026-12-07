@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { createEmptyMaterialLocationScope } from '../src/features/material-location-scope/material-location-scope.types.ts';
 import { buildPivotSeriesRows } from '../packages/front-perspective/src/pivot-series-aggregation.ts';
 import { createI18n } from 'vue-i18n';
@@ -59,6 +59,8 @@ test('Inventory Overview opens one detailed snapshot then confines refinement to
   assert.match(pageSource, /materialLocationDetails/);
   assert.match(pageSource, /snapshotUnavailable/);
   assert.match(pageSource, /OfxPivotTable/);
+  assert.match(pageSource, /:key="pivotViewRevision"/);
+  assert.match(pageSource, /:show-settings-toggle="false"/);
   assert.match(pageSource, /temporal-bucket-size="monthly"/);
   assert.match(pageSource, /analysisHelp/);
   assert.doesNotMatch(pageSource, /required-edition="Pro \/ Enterprise"/);
@@ -86,15 +88,15 @@ test('Community chart and pivot sum SKU policy results and calculate days from a
   ).outputText;
   const i18n = createI18n({ legacy: false, locale: 'en', messages: inventoryOverviewMessages });
   const context = vm.createContext({
-    ref, computed, i18n, inventoryOverviewMessages, localizeProductionPivotLabel, createEmptyMaterialLocationScope,
+    ref, computed, watch, i18n, inventoryOverviewMessages, localizeProductionPivotLabel, createEmptyMaterialLocationScope,
     useI18n: () => ({ t: i18n.global.t }), onMounted: () => {},
   });
 
-  vm.runInContext(compiled + ';globalThis.page = { inventoryOverview, constrainedChartOption, displayedPivotRows, inventoryPivotAggregation, pivotGrouping, pivotRows, analysisMaterialIds };', context);
+  vm.runInContext(compiled + ';globalThis.page = { inventoryOverview, constrainedChartOption, displayedPivotRows, inventoryPivotAggregation, pivotGrouping, pivotRows, pivotViewRevision, selectedTableMetric, materialCharacteristics, analysisMaterialCharacteristicValues };', context);
   const view = context.page;
-  const detail = (materialId: string, free: number, healthy: number, futureDemand: number) => ({
+  const detail = (materialId: string, family: string, free: number, healthy: number, futureDemand: number) => ({
     materialId, materialDescription: null, locationId: 'L1', locationDescription: null,
-    valuesByMaterialCharacteristicId: {}, valuesByLocationCharacteristicId: {},
+    valuesByMaterialCharacteristicId: { family }, valuesByLocationCharacteristicId: {},
     blockedStock: [2, 2], committedStock: [3, 3],
     constrainedProjectedStock: [free, free], unconstrainedProjectedStock: [free, free],
     constrainedPhysicalStock: [free + 5, free + 5], unconstrainedPhysicalStock: [free + 5, free + 5],
@@ -108,8 +110,9 @@ test('Community chart and pivot sum SKU policy results and calculate days from a
     unitOfMeasureId: 'EA',
     periods: [{ periodEnd: january }, { periodEnd: '2026-02-28T23:59:59' }],
     daysInPeriod: [31, 28],
-    materialLocationDetails: [detail('A', 6, 1, 10), detail('B', 4, 4, 30)],
+    materialLocationDetails: [detail('A', 'PA', 6, 1, 10), detail('B', 'MP', 4, 4, 30)],
   };
+  view.materialCharacteristics.value = [{ caracteristicaId: 'family', descricao: 'Family' }];
 
   const chart = view.constrainedChartOption.value;
   const series = (name: string) => chart.series.find((candidate: { name: string }) => candidate.name === name);
@@ -122,19 +125,33 @@ test('Community chart and pivot sum SKU policy results and calculate days from a
   assert.equal(series('Healthy stock').stack, series('Excess stock').stack);
   assert.equal(series('Excess stock').data[0], 5);
   assert.equal(chart.series.filter((candidate: { type: string }) => candidate.type === 'bar').length, 6);
-  assert.ok(view.inventoryPivotAggregation.value.series.some((metric: { id: string }) => metric.id === 'unclassifiedStock'));
   assert.equal(series('Free stock (days)').yAxisIndex, 1);
   assert.equal(series('Free stock (days)').data[0], 7);
 
-  view.pivotGrouping.value = 'scope';
-  const pivot = buildPivotSeriesRows(view.displayedPivotRows.value, view.pivotRows.value, view.inventoryPivotAggregation.value);
-  const januaryValue = (metric: string) => pivot.find((row) => (
+  const pivot = () => buildPivotSeriesRows(view.displayedPivotRows.value, view.pivotRows.value, view.inventoryPivotAggregation.value);
+  const januaryValue = (metric: string) => pivot().find((row) => (
     row.plan === 'Constrained' && row.period === january && row.metric === metric
   ))?.value;
-  assert.equal(januaryValue('Excess stock'), 5);
+  assert.equal(view.pivotRows.value.join(','), 'plan');
   assert.equal(januaryValue('Free stock (days)'), 7);
+  assert.equal(pivot().length, 4);
 
-  view.analysisMaterialIds.value = ['A'];
-  const filteredCoverage = view.constrainedChartOption.value.series.find((candidate: { name: string }) => candidate.name === 'Free stock (days)');
-  assert.equal(filteredCoverage.data[0], 28 * 6 / 10);
+  view.pivotGrouping.value = ['material:family'];
+  const januaryGroups = pivot().filter((row) => row.plan === 'Constrained' && row.period === january);
+  assert.equal(januaryGroups.find((row) => row['Material: Family'] === 'PA')?.value, 28 * 6 / 10);
+  assert.equal(januaryGroups.find((row) => row['Material: Family'] === 'MP')?.value, 28 * 4 / 30);
+
+  view.pivotGrouping.value = [];
+  await nextTick();
+  const initialRevision = view.pivotViewRevision.value;
+  view.analysisMaterialCharacteristicValues.value = { family: ['PA'] };
+  await nextTick();
+  assert.equal(view.pivotViewRevision.value, initialRevision + 1);
+  assert.equal(januaryValue('Free stock (days)'), 28 * 6 / 10);
+  assert.equal(view.constrainedChartOption.value.series.at(-1).data[0], 28 * 6 / 10);
+
+  view.selectedTableMetric.value = 'QUANTITY';
+  assert.ok(view.inventoryPivotAggregation.value.series.some((metric: { id: string }) => metric.id === 'unclassifiedStock'));
+  assert.equal(view.pivotRows.value.join(','), 'plan,metric');
+  assert.equal(januaryValue('Excess stock'), 5);
 });

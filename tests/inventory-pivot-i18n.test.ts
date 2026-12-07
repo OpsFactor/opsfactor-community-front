@@ -30,7 +30,7 @@ test('inventory pivot remaps fixed dimension filters across locales and preserve
       (field, operator, value) => remapInventoryPivotFilter(field, operator, value, 'en', 'pt-BR')),
     [['Plano', 'is null'], ['Métrica', 'is not null']]);
     const page = readFileSync(directory + 'InventoryOverviewPage.vue', 'utf8');
-    assert.ok(page.includes(':map-filter-value="remapInventoryPivotFilter"'));
-    assert.ok(page.includes(':filter-locale-token="locale"'));
+    assert.ok(page.includes(':show-settings-toggle="false"'));
+    assert.ok(page.includes(':allow-row-selection="false"'));
   }
 });

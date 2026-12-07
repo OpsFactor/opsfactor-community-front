@@ -33,6 +33,7 @@ const props = withDefaults(
     showActions?: boolean;
     showCopyAction?: boolean;
     showExportActions?: boolean;
+    showSettingsToggle?: boolean;
     openSettingsByDefault?: boolean;
     allowSplitBySelection?: boolean;
     showDatagridToolbar?: boolean;
@@ -66,6 +67,7 @@ const props = withDefaults(
     showActions: false,
     showCopyAction: true,
     showExportActions: true,
+    showSettingsToggle: true,
     openSettingsByDefault: false,
     allowSplitBySelection: true,
     showDatagridToolbar: false,
@@ -119,6 +121,7 @@ const emit = defineEmits<{
       :show-actions="props.showActions"
       :show-copy-action="props.showCopyAction"
       :show-export-actions="props.showExportActions"
+      :show-settings-toggle="props.showSettingsToggle"
       :open-settings-by-default="props.openSettingsByDefault"
       :allow-split-by-selection="props.allowSplitBySelection"
       :show-datagrid-toolbar="props.showDatagridToolbar"

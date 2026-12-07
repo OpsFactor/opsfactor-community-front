@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { i18n } from '@/app/i18n';
 import { useI18n } from 'vue-i18n';
-import { localizeProductionPivotLabel, remapProductionPivotFilter } from '@opsfactor/front-core';
+import { localizeProductionPivotLabel } from '@opsfactor/front-core';
 import { inventoryOverviewMessages } from './inventory-overview-messages';
 import { OfxButton } from '@opsfactor/front-shell';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import {
   OfxEmptyState,
   OfxEntityMultiSelect,
@@ -46,20 +46,18 @@ const stockMetrics = [...stockBars.map(({ key }) => key), 'unclassifiedStock'] a
 type StockMetric = typeof stockMetrics[number];
 type PlanSeries = Record<StockMetric | 'consumption', number[]>;
 type PivotAggregation = NonNullable<InstanceType<typeof OfxPivotTable>['$props']['seriesAggregation']>;
+type InventoryTableMetric = 'COVERAGE_DAYS' | 'QUANTITY';
+type InventoryPivotDimension = {
+  value: string;
+  label: string;
+  field: string;
+  read: (detail: InventoryOverviewMaterialLocationDetail) => string;
+};
 
 const plans = ['Constrained', 'Unconstrained'] as const;
-const pivotGrouping = ref('locationAndMaterial');
-const pivotGroupingOptions = computed(() => [
-  { value: 'locationAndMaterial', label: t('locationAndMaterial') },
-  { value: 'location', label: t('byLocation') },
-  { value: 'material', label: t('byMaterial') },
-  { value: 'scope', label: t('wholeScope') },
-]);
-const pivotRows = computed(() => [
-  ...(['locationAndMaterial', 'location'].includes(pivotGrouping.value) ? ['location'] : []),
-  ...(['locationAndMaterial', 'material'].includes(pivotGrouping.value) ? ['material'] : []),
-  'plan', 'metric',
-]);
+const pivotGrouping = ref<string[]>([]);
+const pivotViewRevision = ref(0);
+const selectedTableMetric = ref<InventoryTableMetric>('COVERAGE_DAYS');
 
 const supplyPlans = ref<SupplyPlanOption[]>([]);
 const unitOfMeasureIds = ref<string[]>([]);
@@ -90,6 +88,10 @@ const canLoadOverview = computed(() => supplyPlanId.value !== null && unitOfMeas
 const periodLabels = computed(() => inventoryOverview.value?.periods.map((period) => formatDate(period.periodEnd)) ?? []);
 const supplyPlanOptions = computed(() => supplyPlans.value.map((supplyPlan) => ({ value: String(supplyPlan.supplyPlanId), label: supplyPlanLabel(supplyPlan) })));
 const unitOfMeasureOptions = computed(() => unitOfMeasureIds.value.map((id) => ({ value: id, label: id })));
+const tableMetricOptions = computed(() => [
+  { value: 'COVERAGE_DAYS', label: t('daysOfSupply') },
+  { value: 'QUANTITY', label: t('quantityUnit', { unit: inventoryOverview.value?.unitOfMeasureId ?? '' }) },
+]);
 const postHorizonOptions = computed(() => [
   { value: 'LIMIT_TO_PLANNING_HORIZON', label: t('limitHorizon') },
   { value: 'AVERAGE_ALL_PERIODS', label: t('averageDemand') },
@@ -119,6 +121,42 @@ const analysisLocationCharacteristics = computed(() => characteristicOptionsFrom
   loadedDetails.value,
   'location',
 ));
+const pivotGroupingOptions = computed<InventoryPivotDimension[]>(() => [
+  {
+    value: 'location',
+    label: t('byLocation'),
+    field: t('byLocation'),
+    read: (detail) => selectorLabel({ id: detail.locationId, description: detail.locationDescription }),
+  },
+  {
+    value: 'material',
+    label: t('byMaterial'),
+    field: t('byMaterial'),
+    read: (detail) => selectorLabel({ id: detail.materialId, description: detail.materialDescription }),
+  },
+  ...analysisLocationCharacteristics.value.map((characteristic): InventoryPivotDimension => {
+    const label = t('locationCharacteristic', { name: characteristic.descricao });
+    return {
+      value: `location:${characteristic.caracteristicaId}`, label, field: label,
+      read: (detail) => detail.valuesByLocationCharacteristicId[characteristic.caracteristicaId] ?? '',
+    };
+  }),
+  ...analysisMaterialCharacteristics.value.map((characteristic): InventoryPivotDimension => {
+    const label = t('materialCharacteristic', { name: characteristic.descricao });
+    return {
+      value: `material:${characteristic.caracteristicaId}`, label, field: label,
+      read: (detail) => detail.valuesByMaterialCharacteristicId[characteristic.caracteristicaId] ?? '',
+    };
+  }),
+]);
+const activePivotDimensions = computed(() => (
+  pivotGroupingOptions.value.filter((dimension) => pivotGrouping.value.includes(dimension.value))
+));
+const pivotRows = computed(() => [
+  'plan',
+  ...activePivotDimensions.value.map((dimension) => dimension.field),
+  ...(selectedTableMetric.value === 'QUANTITY' ? ['metric'] : []),
+]);
 
 const filteredDetails = computed(() => loadedDetails.value.filter((detail) => (
   includesWhenSelected(analysisMaterialIds.value, detail.materialId)
@@ -134,8 +172,7 @@ const unconstrainedCoverage = computed(() => calculateCoverageDays(unconstrained
 
 /** Pass complete temporal vectors so the pivot can calculate coverage after aggregation. */
 const displayedPivotRows = computed(() => filteredDetails.value.flatMap((detail) => plans.map((plan) => ({
-  location: selectorLabel({ id: detail.locationId, description: detail.locationDescription }),
-  material: selectorLabel({ id: detail.materialId, description: detail.materialDescription }),
+  ...Object.fromEntries(activePivotDimensions.value.map(({ field, read }) => [field, read(detail)])),
   plan: localizeProductionPivotLabel(plan, i18n.global.locale.value),
   ...readPlanSeries(detail, plan),
 }))));
@@ -143,25 +180,23 @@ const displayedPivotRows = computed(() => filteredDetails.value.flatMap((detail)
 const inventoryPivotAggregation = computed<PivotAggregation>(() => ({
   columnField: 'period',
   columnValues: inventoryOverview.value?.periods.map((period) => period.periodEnd) ?? [],
-  series: [
-    ...stockMetrics.map((key) => ({ id: key, label: t(key), kind: 'base' as const, sourceField: key })),
-    { id: 'consumption', kind: 'base', sourceField: 'consumption', visible: false },
-    {
-      id: 'daysOfSupply',
-      kind: 'custom',
-      label: t('daysOfSupply'),
-      dependsOn: ['freeStock', 'consumption'],
-      calculate: ({ series }) => calculateCoverageDays(series.freeStock, series.consumption),
-    },
-  ],
+  series: selectedTableMetric.value === 'QUANTITY'
+    ? stockMetrics.map((key) => ({ id: key, label: t(key), kind: 'base' as const, sourceField: key }))
+    : [
+      { id: 'freeStock', kind: 'base', sourceField: 'freeStock', visible: false },
+      { id: 'consumption', kind: 'base', sourceField: 'consumption', visible: false },
+      {
+        id: 'daysOfSupply',
+        kind: 'custom',
+        label: t('daysOfSupply'),
+        dependsOn: ['freeStock', 'consumption'],
+        calculate: ({ series }) => calculateCoverageDays(series.freeStock, series.consumption),
+      },
+    ],
 }));
 
-function mapPivotFilter(field: string, operator: string, value: unknown, previousLocale: string | undefined,
-                        targetLocale: string | undefined, rows: readonly Record<string, unknown>[]) {
-  if (field !== 'plan') return { operator, value };
-  return remapProductionPivotFilter('planVersion', operator, value, targetLocale ?? 'en',
-    rows.map((row) => ({ ...row, planVersion: row.plan })), previousLocale);
-}
+// The previous Perspective view can still be subscribed to its old calculated table after a scope change.
+watch([displayedPivotRows, pivotRows, openedPostHorizonPolicy], () => { pivotViewRevision.value += 1; });
 
 const selectedSupplyPlanLabel = computed(() => {
   const supplyPlan = supplyPlans.value.find((candidate) => candidate.supplyPlanId === supplyPlanId.value);
@@ -397,6 +432,7 @@ async function loadOverview(): Promise<void> {
     });
     openedPostHorizonPolicy.value = requestedPostHorizonPolicy;
     resetAnalysisFilters();
+    pivotGrouping.value = [];
     isEditingInitialSelection.value = false;
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : t('overviewError');
@@ -455,10 +491,11 @@ onMounted(loadSelectors);
           <OfxSectionCard :title="t('unconstrainedTitle', { unit: inventoryOverview.unitOfMeasureId })"><EChartAdapter :option="unconstrainedChartOption" :height="380" /></OfxSectionCard>
         </div>
         <OfxSectionCard class="mt-6" :title="t('inventoryAnalysis')" :description="t('inventoryHelp')">
-          <div class="mb-4 max-w-sm">
-            <OfxSelectField :label="t('groupBy')" v-model="pivotGrouping" :options="pivotGroupingOptions" :show-placeholder-option="false" />
+          <div class="mb-4 grid gap-4 sm:max-w-2xl sm:grid-cols-2">
+            <OfxEntityMultiSelect v-model="pivotGrouping" :label="t('groupBy')" :options="pivotGroupingOptions" :placeholder="t('wholeScope')" />
+            <OfxSelectField :label="t('showTable')" :model-value="selectedTableMetric" :options="tableMetricOptions" :show-placeholder-option="false" @update:model-value="selectedTableMetric = $event as InventoryTableMetric" />
           </div>
-          <OfxPivotTable :data="displayedPivotRows" :map-filter-value="mapPivotFilter" :filter-locale-token="i18n.global.locale.value" :series-aggregation="inventoryPivotAggregation" :rows="pivotRows" :allow-row-selection="false" :columns="['period']" :measures="[{ field: 'value', label: t('periodValue'), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :open-settings-by-default="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :hide-grand-totals="true" temporal-bucket-size="monthly" />
+          <OfxPivotTable :key="pivotViewRevision" :data="displayedPivotRows" :series-aggregation="inventoryPivotAggregation" :rows="pivotRows" :allow-row-selection="false" :columns="['period']" :measures="[{ field: 'value', label: t('periodValue'), aggregation: 'sum', allowAggregationChange: false, allowedAggregations: ['sum'] }]" :height="500" base-name="inventory-overview-analysis" :allow-measure-selection="false" :allow-aggregation-selection="false" :show-measure-controls="false" :show-totals-controls="false" :show-settings-toggle="false" :allow-split-by-selection="false" :show-datagrid-toolbar="false" :show-reset-control="false" :show-plugin-selector="false" :show-plugin-settings-control="false" :show-all-columns-section="false" :show-expressions-section="false" :show-status-metrics="false" :show-title-field="false" :show-actions="false" group-rollup-mode="flat" :hide-grand-totals="true" temporal-bucket-size="monthly" />
         </OfxSectionCard>
       </template>
     </template>
