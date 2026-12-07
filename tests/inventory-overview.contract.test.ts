@@ -121,6 +121,8 @@ test('Community chart and pivot sum SKU policy results and calculate days from a
   assert.notEqual(series('Physical stock').stack, series('Free stock').stack);
   assert.equal(series('Healthy stock').stack, series('Excess stock').stack);
   assert.equal(series('Excess stock').data[0], 5);
+  assert.equal(chart.series.filter((candidate: { type: string }) => candidate.type === 'bar').length, 6);
+  assert.ok(view.inventoryPivotAggregation.value.series.some((metric: { id: string }) => metric.id === 'unclassifiedStock'));
   assert.equal(series('Free stock (days)').yAxisIndex, 1);
   assert.equal(series('Free stock (days)').data[0], 7);
 

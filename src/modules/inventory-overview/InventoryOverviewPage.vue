@@ -40,10 +40,10 @@ const stockBars = [
   { key: 'blockedStock', stack: 'position', color: '#68788d' },
   { key: 'healthyStock', stack: 'policy', color: '#54985d' },
   { key: 'excessStock', stack: 'policy', color: '#dc8237' },
-  { key: 'unclassifiedStock', stack: 'policy', color: '#9aa4ac' },
 ] as const;
 
-type StockMetric = typeof stockBars[number]['key'];
+const stockMetrics = [...stockBars.map(({ key }) => key), 'unclassifiedStock'] as const;
+type StockMetric = typeof stockMetrics[number];
 type PlanSeries = Record<StockMetric | 'consumption', number[]>;
 type PivotAggregation = NonNullable<InstanceType<typeof OfxPivotTable>['$props']['seriesAggregation']>;
 
@@ -144,7 +144,7 @@ const inventoryPivotAggregation = computed<PivotAggregation>(() => ({
   columnField: 'period',
   columnValues: inventoryOverview.value?.periods.map((period) => period.periodEnd) ?? [],
   series: [
-    ...stockBars.map(({ key }) => ({ id: key, label: t(key), kind: 'base' as const, sourceField: key })),
+    ...stockMetrics.map((key) => ({ id: key, label: t(key), kind: 'base' as const, sourceField: key })),
     { id: 'consumption', kind: 'base', sourceField: 'consumption', visible: false },
     {
       id: 'daysOfSupply',
@@ -261,7 +261,7 @@ function readPlanSeries(detail: InventoryOverviewMaterialLocationDetail, plan: t
 function aggregateSeries(details: InventoryOverviewMaterialLocationDetail[], plan: typeof plans[number]): PlanSeries {
 
   const numberOfPeriods = inventoryOverview.value?.periods.length ?? 0;
-  const seriesKeys = [...stockBars.map(({ key }) => key), 'consumption'] as const;
+  const seriesKeys = [...stockMetrics, 'consumption'] as const;
   const aggregate = Object.fromEntries(seriesKeys.map((key) => [key, new Array<number>(numberOfPeriods).fill(0)])) as PlanSeries;
   for (const detail of details) {
     const series = readPlanSeries(detail, plan);
