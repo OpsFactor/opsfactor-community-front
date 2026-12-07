@@ -20,6 +20,7 @@ test('late preference responses cannot override a newer choice or logout', async
     } }],
   });
   const oldDocument = globalThis.document;
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const pending: Array<{ resolve: (value: unknown) => void; options: RequestInit | undefined }> = [];
   try {
     globalThis.document = { documentElement: { lang: '' } } as Document;
@@ -91,7 +92,22 @@ test('late preference responses cannot override a newer choice or logout', async
     pending.shift()!.resolve({ locale: 'pt-BR', effectiveLocale: 'pt-BR' });
     await refreshAtLogout;
     assert.equal(language.i18n.global.locale.value, 'en');
+
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { navigator: { languages: ['fr-FR', 'pt-PT', 'en-US'] } },
+    });
+    language.resetLocalePreference();
+    assert.equal(globalThis.document.documentElement.lang, 'pt-BR');
+    const signedIn = language.loadLocalePreference();
+    pending.shift()!.resolve({ locale: 'en', effectiveLocale: 'en' });
+    await signedIn;
+    assert.equal(globalThis.document.documentElement.lang, 'en');
+    language.resetLocalePreference();
+    assert.equal(globalThis.document.documentElement.lang, 'pt-BR');
   } finally {
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
     globalThis.document = oldDocument;
     delete globalThis.__localeRequest;
   }

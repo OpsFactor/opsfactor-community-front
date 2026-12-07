@@ -52,6 +52,17 @@ function applyLocale(locale: Locale) {
   document.documentElement.lang = locale;
 }
 
+/** Prefer the browser language while no user preference is available. */
+function browserLocale(): Locale {
+  if (typeof window === 'undefined') return defaultLocale;
+  for (const language of window.navigator.languages ?? [window.navigator.language]) {
+    const primary = language.toLowerCase().split('-')[0];
+    if (primary === 'pt') return 'pt-BR';
+    if (primary === 'en') return 'en';
+  }
+  return defaultLocale;
+}
+
 export function installI18n(app: App) {
   app.use(i18n);
 }
@@ -59,7 +70,7 @@ export function installI18n(app: App) {
 export async function bootstrapLocale() {
   const settings = await requestJson<InterfaceSettings>('/api/open/interface-settings');
   defaultLocale = settings.defaultLocale;
-  applyLocale(defaultLocale);
+  if (anonymousLocale) applyLocale(browserLocale());
 }
 
 /** Reconsulta o padrão global e a preferência após alterar parâmetros administrativos. */
@@ -76,8 +87,8 @@ export async function refreshLocaleAfterGlobalChange() {
   if (revision === preferenceRevision) {
     applyLocale(preference.effectiveLocale);
   } else if (anonymousLocale) {
-    // Uma saída ocorrida durante a atualização deve usar o novo padrão, não a preferência anterior.
-    applyLocale(defaultLocale);
+    // Uma saída durante a atualização deve recuperar o idioma anônimo.
+    applyLocale(browserLocale());
   }
 }
 
@@ -102,5 +113,5 @@ export async function saveLocalePreference(locale: Locale | null) {
 export function resetLocalePreference() {
   anonymousLocale = true;
   preferenceRevision += 1;
-  applyLocale(defaultLocale);
+  applyLocale(browserLocale());
 }
