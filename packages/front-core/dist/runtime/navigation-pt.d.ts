@@ -65,6 +65,7 @@ export declare const navigationPt: {
     'admin-user-views': string;
     'admin-user-settings': string;
     'admin-settings': string;
+    'admin-mcp-connection': string;
     'admin-sso-configuration': string;
 };
 //# sourceMappingURL=navigation-pt.d.ts.map

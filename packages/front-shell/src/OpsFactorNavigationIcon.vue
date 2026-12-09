@@ -24,7 +24,6 @@ const icons: Record<string, IconDefinition> = {
   processes: { paths: ['M8 6.5v11l9-5.5Z'] },
   data: { paths: ['M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z', 'M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6', 'M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'] },
   configuration: { paths: [], circles: [{ cx: 9, cy: 6, r: 1.8 }, { cx: 15, cy: 12, r: 1.8 }, { cx: 11, cy: 18, r: 1.8 }], lines: [{ x1: 5, y1: 6, x2: 19, y2: 6 }, { x1: 5, y1: 12, x2: 19, y2: 12 }, { x1: 5, y1: 18, x2: 19, y2: 18 }] },
-  admin: { paths: ['M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6l7-3Z', 'M9.2 12.2l1.8 1.8 4-4'] },
   pricing: { paths: ['M11 4H5v6l8.5 8.5a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8Z'], circles: [{ cx: 8, cy: 8, r: 1.3 }] },
   agent: { paths: ['M12 6V3', 'M8 3h8', 'M6 9h12a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3Z', 'M10 17h4'], circles: [{ cx: 9, cy: 14, r: 1 }, { cx: 15, cy: 14, r: 1 }] },
   'log-out': { paths: ['M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4', 'M15 8l4 4-4 4', 'M9 12h10'] },
@@ -53,6 +52,7 @@ const icons: Record<string, IconDefinition> = {
 };
 
 /* Preserve the complete icon vocabulary used by the transplanted legacy shell. */
+icons.admin = icons.settings;
 icons.cluster = icons.spark;
 icons.database = icons.data;
 const icon = computed(() => icons[props.name] ?? icons.configuration);

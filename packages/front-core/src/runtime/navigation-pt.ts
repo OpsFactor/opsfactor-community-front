@@ -30,5 +30,5 @@ export const navigationPt = {
   'configuration-clustering-profiles': 'Perfis de clusterização', 'configuration-clustering': 'Clusterização',
   'configuration-material-filter': 'Filtro de materiais', 'configuration-product-details': 'Detalhes do produto',
   'admin-users': 'Usuários', 'admin-user-views': 'Visões do usuário', 'admin-user-settings': 'Preferências do usuário',
-  'admin-settings': 'Configurações globais', 'admin-sso-configuration': 'Configuração de SSO',
+  'admin-settings': 'Configurações globais', 'admin-mcp-connection': 'Conexão MCP', 'admin-sso-configuration': 'Configuração de SSO',
 };

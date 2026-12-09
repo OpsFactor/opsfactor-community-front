@@ -33,6 +33,7 @@ export const ENTERPRISE_NAVIGATION_PAGE_KEYS = new Set([
   'configuration-material-filter',
   'configuration-product-details',
   'admin-settings',
+  'admin-mcp-connection',
   'admin-sso-configuration',
   'data-api-documentation',
 ]);
