@@ -34,6 +34,7 @@ test('Demand Execution Profile editor sends only the existing Community fields a
 
   for (const enterpriseField of [
     'mapeMaterialAggregationLevelId',
+    'mapeLocationAggregationLevelId',
     'defaultAutoTunedDemandPlanConfigurationId',
     'autofitModelType',
     'regressionTreeObjectiveFunction',
@@ -128,7 +129,10 @@ test('Demand Execution Profile editor restores canonical selection and Community
   assert.doesNotMatch(page, /Auto-fit objective function/);
   assert.doesNotMatch(page, /Tree pruning error/);
   assert.match(page, /t\('historicalDocument'\)[\s\S]*?locked-label="Pro \/ Enterprise"/);
-  assert.match(page, /t\('locationMape'\)[\s\S]*?\{ label: t\('consolidated'\), value: '' \}/);
+  assert.match(page, /en: .*materialLevel: 'Material', locationLevel: 'Location'/);
+  assert.match(page, /'pt-BR': .*materialLevel: 'Material', locationLevel: 'Localidade'/);
+  assert.match(page, /model-value="material"\s+:label="t\('materialMape'\)"\s+:options="\[\{ label: t\('materialLevel'\), value: 'material' \}\]"\s+locked\s/);
+  assert.match(page, /model-value="location"\s+:label="t\('locationMape'\)"\s+:options="\[\{ label: t\('locationLevel'\), value: 'location' \}\]"\s+locked\s/);
   assert.match(page, /t\('editWindow'\)[\s\S]*?locked-label="Pro \/ Enterprise"/);
   assert.doesNotMatch(page, /v-model="draft\.constrainPlanEditPeriods"/);
   assert.match(page, /locked-label="Pro \/ Enterprise"/);

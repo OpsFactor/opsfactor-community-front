@@ -26,7 +26,16 @@ import {
 } from './demand-execution-profiles.types';
 
 const demandExecutionProfilesInspectorService = new DemandExecutionProfilesInspectorService(httpClient);
-const { t } = useI18n({ messages: demandProfileMessages, useScope: 'local', inheritLocale: true });
+// Community evaluates each material and location after the split. These labels
+// describe the fixed grain without sending editable aggregation levels to the API.
+const { t } = useI18n({
+  messages: {
+    en: { ...demandProfileMessages.en, materialLevel: 'Material', locationLevel: 'Location' },
+    'pt-BR': { ...demandProfileMessages['pt-BR'], materialLevel: 'Material', locationLevel: 'Localidade' },
+  },
+  useScope: 'local',
+  inheritLocale: true,
+});
 import { fetchCalendarProfiles, requireCalendarProfile, type CalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 
 const calendars = ref<CalendarProfile[]>([]);
@@ -371,16 +380,16 @@ onMounted(async () => {
               :disabled="isBusy"
             />
             <OfxSelectField
-              model-value=""
+              model-value="material"
               :label="t('materialMape')"
-              :options="[{ label: t('consolidated'), value: '' }]"
+              :options="[{ label: t('materialLevel'), value: 'material' }]"
               locked
               locked-label="Pro / Enterprise"
             />
             <OfxSelectField
-              model-value=""
+              model-value="location"
               :label="t('locationMape')"
-              :options="[{ label: t('consolidated'), value: '' }]"
+              :options="[{ label: t('locationLevel'), value: 'location' }]"
               locked
               locked-label="Pro / Enterprise"
             />
