@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { demandPlanningBookMessages } from './demand-planning-book-messages';
 import { OfxButton } from '@opsfactor/front-shell';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   LegacyPlanningBookGrid,
   buildPlanningBookSelectedCellKey,
@@ -23,6 +23,7 @@ import {
   OfxToggleField,
 } from '@opsfactor/front-shell';
 import DashboardPageLayout from '@/layouts/page/DashboardPageLayout.vue';
+import { useNavigationStore } from '@/stores/app/navigation.store';
 import { getDemandPlans } from './demand-plans.service';
 import { exportPlanningBookXlsx, getPlanningBookViews, loadPlanningBook, savePlanningBookCells } from './planning-book.service';
 import { resolvePlanningBookPeriod } from './planning-book.utils';
@@ -33,6 +34,7 @@ import type { PlanningBook, PlanningBookCellUpdate, PlanningBookSelection, Plann
 type CommunityPlanningBookDraft = PlanningBookCellUpdate & { locationId?: string | null };
 
 const { t } = useI18n({ useScope: 'local', messages: demandPlanningBookMessages });
+const navigationStore = useNavigationStore();
 
 const demandPlans = ref<DemandPlan[]>([]);
 const planningBookViews = ref<PlanningBookView[]>([]);
@@ -64,6 +66,10 @@ const planningBookViewOptions = computed(() => [
   ...planningBookViews.value.map((view) => ({ label: view.viewName, value: view.viewName })),
 ]);
 const canOpenPlanningBook = computed(() => selectedPlanId.value !== '' && selectedViewName.value !== '');
+const openedPlanLabel = computed(() =>
+  demandPlanOptions.value.find(({ value }) => value === openedPlanningBookSelection.value?.planId)?.label
+  ?? openedPlanningBookSelection.value?.planId,
+);
 const canExportPlanningBook = computed(() => planningBook.value !== null
   && openedPlanningBookSelection.value !== null
   && !isLoadingBook.value
@@ -318,6 +324,14 @@ async function savePendingChanges(cells = Array.from(pendingCells.value.values()
 }
 
 onMounted(loadOptions);
+
+// The book owns the immersive shell only while its grid is open.
+watch(
+  () => Boolean(planningBook.value),
+  (isOpen) => navigationStore.setImmersiveWorkspace(isOpen),
+  { immediate: true },
+);
+onBeforeUnmount(() => navigationStore.setImmersiveWorkspace(false));
 </script>
 
 <template>
@@ -386,7 +400,7 @@ onMounted(loadOptions);
         </OfxSectionCard>
       </div>
 
-      <p v-if="errorMessage" class="message message-error" role="alert">{{ errorMessage }}</p>
+      <p v-if="!planningBook && errorMessage" class="message message-error" role="alert">{{ errorMessage }}</p>
       <OfxEmptyState
         v-if="!planningBook && !planningBookViews.length"
         :title="t('noViews')"
@@ -394,45 +408,57 @@ onMounted(loadOptions);
       />
       <OfxLoadingState v-else-if="!planningBook && isLoadingBook" :label="t('preparing')" />
 
-      <section v-if="planningBook" class="planning-book-workspace-header">
-        <div>
-          <div class="planning-book-workspace-eyebrow">{{ t('workspace') }}</div>
-          <div class="planning-book-workspace-meta">{{ planningBook.viewName }} <span>•</span> {{ openedPlanningBookSelection?.planId }}</div>
-        </div>
-        <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isExporting || Boolean(conflictingEditProposal)" @click="leavePlanningBook">{{ t('reopenSelection') }}</OfxButton>
-      </section>
+      <div v-if="planningBook" class="flex h-full min-h-0 flex-col overflow-hidden">
+        <section class="planning-book-workspace-header shrink-0 border-y px-4 py-2.5 shadow-[var(--ofx-shadow-md)] sm:px-5 lg:px-6 xl:px-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="planning-book-workspace-eyebrow text-[11px] font-semibold uppercase tracking-[0.18em]">{{ t('workspace') }}</div>
+              <div class="planning-book-workspace-meta mt-1 flex flex-wrap items-center gap-2 text-xs">
+                <span class="planning-book-workspace-name font-semibold">{{ planningBook.viewName }}</span>
+                <span aria-hidden="true" class="planning-book-workspace-dot h-1 w-1 rounded-full"></span>
+                <span>{{ openedPlanLabel }}</span>
+              </div>
+            </div>
+            <OfxButton variant="filter" icon="filter" type="button" :disabled="isSaving || isExporting || Boolean(conflictingEditProposal)" @click="leavePlanningBook">
+              {{ t('reopenSelection') }}
+            </OfxButton>
+          </div>
+        </section>
 
-      <div v-if="planningBook" class="planning-book-workspace-body">
-        <LegacyPlanningBookGrid
-          :planning-book="planningBook"
-          height="100%"
-          mode="demand"
-          theme-mode="light"
-          :pending-edit-count="pendingCells.size"
-          :pending-edits="pendingEditList"
-          :is-saving="isSaving || Boolean(conflictingEditProposal)"
-          @edit="queueCellUpdate"
-          @request-edit="handleGridEditAttempt"
-          @unavailable-edit="handleUnavailableEdit"
-        >
-          <template #header-actions>
-            <OfxButton variant="secondary" icon="open" size="compact" type="button" @click="logDialogOpen = true">Log</OfxButton>
-            <OfxButton variant="secondary" icon="download" size="compact" type="button" :disabled="!canExportPlanningBook" @click="exportOpenedPlanningBook">
-              {{ isExporting ? t('exporting') : t('exportXlsx') }}
-            </OfxButton>
-            <OfxButton variant="secondary" icon="refresh" size="compact" type="button" :disabled="isLoadingBook || isSaving || isExporting || Boolean(conflictingEditProposal)" @click="requestReload">
-              {{ pendingCells.size ? t('discardLocal') : t('reload') }}
-            </OfxButton>
-            <OfxButton variant="primary" icon="save" size="compact"
-              v-if="!planningBook.autoSubmitChanges"
-              type="button"
-              :disabled="!pendingCells.size || isSaving || isExporting || Boolean(conflictingEditProposal)"
-              @click="savePendingChanges()"
-            >
-              {{ isSaving ? t('saving') : pendingCells.size ? t('saveBatchCount', { count: pendingCells.size }) : t('saveBatch') }}
-            </OfxButton>
-          </template>
-        </LegacyPlanningBookGrid>
+        <p v-if="errorMessage" class="message-error shrink-0 border px-4 py-3 text-sm" role="alert">{{ errorMessage }}</p>
+
+        <div class="planning-book-workspace-body min-h-0 flex-1 overflow-hidden">
+          <LegacyPlanningBookGrid
+            :planning-book="planningBook"
+            height="100%"
+            mode="demand"
+            theme-mode="light"
+            :pending-edit-count="pendingCells.size"
+            :pending-edits="pendingEditList"
+            :is-saving="isSaving || Boolean(conflictingEditProposal)"
+            @edit="queueCellUpdate"
+            @request-edit="handleGridEditAttempt"
+            @unavailable-edit="handleUnavailableEdit"
+          >
+            <template #header-actions>
+              <OfxButton variant="secondary" icon="open" size="compact" type="button" @click="logDialogOpen = true">Log</OfxButton>
+              <OfxButton variant="secondary" icon="download" size="compact" type="button" :disabled="!canExportPlanningBook" @click="exportOpenedPlanningBook">
+                {{ isExporting ? t('exporting') : t('exportXlsx') }}
+              </OfxButton>
+              <OfxButton variant="secondary" icon="refresh" size="compact" type="button" :disabled="isLoadingBook || isSaving || isExporting || Boolean(conflictingEditProposal)" @click="requestReload">
+                {{ pendingCells.size ? t('discardLocal') : t('reload') }}
+              </OfxButton>
+              <OfxButton variant="primary" icon="save" size="compact"
+                v-if="!planningBook.autoSubmitChanges"
+                type="button"
+                :disabled="!pendingCells.size || isSaving || isExporting || Boolean(conflictingEditProposal)"
+                @click="savePendingChanges()"
+              >
+                {{ isSaving ? t('saving') : pendingCells.size ? t('saveBatchCount', { count: pendingCells.size }) : t('saveBatch') }}
+              </OfxButton>
+            </template>
+          </LegacyPlanningBookGrid>
+        </div>
       </div>
     </template>
 
@@ -477,43 +503,28 @@ onMounted(loadOptions);
 }
 
 .planning-book-workspace-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--ofx-border);
-  border-radius: 14px;
+  border-color: var(--ofx-border);
   background: var(--ofx-surface-elevated);
-  padding: 1rem 1.25rem;
 }
 
 .planning-book-workspace-eyebrow {
-  color: var(--ofx-text-muted);
-  font-size: .6875rem;
-  font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
+  color: var(--ofx-text-subtle);
 }
 
 .planning-book-workspace-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin-top: .35rem;
-  color: var(--ofx-text);
-  font-size: .8125rem;
-  font-weight: 600;
-}
-
-.planning-book-workspace-meta span {
   color: var(--ofx-text-muted);
 }
 
+.planning-book-workspace-name {
+  color: var(--ofx-text);
+}
+
+.planning-book-workspace-dot {
+  background: var(--ofx-border-strong);
+}
+
 .planning-book-workspace-body {
-  height: calc(100vh - 13.5rem);
-  min-height: 32rem;
-  overflow: hidden;
+  background: var(--ofx-surface);
 }
 
 .selection-grid {
@@ -605,11 +616,6 @@ onMounted(loadOptions);
 @media (max-width: 720px) {
   .workflow-grid {
     grid-template-columns: 1fr;
-  }
-
-  .planning-book-workspace-body {
-    height: calc(100vh - 16rem);
-    min-height: 26rem;
   }
 }
 </style>

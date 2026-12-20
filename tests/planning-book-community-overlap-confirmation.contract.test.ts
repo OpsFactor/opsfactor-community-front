@@ -20,7 +20,8 @@ function createPage() {
   const calls: any[][] = [];
   const key = (cell: any) => `${cell.keyFigure}:${cell.period}:${cell.materialDescriptionCols.materialId}`;
   const dependencies: Record<string, any> = {
-    vue: { computed, ref, defineComponent, onMounted() {} },
+    vue: { computed, ref, defineComponent, onMounted() {}, onBeforeUnmount() {}, watch() {} },
+    '@/stores/app/navigation.store': { useNavigationStore: () => ({ setImmersiveWorkspace() {} }) },
     'vue-i18n': { useI18n: () => createI18n({ legacy: false, locale: 'en', messages: demandPlanningBookMessages }).global },
     './demand-planning-book-messages': { demandPlanningBookMessages },
     '@opsfactor/front-planning-book': {
