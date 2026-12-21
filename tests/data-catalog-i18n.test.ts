@@ -13,7 +13,22 @@ test('fixed Community catalog text has Portuguese translations', () => {
       !intentionallyUnchanged.has(value) && translateDataCatalogText(value, 'pt-BR') === value,
     ))];
     assert.deepEqual(missing, [], `Missing translations in ${path}`);
-    for (const value of texts) assert.equal(translateDataCatalogText(value, 'en'), value);
+    for (const value of texts) {
+      const englishLabel = translateDataCatalogText(value, 'en');
+      if (/\bkey[- ]figures?\b/i.test(value)) {
+        assert.match(englishLabel, /\bmeasures?\b/i, value);
+        assert.doesNotMatch(englishLabel, /\bkey[- ]figures?\b/i, value);
+      } else {
+        assert.equal(englishLabel, value);
+      }
+    }
   }
   assert.equal(translateDataCatalogText('Customer-defined name', 'pt-BR'), 'Customer-defined name');
+});
+
+test('fixed planning measure labels are localized without changing the catalog lookup keys', () => {
+  const key = 'Planning Views / Key Figures';
+  assert.equal(translateDataCatalogText(key, 'pt-BR'), 'Visões / Medidas de Planejamento');
+  assert.equal(translateDataCatalogText(key, 'en'), 'Planning Views / Planning Measures');
+  assert.equal(translateDataCatalogText('Customer-defined key figure', 'en'), 'Customer-defined key figure');
 });
