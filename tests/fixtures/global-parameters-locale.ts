@@ -1,9 +1,19 @@
+// Include the product theme so field borders and alignment can be inspected.
+import '@opsfactor/front-shell/styles.css';
+import '@/styles/tokens.css';
+import '@/styles/theme-light.css';
+import '@/styles/theme-dark.css';
+import '@/styles/tailwind.css';
 import { createApp, defineComponent, h, ref } from 'vue';
+import { useThemeStore } from '@/stores/app/theme.store';
 import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { i18n } from '../../src/app/i18n';
 import GlobalParametersCommunityPage from '../../src/modules/configuration/GlobalParametersCommunityPage.vue';
 
+const pinia = createPinia();
+const theme = useThemeStore(pinia);
+theme.apply();
 const captured = ref('');
 let storedLocale: string | null = 'pt-BR';
 const personalLocale = new URLSearchParams(window.location.search).get('preference');
@@ -29,4 +39,4 @@ await router.push('/'); await router.isReady(); i18n.global.locale.value = 'pt-B
 const fixture = defineComponent({ setup: () => () => h('main', [
   h('pre', { 'data-testid': 'captured' }, captured.value), h(GlobalParametersCommunityPage),
 ]) });
-createApp(fixture).use(createPinia()).use(router).use(i18n).mount('#app');
+createApp(fixture).use(pinia).use(router).use(i18n).mount('#app');

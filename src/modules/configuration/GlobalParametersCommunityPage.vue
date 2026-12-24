@@ -217,7 +217,18 @@ onMounted(loadParameters);
             <OfxSelectField :label="t('activation')" :model-value="'ATIVO_SE_AUSENTE'" :options="enterpriseActivationOptions" disabled required-edition="Pro / Enterprise" />
             <OfxSelectField v-model="parameters.tipoDocumentoVenda" :label="t('salesDocument')" :options="salesDocumentOptions" :show-placeholder-option="false" disabled required-edition="Pro / Enterprise" />
             <OfxTextField v-model="parameters.timeZone" :label="t('timeZone')" placeholder="America/Sao_Paulo" :help-text="t('timeZoneHelp')" />
-            <label class="flex flex-col gap-2"><span>{{ $t('language.title') }}</span><select v-model="parameters.defaultLocale"><option :value="null">{{ $t('language.runtime') }}</option><option value="pt-BR">Português (Brasil)</option><option value="en">English</option></select></label>
+            <!-- The environment default is a valid choice. Empty values display the unselected badge. -->
+            <OfxSelectField
+              :model-value="parameters.defaultLocale || 'runtime'"
+              @update:model-value="parameters.defaultLocale = $event === 'runtime' ? null : $event"
+              :label="$t('language.title')"
+              :options="[
+                { value: 'runtime', label: $t('language.runtime') },
+                { value: 'pt-BR', label: $t('language.portuguese') },
+                { value: 'en', label: $t('language.english') },
+              ]"
+              :show-placeholder-option="false"
+            />
           </div>
         </OfxSectionCard>
 
