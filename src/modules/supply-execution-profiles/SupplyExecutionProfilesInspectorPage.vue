@@ -105,6 +105,7 @@ type ProfileDraft = SupplyExecutionProfile & {
   optimizationUom?: string | null;
   planTypeForWorkVersion?: string | null;
   targetStockModel?: string | null;
+  useDemandPlanAverageBeyondHorizon?: boolean | null;
   logisticsCapacityLevel?: string | null;
   roundRequisitionsByMoqAndLotSizeForAllExpeditionPeriods?: boolean;
   expeditionPeriodsToRoundRequisitionsByMoqAndLotSize?: number | string | null;
@@ -382,6 +383,7 @@ function cloneProfile(profile: SupplyExecutionProfile): ProfileDraft {
   copy.optimizationUom = copy.optimizationUom ?? '';
   copy.planTypeForWorkVersion = copy.planTypeForWorkVersion ?? '';
   copy.targetStockModel = copy.targetStockModel ?? '';
+  copy.useDemandPlanAverageBeyondHorizon = copy.useDemandPlanAverageBeyondHorizon ?? false;
   copy.taxApportionmentModel = copy.taxApportionmentModel ?? '';
   copy.demandConsolidationMode = copy.demandConsolidationMode ?? '';
   copy.logisticsCapacityLevel = copy.logisticsCapacityLevel ?? '';
@@ -1678,6 +1680,11 @@ onMounted(loadPage);
           <div class="grid gap-4">
             <OfxEntityMultiSelect v-model="current.inventoryPolicyIdSet" :label="t('inventoryPolicies')" :options="dtoOptions(inventoryPolicies)" />
             <OfxSelectField v-if="isHeuristic" v-model="current.targetStockModel" :label="t('targetStockModel')" :options="targetStockOptions" />
+            <OfxToggleField
+              v-model="current.useDemandPlanAverageBeyondHorizon"
+              :label="t('useDemandPlanAverageBeyondHorizon')"
+              :description="t('safetyStockHorizonHelp')"
+            />
           </div>
         </OfxSectionCard>
 

@@ -43,6 +43,7 @@ export const COMMUNITY_EDITABLE_SUPPLY_EXECUTION_PROFILE_FIELDS = [
   'saveInventoryPlan',
   'considerProductionConstraints',
   'targetStockModel',
+  'useDemandPlanAverageBeyondHorizon',
   'planTypeForWorkVersion',
 ] as const;
 

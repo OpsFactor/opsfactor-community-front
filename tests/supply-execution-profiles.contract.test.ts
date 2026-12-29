@@ -10,6 +10,7 @@ test('Supply Execution Profile adapter preserves Community fields and fixes heur
 
   const payload = toCommunitySupplyExecutionProfilePayload({
     id: ' SUPPLY-01 ',
+    useDemandPlanAverageBeyondHorizon: true,
     description: ' Operational heuristic profile ',
     planHorizonInDays: 90,
     calendarProfileId: 'CALENDAR-DAILY',
@@ -28,6 +29,7 @@ test('Supply Execution Profile adapter preserves Community fields and fixes heur
     productionResourceConfigurationSet: [{ productionResourceId: 'LINE-01' }],
   });
 
+  assert.equal(payload.useDemandPlanAverageBeyondHorizon, true);
   assert.equal(payload.calendarProfileId, 'CALENDAR-DAILY');
   assert.equal('planHorizonInDays' in payload, false);
   assert.equal(payload.id, 'SUPPLY-01');
@@ -91,6 +93,7 @@ test('Supply Execution Profile adapter declares the complete editable Community 
     'saveInventoryPlan',
     'considerProductionConstraints',
     'targetStockModel',
+    'useDemandPlanAverageBeyondHorizon',
     'planTypeForWorkVersion',
   ]);
 
