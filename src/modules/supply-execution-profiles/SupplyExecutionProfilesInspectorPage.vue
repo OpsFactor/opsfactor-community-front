@@ -383,7 +383,7 @@ function cloneProfile(profile: SupplyExecutionProfile): ProfileDraft {
   copy.optimizationUom = copy.optimizationUom ?? '';
   copy.planTypeForWorkVersion = copy.planTypeForWorkVersion ?? '';
   copy.targetStockModel = copy.targetStockModel ?? '';
-  copy.useDemandPlanAverageBeyondHorizon = copy.useDemandPlanAverageBeyondHorizon ?? false;
+  copy.useDemandPlanAverageBeyondHorizon = copy.useDemandPlanAverageBeyondHorizon ?? true;
   copy.taxApportionmentModel = copy.taxApportionmentModel ?? '';
   copy.demandConsolidationMode = copy.demandConsolidationMode ?? '';
   copy.logisticsCapacityLevel = copy.logisticsCapacityLevel ?? '';
