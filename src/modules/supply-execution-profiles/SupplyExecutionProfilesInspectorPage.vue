@@ -2,6 +2,7 @@
 import { calendarBucketLabel } from '@opsfactor/front-core';
 import { useI18n } from 'vue-i18n';
 import { supplyExecutionProfileMessages } from './supply-execution-profile-messages';
+import { communityPlanCalculationMessages } from './community-plan-calculation-messages';
 import { supplyExecutionEnumOptions } from './supply-execution-profile-enums';
 import { OfxButton } from '@opsfactor/front-shell';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -49,7 +50,13 @@ import {
 
 import { fetchCalendarProfiles, type CalendarProfile } from '@/modules/calendar-profiles/calendar-profiles.service';
 
-const { locale, t } = useI18n({ useScope: 'local', messages: supplyExecutionProfileMessages });
+const { locale, t } = useI18n({
+  useScope: 'local',
+  messages: {
+    en: { ...supplyExecutionProfileMessages.en, ...communityPlanCalculationMessages.en },
+    'pt-BR': { ...supplyExecutionProfileMessages['pt-BR'], ...communityPlanCalculationMessages['pt-BR'] },
+  },
+});
 
 const calendars = ref<CalendarProfile[]>([]);
 const calendarOptions = computed(() => calendars.value.map((calendar) => ({ value: calendar.id, label: `${calendar.id} — ${calendarBucketLabel(calendar.baseBucketSize, t)}` })));
@@ -639,6 +646,13 @@ const processChainReferenceOptions = computed<OfxSelectOption[]>(() =>
     })),
 );
 
+// These calculations always run for Community heuristic profiles. Only customization is gated.
+const heuristicCalculations = [
+  { title: 'constrainedPlan', description: 'constrainedPlanHelp' },
+  { title: 'unconstrainedPlan', description: 'unconstrainedPlanHelp' },
+  { title: 'capacityLeveling', description: 'levelingHelp' },
+] as const;
+
 const sectionButtons = computed(() => {
   const buttons = [
     { id: 'general', title: t('general'), subtitle: t('generalHelp') },
@@ -647,11 +661,9 @@ const sectionButtons = computed(() => {
   if ((isOptimizer.value || isHeuristic.value) && !isProcessChain.value) {
     buttons.push({
       id: 'unconstrained',
-      title: t('unconstrained'),
-      subtitle: isHeuristic.value
-        ? t('levelingSubtitle')
-        : t('unconstrainedSubtitle'),
-      requiredEdition: 'Pro / Enterprise',
+      title: isHeuristic.value ? t('planCalculation') : t('unconstrained'),
+      subtitle: isHeuristic.value ? t('planCalculationSummary') : t('unconstrainedSubtitle'),
+      requiredEdition: isOptimizer.value ? 'Pro / Enterprise' : undefined,
     });
   }
 
@@ -1551,16 +1563,29 @@ onMounted(loadPage);
       <section v-if="selectedSection === 'unconstrained'" class="grid gap-4 xl:grid-cols-2">
         <OfxSectionCard
           v-if="isHeuristic"
-          :title="t('capacityLeveling')"
-          :description="t('capacityLevelingHelp')"
+          class="xl:col-span-2"
+          :title="t('planCalculation')"
+          :description="t('planCalculationSummary')"
         >
-          <OfxToggleField
-            v-model="current.heuristicUnconstrainedPlanCapacityLeveling"
-            :label="t('levelProduction')"
-            locked
-            locked-label="Pro / Enterprise"
-            :description="t('communityLevelingHelp')"
-          />
+          <ul class="grid gap-4 lg:grid-cols-3">
+            <li
+              v-for="calculation in heuristicCalculations"
+              :key="calculation.title"
+              class="rounded-[14px] border border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)] p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold text-[color:var(--ofx-text)]">{{ t(calculation.title) }}</h3>
+                <span class="rounded-full border px-2.5 py-1 text-xs font-medium" :class="pillClasses('success')">
+                  {{ t('active') }}
+                </span>
+              </div>
+              <p class="mt-2 text-sm leading-6 text-[color:var(--ofx-text-muted)]">{{ t(calculation.description) }}</p>
+            </li>
+          </ul>
+          <div class="mt-4 flex items-center gap-2 text-sm text-[color:var(--ofx-text-muted)]">
+            <span>{{ t('customizeLeveling') }}</span>
+            <OfxEditionAvailabilityMark edition-label="Pro / Enterprise" :size="12" />
+          </div>
         </OfxSectionCard>
 
         <OfxSectionCard

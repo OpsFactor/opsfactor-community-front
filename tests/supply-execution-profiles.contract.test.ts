@@ -135,9 +135,7 @@ test('Supply Execution Profiles uses the canonical Planning Front composition wi
   assert.match(page, /inventoryPolicy/);
   assert.match(page, /capacityLeveling/);
   assert.match(page, /demandInputs/);
-  assert.match(page, /id: 'unconstrained',[\s\S]*?requiredEdition: 'Pro \/ Enterprise'/);
   assert.match(page, /id: 'demand',[\s\S]*?requiredEdition: 'Pro \/ Enterprise'/);
-  assert.match(page, /heuristicUnconstrainedPlanCapacityLeveling[\s\S]*?locked-label="Pro \/ Enterprise"/);
   assert.match(page, /current\.consolidateClientDemand[\s\S]*?locked-label="Pro \/ Enterprise"/);
   assert.match(page, /constraints/);
   assert.match(page, /resourceExceptions/);
@@ -148,6 +146,24 @@ test('Supply Execution Profiles uses the canonical Planning Front composition wi
   assert.doesNotMatch(page, /Refresh catalog/);
   assert.doesNotMatch(page, /Review save/);
 
+});
+
+test('Community shows both heuristic plans as active and reserves the edition mark for customization', async () => {
+  const page = readFileSync(new URL('../src/modules/supply-execution-profiles/SupplyExecutionProfilesInspectorPage.vue', import.meta.url), 'utf8');
+  const navigation = page.split("id: 'unconstrained',")[1].split('});')[0];
+  assert.match(navigation, /isHeuristic.value \? t\('planCalculation'\)/);
+  assert.match(navigation, /requiredEdition: isOptimizer.value \? 'Pro \/ Enterprise' : undefined/);
+
+  const summary = page.split("selectedSection === 'unconstrained'")[1].split('</OfxSectionCard>')[0];
+  assert.doesNotMatch(summary, /OfxToggleField|v-model/);
+  assert.match(summary, /v-for="calculation in heuristicCalculations"[\s\S]*t\('active'\)/);
+  assert.match(summary, /t\('customizeLeveling'\)[\s\S]*OfxEditionAvailabilityMark/);
+  const { communityPlanCalculationMessages } = await import('../src/modules/supply-execution-profiles/community-plan-calculation-messages.ts');
+  for (const title of ['constrainedPlan', 'unconstrainedPlan', 'capacityLeveling']) {
+    assert.ok(page.includes(`{ title: '${title}', description:`));
+  }
+  assert.match(communityPlanCalculationMessages['pt-BR'].planCalculationSummary, /restrito e irrestrito/);
+  assert.match(communityPlanCalculationMessages.en.planCalculationSummary, /constrained and unconstrained/);
 });
 
 test('Supply execution enum options translate labels and preserve backend values', async () => {
