@@ -4,6 +4,7 @@ const portugueseKeyFigures: Readonly<Record<string, string>> = {
   'New Products': 'Novos produtos',
   'Uplift': 'Acréscimo',
   'Demand Adjustment': 'Ajuste de demanda',
+  'Sell-out Adjustment': 'Ajuste por sell-out',
   'Direct Demand': 'Demanda direta',
   'Direct Demand / Working Day': 'Demanda direta / dia útil',
   'Direct Demand - Demand Plan': 'Demanda direta - plano de demanda',
