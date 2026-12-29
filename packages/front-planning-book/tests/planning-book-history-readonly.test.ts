@@ -208,3 +208,39 @@ test('production edits reject invalid input and retain numeric values for unchan
   assert.equal(error.value, false);
   assert.equal(emitted.length, 0);
 });
+
+test('Supply details preserve the plan variant, while only working proposals accept cell edits', () => {
+  const supplyProps = { ...props, mode: 'supply', detailsEnabled: true };
+  const variables = ast.statements.filter(ts.isVariableStatement)
+    .flatMap(statement => statement.declarationList.declarations)
+    .filter(declaration => /^supply.*(KeyFigures|Suffixes)$/.test(declaration.name.getText(ast)));
+  const sets = Object.fromEntries(variables.map(declaration => [
+    declaration.name.getText(ast), new Function(`return ${declaration.initializer.getText(ast)};`)(),
+  ]));
+  const normalized = { value: { rows: [], periodFields: [forecast, history] } };
+  const canOpenSupplyDetails = gridFunction('canOpenSupplyDetails', {
+    ...sets, props: supplyProps, normalized, collectPlanningBookGroupMaterialIds,
+    getSupplyBaseKeyFigure: gridFunction('getSupplyBaseKeyFigure', sets),
+    isPastPeriodColumn: gridFunction('isPastPeriodColumn', {}),
+    canOpenDetailsForEditMode: gridFunction('canOpenDetailsForEditMode', {}),
+  });
+  const details = gridFunction('canOpenDetailsForField', { props: supplyProps, normalized, canOpenSupplyDetails });
+  const editable = gridFunction('isEditableCell', { props: supplyProps, isPlanningBookReadOnlyColumn });
+  for (const plan of ['Working Plan', 'Constrained Plan', 'Unconstrained Plan']) {
+    for (const base of ['Inbound Orders', 'Production Orders', 'Planned Inbound', 'Planned Production']) {
+      for (const keyFigure of [`${base}-${plan}`, `${base} (${plan})`]) {
+        const cell = { ...row, materialId: 'MAT', keyFigure, editMode: 'detailOrCellEdit' };
+        assert.equal(details(cell, forecast), true, keyFigure);
+        const dto = buildPlanningBookSelectedCellDto({ ...book, viewType: 'Supply Planning Book' },
+          cell, forecast, 10, 10, { ...selection, forDetails: true });
+        assert.equal(dto.keyFigure, keyFigure);
+        assert.equal(editable(cell, forecast, book.columnDefs[2]), plan === 'Working Plan' && base.startsWith('Planned '));
+        assert.equal(editable({ ...cell, editMode: 'noEdit' }, forecast, book.columnDefs[2]), false);
+        const reference = { ...cell, keyFigure: keyFigure + ' (Reference Plan)' };
+        assert.equal(editable(reference, forecast, book.columnDefs[2]), false);
+        assert.equal(details(reference, forecast), false);
+        if (base === 'Inbound Orders') assert.equal(details(cell, history), false);
+      }
+    }
+  }
+});

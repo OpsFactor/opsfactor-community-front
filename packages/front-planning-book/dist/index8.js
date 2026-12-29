@@ -1,20 +1,20 @@
-import { defineComponent as it, computed as r, ref as y, watch as N, reactive as rt, nextTick as O, onMounted as st, onBeforeUnmount as dt, openBlock as S, createElementBlock as _, withModifiers as ut, normalizeStyle as re, normalizeClass as g, toDisplayString as F, unref as f, createCommentVNode as V, createElementVNode as c, renderSlot as se, withDirectives as ct, Fragment as ft, renderList as gt, vModelSelect as pt, createBlock as ht } from "vue";
-import { useI18n as mt } from "vue-i18n";
-import { useLocalizedGrid as vt } from "./index26.js";
-import { planningBookColumnMessageKeys as de, planningBookViewMessageKeys as ue } from "./index27.js";
-import { localizePlanningBookKeyFigure as ce, matchesPlanningBookKeyFigureFilter as bt } from "./index15.js";
-import { parseLocalizedNumber as yt } from "@opsfactor/front-core";
-import { AgGridVue as Ct } from "ag-grid-vue3";
-import { ModuleRegistry as xt, AllCommunityModule as kt } from "ag-grid-community";
-import wt from "./index4.js";
-import { applyPendingPlanningBookEdits as St, createDemandPlanningBookConflictFinder as Ft } from "./index14.js";
-import { buildPlanningBookSelectedCellDto as _t, isPlanningBookReadOnlyColumn as fe, collectPlanningBookGroupMaterialIds as ge } from "./index13.js";
-import { normalizePlanningBook as Bt, selectPlanningBookSubtotalContributors as Et, aggregatePlanningBookSubtotalField as Pt } from "./index9.js";
-const Dt = {
+import { defineComponent as sn, computed as r, ref as y, watch as N, reactive as dn, nextTick as O, onMounted as un, onBeforeUnmount as cn, openBlock as S, createElementBlock as P, withModifiers as fn, normalizeStyle as se, normalizeClass as g, toDisplayString as F, unref as f, createCommentVNode as V, createElementVNode as c, renderSlot as de, withDirectives as gn, Fragment as pn, renderList as hn, vModelSelect as mn, createBlock as bn } from "vue";
+import { useI18n as vn } from "vue-i18n";
+import { useLocalizedGrid as yn } from "./index26.js";
+import { planningBookColumnMessageKeys as ue, planningBookViewMessageKeys as ce } from "./index27.js";
+import { localizePlanningBookKeyFigure as fe, matchesPlanningBookKeyFigureFilter as Cn } from "./index15.js";
+import { parseLocalizedNumber as xn } from "@opsfactor/front-core";
+import { AgGridVue as kn } from "ag-grid-vue3";
+import { ModuleRegistry as wn, AllCommunityModule as Sn } from "ag-grid-community";
+import Fn from "./index4.js";
+import { applyPendingPlanningBookEdits as Pn, createDemandPlanningBookConflictFinder as En } from "./index14.js";
+import { buildPlanningBookSelectedCellDto as _n, isPlanningBookReadOnlyColumn as ge, collectPlanningBookGroupMaterialIds as pe } from "./index13.js";
+import { normalizePlanningBook as Bn, selectPlanningBookSubtotalContributors as Dn, aggregatePlanningBookSubtotalField as Rn } from "./index9.js";
+const Mn = {
   key: 0,
   role: "alert",
   class: "px-3 py-2 text-sm text-red-600"
-}, Rt = { class: "flex flex-wrap items-center justify-between gap-3" }, Mt = { key: 1 }, It = { class: "flex flex-wrap items-center justify-end gap-2" }, Kt = ["value"], Nt = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, Ot = 30, Vt = 32, L = "__comparisonPlanId__", Yt = /* @__PURE__ */ it({
+}, In = { class: "flex flex-wrap items-center justify-between gap-3" }, Kn = { key: 1 }, Nn = { class: "flex flex-wrap items-center justify-end gap-2" }, On = ["value"], Vn = { class: "ofx-ag-grid ag-theme-quartz ofx-planning-book-grid min-h-0 flex-1" }, Ln = 30, Tn = 32, L = "__comparisonPlanId__", Qn = /* @__PURE__ */ sn({
   __name: "LegacyPlanningBookGrid",
   props: {
     planningBook: {},
@@ -31,24 +31,24 @@ const Dt = {
     isCellEditable: {}
   },
   emits: ["edit", "unavailable-edit", "request-details", "request-edit"],
-  setup(pe, { emit: he }) {
-    xt.registerModules([kt]);
-    const a = pe, R = he, s = r(() => a.themeMode === "light"), { locale: P, t: C } = mt(), T = y(!1), d = y(null), { gridLocale: X, localeText: me, initialState: ve, restoringState: be, editingStopped: ye, restored: Ce } = vt(d, P);
-    N(P, () => {
-      var e, t;
-      (e = d.value) != null && e.getEditingCells().length || (t = d.value) == null || t.refreshCells({ force: !0 });
+  setup(he, { emit: me }) {
+    wn.registerModules([Sn]);
+    const a = he, R = me, s = r(() => a.themeMode === "light"), { locale: B, t: C } = vn(), T = y(!1), d = y(null), { gridLocale: X, localeText: be, initialState: ve, restoringState: ye, editingStopped: Ce, restored: xe } = yn(d, B);
+    N(B, () => {
+      var e, n;
+      (e = d.value) != null && e.getEditingCells().length || (n = d.value) == null || n.refreshCells({ force: !0 });
     });
-    function xe() {
+    function ke() {
       O(() => {
         var e;
         return (e = d.value) == null ? void 0 : e.refreshCells({ force: !0 });
-      }), ye();
+      }), Ce();
     }
-    const M = y(null), U = y(null), v = rt({}), b = y(""), D = y([]), x = y(null), Y = y(!1), I = y(!1), ke = ["Constrained Plan", "Unconstrained Plan", "Working Plan"], we = /* @__PURE__ */ new Set([
+    const M = y(null), U = y(null), b = dn({}), v = y(""), D = y([]), x = y(null), Y = y(!1), I = y(!1), we = ["Constrained Plan", "Unconstrained Plan", "Working Plan"], Se = /* @__PURE__ */ new Set([
       "Planned Inbound",
       "Planned Production",
       "Production Orders"
-    ]), Se = /* @__PURE__ */ new Set([
+    ]), Fe = /* @__PURE__ */ new Set([
       "Indirect Demand"
     ]), z = /* @__PURE__ */ new Set([
       "Initial Physical Stock",
@@ -58,7 +58,7 @@ const Dt = {
       "Projected Physical Stock",
       "Stock Committed to Shipments",
       "Blocked Stock"
-    ]), $ = /* @__PURE__ */ new Set([
+    ]), W = /* @__PURE__ */ new Set([
       "Committed Stock Outbound",
       "Blocked Stock Release",
       "In Transit Inbound",
@@ -67,16 +67,16 @@ const Dt = {
       "Outbound Orders",
       "Inbound Orders"
     ]), p = r(() => {
-      const e = Bt(a.planningBook);
-      return a.mode === "demand" && St(a.planningBook, e.rows, a.pendingEdits), e;
-    }), Fe = r(() => Ft(
+      const e = Bn(a.planningBook);
+      return a.mode === "demand" && Pn(a.planningBook, e.rows, a.pendingEdits), e;
+    }), Pe = r(() => En(
       a.planningBook,
       a.pendingEdits,
       p.value.rows
     )), J = r(() => {
-      const e = new Map(a.planningBook.columnDefs.map((i) => [i.field, i])), t = a.orderedFields.map((i) => e.get(i)).filter((i) => !!i), n = new Set(t.map((i) => i.field)), l = [
-        ...t,
-        ...a.planningBook.columnDefs.filter((i) => !n.has(i.field))
+      const e = new Map(a.planningBook.columnDefs.map((i) => [i.field, i])), n = a.orderedFields.map((i) => e.get(i)).filter((i) => !!i), t = new Set(n.map((i) => i.field)), l = [
+        ...n,
+        ...a.planningBook.columnDefs.filter((i) => !t.has(i.field))
       ], o = l.findIndex((i) => i.field === "keyFigure");
       return a.planIdColumn && o !== -1 && l.splice(o, 0, {
         field: L,
@@ -90,17 +90,17 @@ const Dt = {
     N(
       p,
       (e) => {
-        const t = new Set(e.rows.map((n) => n.rowKey));
-        if (Object.keys(v).forEach((n) => {
-          t.has(n) || delete v[n];
+        const n = new Set(e.rows.map((t) => t.rowKey));
+        if (Object.keys(b).forEach((t) => {
+          n.has(t) || delete b[t];
         }), !Y.value) {
-          e.rows.forEach((n) => {
-            n.hasChildren && n.isPrimaryKeyFigureRow && (v[n.rowKey] = !1);
+          e.rows.forEach((t) => {
+            t.hasChildren && t.isPrimaryKeyFigureRow && (b[t.rowKey] = !1);
           }), Y.value = !0;
           return;
         }
-        e.rows.forEach((n) => {
-          n.hasChildren && n.isPrimaryKeyFigureRow && v[n.rowKey] == null && (v[n.rowKey] = !1);
+        e.rows.forEach((t) => {
+          t.hasChildren && t.isPrimaryKeyFigureRow && b[t.rowKey] == null && (b[t.rowKey] = !1);
         });
       },
       { immediate: !0 }
@@ -108,77 +108,81 @@ const Dt = {
       () => a.planningBook.keyFigures,
       (e) => {
         if (!e.length) {
-          b.value = "";
+          v.value = "";
           return;
         }
-        e.includes(b.value) || (b.value = e[0]);
+        e.includes(v.value) || (v.value = e[0]);
       },
       { immediate: !0, deep: !0 }
     );
-    const _e = r(
-      () => p.value.rows.filter((e) => e.ancestorKeys.every((t) => v[t] !== !1))
-    ), W = r(() => I.value ? p.value.rows : _e.value);
+    const Ee = r(
+      () => p.value.rows.filter((e) => e.ancestorKeys.every((n) => b[n] !== !1))
+    ), $ = r(() => I.value ? p.value.rows : Ee.value);
     N(
-      W,
+      $,
       async (e) => {
         if (!d.value) {
           D.value = e;
           return;
         }
-        await O(), E();
+        await O(), _();
       },
       { immediate: !0 }
     );
     function H(e) {
-      var t;
-      return !!(e.dataColumn || (t = e.cellFilter) != null && t.includes("customFormatNumber"));
+      var n;
+      return !!(e.dataColumn || (n = e.cellFilter) != null && n.includes("customFormatNumber"));
     }
-    function B(e) {
+    function E(e) {
       return e.cellClass === "pastPeriods" || e.field === "Average Historical Sales";
     }
     function G(e) {
-      const t = typeof e == "number" ? e : Number(e ?? Number.NaN);
-      return Number.isFinite(t) ? t.toLocaleString(P.value, {
+      const n = typeof e == "number" ? e : Number(e ?? Number.NaN);
+      return Number.isFinite(n) ? n.toLocaleString(B.value, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       }) : "";
     }
-    function Be(e, t, n) {
+    function _e(e, n, t) {
       var l;
-      return (l = e == null ? void 0 : e.unavailableReasons) != null && l[t] ? "N/A" : G(n);
+      return (l = e == null ? void 0 : e.unavailableReasons) != null && l[n] ? "N/A" : G(t);
     }
-    function Ee(e, t) {
-      return yt(e, X.value, t);
+    function Be(e, n) {
+      return xn(e, X.value, n);
     }
-    function j(e, t, n) {
+    function j(e, n, t) {
       var h, m, w, K;
-      if ((h = e.unavailableReasons) != null && h[t]) return !1;
-      const l = (m = e.lockedCells) == null ? void 0 : m[t], i = (((w = e.additionalClasses) == null ? void 0 : w[t]) ?? []).includes("crosshatch"), u = String(e.editMode ?? "noEdit");
-      return a.isSaving || l || i || fe(n) || u !== "cellEdit" && u !== "detailOrCellEdit" ? !1 : ((K = a.isCellEditable) == null ? void 0 : K.call(a, e, t, n)) ?? !0;
+      if (a.mode === "supply") {
+        const re = String(e.keyFigure ?? "");
+        if (!/^(Planned Inbound|Planned Production)(-Working Plan| \(Working Plan\))?$/.test(re) && !(a.isCellEditable && re === "Stock-Working Plan")) return !1;
+      }
+      if ((h = e.unavailableReasons) != null && h[n]) return !1;
+      const l = (m = e.lockedCells) == null ? void 0 : m[n], i = (((w = e.additionalClasses) == null ? void 0 : w[n]) ?? []).includes("crosshatch"), u = String(e.editMode ?? "noEdit");
+      return a.isSaving || l || i || ge(t) || u !== "cellEdit" && u !== "detailOrCellEdit" ? !1 : ((K = a.isCellEditable) == null ? void 0 : K.call(a, e, n, t)) ?? !0;
     }
-    function Pe(e, t, n) {
+    function De(e, n, t) {
       var i, u, h, m;
-      const l = {}, o = ((i = e.additionalClasses) == null ? void 0 : i[t]) ?? [];
-      return n.dataColumn && (l.justifyContent = "flex-end", l.textAlign = "right", l.fontVariantNumeric = "tabular-nums"), (u = e.unavailableReasons) != null && u[t] && (l.background = s.value ? "linear-gradient(180deg, rgba(227, 102, 102, 0.16), rgba(255, 239, 239, 0.9))" : "linear-gradient(180deg, rgba(227, 102, 102, 0.18), rgba(102, 35, 45, 0.2))", l.color = s.value ? "rgba(132, 38, 50, 0.96)" : "rgba(255, 213, 219, 0.94)", l.fontWeight = "600"), o.includes("crosshatch") && (l.background = s.value ? "repeating-linear-gradient(135deg, rgba(148,163,184,0.18), rgba(148,163,184,0.18) 7px, rgba(226,232,240,0.55) 7px, rgba(226,232,240,0.55) 14px)" : "repeating-linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.06) 7px, rgba(255,255,255,0.02) 7px, rgba(255,255,255,0.02) 14px)", l.color = s.value ? "rgba(82,97,121,0.92)" : "rgba(206,216,238,0.72)"), (h = e.updatedCells) != null && h[t] && (l.background = s.value ? "linear-gradient(180deg, rgba(31, 135, 93, 0.14), rgba(226, 247, 239, 0.82))" : "linear-gradient(180deg, rgba(68, 204, 153, 0.18), rgba(27, 76, 61, 0.18))", l.boxShadow = s.value ? "inset 0 0 0 1px rgba(31, 135, 93, 0.22)" : "inset 0 0 0 1px rgba(68, 204, 153, 0.28)"), (m = e.lockedCells) != null && m[t] && (l.background = s.value ? "linear-gradient(180deg, rgba(211, 155, 42, 0.15), rgba(255, 248, 230, 0.9))" : "linear-gradient(180deg, rgba(238, 173, 68, 0.15), rgba(122, 82, 23, 0.16))", l.color = s.value ? "rgba(95, 67, 18, 0.96)" : "rgba(255, 235, 204, 0.9)"), Object.keys(l).length > 0 ? l : void 0;
+      const l = {}, o = ((i = e.additionalClasses) == null ? void 0 : i[n]) ?? [];
+      return t.dataColumn && (l.justifyContent = "flex-end", l.textAlign = "right", l.fontVariantNumeric = "tabular-nums"), (u = e.unavailableReasons) != null && u[n] && (l.background = s.value ? "linear-gradient(180deg, rgba(227, 102, 102, 0.16), rgba(255, 239, 239, 0.9))" : "linear-gradient(180deg, rgba(227, 102, 102, 0.18), rgba(102, 35, 45, 0.2))", l.color = s.value ? "rgba(132, 38, 50, 0.96)" : "rgba(255, 213, 219, 0.94)", l.fontWeight = "600"), o.includes("crosshatch") && (l.background = s.value ? "repeating-linear-gradient(135deg, rgba(148,163,184,0.18), rgba(148,163,184,0.18) 7px, rgba(226,232,240,0.55) 7px, rgba(226,232,240,0.55) 14px)" : "repeating-linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.06) 7px, rgba(255,255,255,0.02) 7px, rgba(255,255,255,0.02) 14px)", l.color = s.value ? "rgba(82,97,121,0.92)" : "rgba(206,216,238,0.72)"), (h = e.updatedCells) != null && h[n] && (l.background = s.value ? "linear-gradient(180deg, rgba(31, 135, 93, 0.14), rgba(226, 247, 239, 0.82))" : "linear-gradient(180deg, rgba(68, 204, 153, 0.18), rgba(27, 76, 61, 0.18))", l.boxShadow = s.value ? "inset 0 0 0 1px rgba(31, 135, 93, 0.22)" : "inset 0 0 0 1px rgba(68, 204, 153, 0.28)"), (m = e.lockedCells) != null && m[n] && (l.background = s.value ? "linear-gradient(180deg, rgba(211, 155, 42, 0.15), rgba(255, 248, 230, 0.9))" : "linear-gradient(180deg, rgba(238, 173, 68, 0.15), rgba(122, 82, 23, 0.16))", l.color = s.value ? "rgba(95, 67, 18, 0.96)" : "rgba(255, 235, 204, 0.9)"), Object.keys(l).length > 0 ? l : void 0;
     }
-    function De(e, t) {
-      var n, l, o, i;
-      return ((n = e.unavailableReasons) == null ? void 0 : n[t]) ?? ((l = e.lockedCells) == null ? void 0 : l[t]) ?? ((o = e.updatedCells) == null ? void 0 : o[t]) ?? ((i = e.toolTips) == null ? void 0 : i[t]) ?? void 0;
+    function Re(e, n) {
+      var t, l, o, i;
+      return ((t = e.unavailableReasons) == null ? void 0 : t[n]) ?? ((l = e.lockedCells) == null ? void 0 : l[n]) ?? ((o = e.updatedCells) == null ? void 0 : o[n]) ?? ((i = e.toolTips) == null ? void 0 : i[n]) ?? void 0;
     }
-    function Re(e, t) {
+    function Me(e, n) {
       var l, o, i;
-      const n = [
+      const t = [
         "ofx-ag-grid-body-cell",
         e.dataColumn ? "is-right" : "is-left"
       ];
-      return e.field === "keyFigure" && n.push("ofx-planning-book-key-figure-column"), (l = t.data) != null && l.isPrimaryKeyFigureRow && !e.dataColumn && n.push("ofx-planning-book-primary-row"), !((o = t.data) != null && o.isPrimaryKeyFigureRow) && e.field === "keyFigure" && n.push("ofx-planning-book-secondary-key-figure"), B(e) && n.push("ofx-planning-book-past-period"), (i = t.data) != null && i.isDetailedRow && n.push("ofx-planning-book-detailed-row"), t.node.rowPinned === "bottom" && n.push("ofx-planning-book-subtotal-row"), n;
+      return e.field === "keyFigure" && t.push("ofx-planning-book-key-figure-column"), (l = n.data) != null && l.isPrimaryKeyFigureRow && !e.dataColumn && t.push("ofx-planning-book-primary-row"), !((o = n.data) != null && o.isPrimaryKeyFigureRow) && e.field === "keyFigure" && t.push("ofx-planning-book-secondary-key-figure"), E(e) && t.push("ofx-planning-book-past-period"), (i = n.data) != null && i.isDetailedRow && t.push("ofx-planning-book-detailed-row"), n.node.rowPinned === "bottom" && t.push("ofx-planning-book-subtotal-row"), t;
     }
-    function Me(e) {
-      var n;
-      const t = ["ofx-ag-grid-body-cell", "is-center", "ofx-planning-book-hierarchy-column"];
-      return (n = e.data) != null && n.isDetailedRow && t.push("ofx-planning-book-detailed-row"), e.node.rowPinned === "bottom" && t.push("ofx-planning-book-subtotal-row"), t;
+    function Ie(e) {
+      var t;
+      const n = ["ofx-ag-grid-body-cell", "is-center", "ofx-planning-book-hierarchy-column"];
+      return (t = e.data) != null && t.isDetailedRow && n.push("ofx-planning-book-detailed-row"), e.node.rowPinned === "bottom" && n.push("ofx-planning-book-subtotal-row"), n;
     }
-    function Ie() {
+    function Ke() {
       const e = {
         rowKey: "__subtotal__",
         ancestorKeys: [],
@@ -186,7 +190,7 @@ const Dt = {
         treeDepth: 0,
         rowOrder: -1,
         hasChildren: !1,
-        keyFigure: b.value,
+        keyFigure: v.value,
         groupLabel: "Subtotal",
         isPrimaryKeyFigureRow: !0,
         isDetailedRow: !1,
@@ -194,44 +198,44 @@ const Dt = {
         uom: a.planningBook.uom,
         editMode: "noEdit"
       };
-      p.value.descriptorFields.forEach((n) => {
-        e[n] = "";
+      p.value.descriptorFields.forEach((t) => {
+        e[t] = "";
       });
-      const t = Et(
+      const n = Dn(
         p.value.rows,
         D.value,
-        b.value,
+        v.value,
         !I.value
       );
-      return p.value.periodFields.forEach((n) => {
-        const l = Pt(
+      return p.value.periodFields.forEach((t) => {
+        const l = Rn(
           a.planningBook,
-          b.value,
-          t,
-          n
+          v.value,
+          n,
+          t
         );
-        e[n] = l.value, l.unavailableReason && (e.unavailableReasons ?? (e.unavailableReasons = {}), e.unavailableReasons[n] = l.unavailableReason);
+        e[t] = l.value, l.unavailableReason && (e.unavailableReasons ?? (e.unavailableReasons = {}), e.unavailableReasons[t] = l.unavailableReason);
       }), e;
     }
-    const Ke = r(() => b.value ? [Ie()] : []), Ne = r(() => a.height == null ? "100%" : typeof a.height == "number" ? `${a.height}px` : a.height), Oe = r(() => s.value ? "bg-[color:var(--ofx-surface)]" : "bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"), Ve = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)]" : "border-white/6"), Le = r(() => s.value ? "text-[color:var(--ofx-text-subtle)]" : "text-white/42"), q = r(() => s.value ? "bg-[color:var(--ofx-border-strong)]" : "bg-white/18"), Te = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]" : "border-white/10 bg-white/[0.04] text-white/74"), ze = r(() => s.value ? "text-[color:var(--ofx-text-subtle)]" : "text-white/48"), Ae = r(() => s.value ? "bg-transparent text-xs font-medium text-[color:var(--ofx-text)] outline-none" : "bg-transparent text-xs font-medium text-white outline-none"), $e = r(() => s.value ? "bg-white" : "bg-[rgb(11_17_29)]"), We = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-overlay)]" : "border-white/12 bg-[rgb(10_16_29_/_0.98)]"), He = r(() => s.value ? "text-[color:var(--ofx-text)] hover:bg-[color:var(--ofx-surface-elevated)]" : "text-white/88 hover:bg-white/[0.06]");
-    function Ge(e) {
-      v[e] = !v[e], O().then(() => {
-        E(), Z();
+    const Ne = r(() => v.value ? [Ke()] : []), Oe = r(() => a.height == null ? "100%" : typeof a.height == "number" ? `${a.height}px` : a.height), Ve = r(() => s.value ? "bg-[color:var(--ofx-surface)]" : "bg-[linear-gradient(180deg,rgb(17_24_40_/_0.98),rgb(9_13_23_/_0.99))]"), Le = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-elevated)]" : "border-white/6"), Te = r(() => s.value ? "text-[color:var(--ofx-text-subtle)]" : "text-white/42"), q = r(() => s.value ? "bg-[color:var(--ofx-border-strong)]" : "bg-white/18"), ze = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface)] text-[color:var(--ofx-text-muted)]" : "border-white/10 bg-white/[0.04] text-white/74"), Ae = r(() => s.value ? "text-[color:var(--ofx-text-subtle)]" : "text-white/48"), We = r(() => s.value ? "bg-transparent text-xs font-medium text-[color:var(--ofx-text)] outline-none" : "bg-transparent text-xs font-medium text-white outline-none"), $e = r(() => s.value ? "bg-white" : "bg-[rgb(11_17_29)]"), He = r(() => s.value ? "border-[color:var(--ofx-border)] bg-[color:var(--ofx-surface-overlay)]" : "border-white/12 bg-[rgb(10_16_29_/_0.98)]"), Ge = r(() => s.value ? "text-[color:var(--ofx-text)] hover:bg-[color:var(--ofx-surface-elevated)]" : "text-white/88 hover:bg-white/[0.06]");
+    function je(e) {
+      b[e] = !b[e], O().then(() => {
+        _(), Z();
       });
     }
-    function E() {
+    function _() {
       if (!d.value) {
-        D.value = W.value;
+        D.value = $.value;
         return;
       }
       const e = [];
-      d.value.forEachNodeAfterFilterAndSort((t) => {
-        t.rowPinned || !t.data || e.push(t.data);
+      d.value.forEachNodeAfterFilterAndSort((n) => {
+        n.rowPinned || !n.data || e.push(n.data);
       }), D.value = e;
     }
     function Z() {
       if (!d.value) return;
-      const e = J.value.filter((t) => !t.dataColumn).map((t) => t.field);
+      const e = J.value.filter((n) => !n.dataColumn).map((n) => n.field);
       if (e.length)
         try {
           d.value.autoSizeColumns(["__hierarchy__", ...e], !0);
@@ -239,9 +243,9 @@ const Dt = {
         }
     }
     function ee(e) {
-      return e.dataColumn ? B(e) ? 112 : 124 : e.field === "uom" ? 58 : e.field === L ? 96 : e.field === "keyFigure" ? 156 : e.field.endsWith("Description") ? 164 : e.field.endsWith("Id") ? 138 : Q.value.has(e.field) ? 78 : 104;
+      return e.dataColumn ? E(e) ? 112 : 124 : e.field === "uom" ? 58 : e.field === L ? 96 : e.field === "keyFigure" ? 156 : e.field.endsWith("Description") ? 164 : e.field.endsWith("Id") ? 138 : Q.value.has(e.field) ? 78 : 104;
     }
-    const je = r(() => [
+    const qe = r(() => [
       {
         colId: "__hierarchy__",
         field: "hierarchyVariant",
@@ -257,16 +261,16 @@ const Dt = {
         editable: !1,
         cellRenderer: "planningBookTreeCellRenderer",
         headerClass: ["ofx-ag-grid-header-cell", "ofx-planning-book-hierarchy-header"],
-        cellClass: Me
+        cellClass: Ie
       },
       ...J.value.map((e) => ({
         colId: e.field,
         field: e.field,
-        valueGetter: e.field === L ? ({ data: t }) => {
-          var n;
-          return t ? (n = a.planIdColumn) == null ? void 0 : n.getPlanId(t.keyFigure) : void 0;
+        valueGetter: e.field === L ? ({ data: n }) => {
+          var t;
+          return n ? (t = a.planIdColumn) == null ? void 0 : t.getPlanId(n.keyFigure) : void 0;
         } : void 0,
-        headerName: de[`${e.field}\0${e.name}`] ? C(de[`${e.field}\0${e.name}`]) : e.name,
+        headerName: ue[`${e.field}\0${e.name}`] ? C(ue[`${e.field}\0${e.name}`]) : e.name,
         minWidth: ee(e),
         width: ee(e),
         pinned: Q.value.has(e.field === L ? "keyFigure" : e.field) ? "left" : void 0,
@@ -274,29 +278,29 @@ const Dt = {
         filter: e.enableFiltering === !1 ? !1 : H(e) ? "agNumberColumnFilter" : "agTextColumnFilter",
         // Match both stable backend identifiers and translated text after a locale change.
         filterParams: e.field === "keyFigure" ? {
-          textMatcher: ({ value: t, filterText: n, filterOption: l }) => n !== null && l != null && bt(String(t ?? ""), n, l)
+          textMatcher: ({ value: n, filterText: t, filterOption: l }) => t !== null && l != null && Cn(String(n ?? ""), t, l)
         } : void 0,
         cellDataType: H(e) ? !1 : void 0,
         resizable: !0,
         lockPinned: !1,
-        editable: (t) => t.node.rowPinned || !t.data ? !1 : j(t.data, e.field, e) && !le(t.data, e.field),
-        valueFormatter: H(e) ? (t) => Be(
-          t.data,
+        editable: (n) => n.node.rowPinned || !n.data ? !1 : j(n.data, e.field, e) && !le(n.data, e.field),
+        valueFormatter: H(e) ? (n) => _e(
+          n.data,
           e.field,
-          t.value
-        ) : e.field === "keyFigure" ? (t) => ce(String(t.value ?? ""), P.value) : void 0,
-        cellStyle: (t) => t.node.rowPinned || !t.data ? void 0 : Pe(t.data, e.field, e),
-        tooltipValueGetter: (t) => {
-          var n;
-          return (n = t.node) != null && n.rowPinned ? void 0 : De(t.data, e.field);
+          n.value
+        ) : e.field === "keyFigure" ? (n) => fe(String(n.value ?? ""), B.value) : void 0,
+        cellStyle: (n) => n.node.rowPinned || !n.data ? void 0 : De(n.data, e.field, e),
+        tooltipValueGetter: (n) => {
+          var t;
+          return (t = n.node) != null && t.rowPinned ? void 0 : Re(n.data, e.field);
         },
         headerClass: e.dataColumn ? ["ofx-ag-grid-header-cell", "is-right"] : ["ofx-ag-grid-header-cell"],
-        cellClass: (t) => Re(e, t)
+        cellClass: (n) => Me(e, n)
       }))
-    ]), qe = r(() => ({
+    ]), Xe = r(() => ({
       initialState: ve.value,
-      rowHeight: Ot,
-      headerHeight: Vt,
+      rowHeight: Ln,
+      headerHeight: Tn,
       enableCellTextSelection: !0,
       suppressRowClickSelection: !0,
       suppressContextMenu: !0,
@@ -311,57 +315,57 @@ const Dt = {
         suppressMovable: !1
       },
       context: {
-        toggleRow: Ge,
-        isRowExpanded: (e) => e ? v[e] !== !1 : !0
+        toggleRow: je,
+        isRowExpanded: (e) => e ? b[e] !== !1 : !0
       }
     }));
-    function Xe(e) {
-      d.value = e.api, I.value = e.api.isAnyFilterPresent(), E();
-    }
     function Ue(e) {
-      be.value || Z(), Ce(), E();
+      d.value = e.api, I.value = e.api.isAnyFilterPresent(), _();
     }
     function Ye(e) {
-      var t;
-      I.value = ((t = d.value) == null ? void 0 : t.isAnyFilterPresent()) ?? !1, E();
+      ye.value || Z(), xe(), _();
     }
     function Je(e) {
-      E();
+      var n;
+      I.value = ((n = d.value) == null ? void 0 : n.isAnyFilterPresent()) ?? !1, _();
+    }
+    function Qe(e) {
+      _();
     }
     function k() {
       x.value = null;
     }
-    function te(e) {
-      const t = String(e.editMode ?? "noEdit");
-      return (t === "detailOrCellEdit" || t === "detailDisaggregatedOnly") && !!e.materialId || t === "detailAggregatedDisaggregated";
-    }
     function ne(e) {
-      return ke.reduce((t, n) => t.endsWith(`-${n}`) ? t.slice(0, -n.length - 1) : t.endsWith(` (${n})`) ? t.slice(0, -n.length - 3) : t, e);
+      const n = String(e.editMode ?? "noEdit");
+      return (n === "detailOrCellEdit" || n === "detailDisaggregatedOnly") && !!e.materialId || n === "detailAggregatedDisaggregated";
     }
-    function Qe(e, t) {
+    function te(e) {
+      return we.reduce((n, t) => n.endsWith(`-${t}`) ? n.slice(0, -t.length - 1) : n.endsWith(` (${t})`) ? n.slice(0, -t.length - 3) : n, e);
+    }
+    function Ze(e, n) {
       var l;
-      const n = ne(String(e.keyFigure ?? ""));
-      if ((z.has(n) || A.has(n) || $.has(n)) && !e.materialId && !ge(p.value.rows, e).length)
+      const t = te(String(e.keyFigure ?? ""));
+      if ((z.has(t) || A.has(t) || W.has(t)) && !e.materialId && !pe(p.value.rows, e).length)
         return !1;
-      if (z.has(n)) {
-        const o = a.planningBook.columnDefs.find((i) => i.dataColumn && !B(i));
-        return (o == null ? void 0 : o.field) === t.field;
+      if (z.has(t)) {
+        const o = a.planningBook.columnDefs.find((i) => i.dataColumn && !E(i));
+        return (o == null ? void 0 : o.field) === n.field;
       }
-      if (A.has(n)) {
-        const o = a.planningBook.columnDefs.filter((u) => u.dataColumn), i = o.findIndex((u) => !B(u));
-        return !B(t) || i > 0 && ((l = o[i - 1]) == null ? void 0 : l.field) === t.field;
+      if (A.has(t)) {
+        const o = a.planningBook.columnDefs.filter((u) => u.dataColumn), i = o.findIndex((u) => !E(u));
+        return !E(n) || i > 0 && ((l = o[i - 1]) == null ? void 0 : l.field) === n.field;
       }
-      return $.has(n) ? !B(t) : Se.has(n) ? !0 : we.has(n) ? !!e.materialId : te(e);
+      return W.has(t) ? !E(n) : Fe.has(t) ? !0 : Se.has(t) ? !!e.materialId : ne(e);
     }
-    function Ze(e, t) {
-      if (!a.detailsEnabled || e.rowKey === "__subtotal__" || !p.value.periodFields.includes(t)) return !1;
-      const n = a.planningBook.columnDefs.find((l) => l.field === t);
-      return a.mode === "demand" && (!n || fe(n)) ? !1 : a.mode === "supply" ? !!(n && Qe(e, n)) : te(e);
+    function en(e, n) {
+      if (!a.detailsEnabled || e.rowKey === "__subtotal__" || a.mode === "supply" && String(e.keyFigure ?? "").endsWith(" (Reference Plan)") || !p.value.periodFields.includes(n)) return !1;
+      const t = a.planningBook.columnDefs.find((l) => l.field === n);
+      return a.mode === "demand" && (!t || ge(t)) ? !1 : a.mode === "supply" ? !!(t && Ze(e, t)) : ne(e);
     }
-    function et(e) {
+    function nn(e) {
       var w;
-      const t = String(e.colDef.field ?? ""), n = e.data, l = e.event instanceof MouseEvent ? e.event : null;
-      if (l == null || l.preventDefault(), l == null || l.stopPropagation(), !n || !Ze(n, t)) {
+      const n = String(e.colDef.field ?? ""), t = e.data, l = e.event instanceof MouseEvent ? e.event : null;
+      if (l == null || l.preventDefault(), l == null || l.stopPropagation(), !t || !en(t, n)) {
         k();
         return;
       }
@@ -371,116 +375,116 @@ const Dt = {
       x.value = {
         x: h,
         y: m,
-        row: n,
-        field: t
+        row: t,
+        field: n
       };
     }
-    function tt(e) {
+    function tn(e) {
       var o;
-      const t = e.data, n = String(e.colDef.field ?? ""), l = (o = t == null ? void 0 : t.unavailableReasons) == null ? void 0 : o[n];
+      const n = e.data, t = String(e.colDef.field ?? ""), l = (o = n == null ? void 0 : n.unavailableReasons) == null ? void 0 : o[t];
       l && R("unavailable-edit", { reason: l });
     }
-    function le(e, t) {
+    function le(e, n) {
       if (a.mode !== "demand" || !a.pendingEdits.length) return !1;
-      const n = Number(e[t] ?? 0), l = _t(
+      const t = Number(e[n] ?? 0), l = _n(
         a.planningBook,
         e,
+        n,
         t,
-        n,
-        n,
+        t,
         { planId: "", viewName: a.planningBook.viewName }
       );
-      return Fe.value(l).length > 0;
+      return Pe.value(l).length > 0;
     }
-    function ae(e, t, n) {
-      const l = a.planningBook.columnDefs.find((o) => o.field === t);
-      !e || !(l != null && l.dataColumn) || !j(e, t, l) || !le(e, t) || R("request-edit", {
+    function ae(e, n, t) {
+      const l = a.planningBook.columnDefs.find((o) => o.field === n);
+      !e || !(l != null && l.dataColumn) || !j(e, n, l) || !le(e, n) || R("request-edit", {
         row: e,
-        field: t,
+        field: n,
         resumeEditing: async () => {
           var i, u;
           await O();
           const o = (i = d.value) == null ? void 0 : i.getRowNode(e.rowKey);
-          (o == null ? void 0 : o.rowIndex) != null && ((u = d.value) == null || u.startEditingCell({ rowIndex: o.rowIndex, colKey: t, key: n }));
+          (o == null ? void 0 : o.rowIndex) != null && ((u = d.value) == null || u.startEditingCell({ rowIndex: o.rowIndex, colKey: n, key: t }));
         }
       });
     }
-    function nt(e) {
+    function ln(e) {
       e.node.rowPinned || ae(e.data, String(e.colDef.field ?? ""));
     }
-    function lt(e) {
-      const t = e.event;
-      !(t instanceof KeyboardEvent) || e.node.rowPinned || t.ctrlKey || t.metaKey || t.altKey || t.target instanceof Element && t.target.closest('input, textarea, [contenteditable="true"]') || (t.key === "Enter" || t.key === "F2" || t.key === "Backspace" || t.key === "Delete" || t.key.length === 1) && ae(e.data, String(e.colDef.field ?? ""), t.key);
+    function an(e) {
+      const n = e.event;
+      !(n instanceof KeyboardEvent) || e.node.rowPinned || n.ctrlKey || n.metaKey || n.altKey || n.target instanceof Element && n.target.closest('input, textarea, [contenteditable="true"]') || (n.key === "Enter" || n.key === "F2" || n.key === "Backspace" || n.key === "Delete" || n.key.length === 1) && ae(e.data, String(e.colDef.field ?? ""), n.key);
     }
-    function at() {
+    function on() {
       if (!x.value) return;
-      const { row: e, field: t } = x.value, n = ne(e.keyFigure), o = a.mode === "supply" && (z.has(n) || A.has(n) || $.has(n)) && !e.materialId ? ge(p.value.rows, e) : void 0;
-      R("request-details", { row: e, field: t, detailMaterialIds: o }), k();
+      const { row: e, field: n } = x.value, t = te(e.keyFigure), o = a.mode === "supply" && (z.has(t) || A.has(t) || W.has(t)) && !e.materialId ? pe(p.value.rows, e) : void 0;
+      R("request-details", { row: e, field: n, detailMaterialIds: o }), k();
     }
-    function ot(e) {
+    function rn(e) {
       var i, u, h, m, w;
-      const t = String(e.colDef.field ?? ""), n = typeof e.oldValue == "number" ? e.oldValue : typeof e.oldValue == "string" && e.oldValue.trim() ? Number(e.oldValue.replace(/,/g, "")) : Number.NaN, l = Ee(e.newValue, n), o = a.planningBook.columnDefs.find((K) => K.field === t);
-      if (!o || !j(e.data, t, o)) {
-        e.data[t] = e.oldValue, (i = d.value) == null || i.refreshCells({ columns: [t], force: !0 });
+      const n = String(e.colDef.field ?? ""), t = typeof e.oldValue == "number" ? e.oldValue : typeof e.oldValue == "string" && e.oldValue.trim() ? Number(e.oldValue.replace(/,/g, "")) : Number.NaN, l = Be(e.newValue, t), o = a.planningBook.columnDefs.find((K) => K.field === n);
+      if (!o || !j(e.data, n, o)) {
+        e.data[n] = e.oldValue, (i = d.value) == null || i.refreshCells({ columns: [n], force: !0 });
         return;
       }
       if (Number.isNaN(l)) {
-        T.value = !0, e.data[t] = n, (u = d.value) == null || u.refreshCells({ columns: [t], force: !0 });
+        T.value = !0, e.data[n] = t, (u = d.value) == null || u.refreshCells({ columns: [n], force: !0 });
         return;
       }
-      if (T.value = !1, t.length !== 0) {
-        if (n === l) {
-          e.data[t] = n, (h = d.value) == null || h.refreshCells({ columns: [t], force: !0 });
+      if (T.value = !1, n.length !== 0) {
+        if (t === l) {
+          e.data[n] = t, (h = d.value) == null || h.refreshCells({ columns: [n], force: !0 });
           return;
         }
-        a.mode === "demand" ? e.data[t] = n : (e.data[t] = l, (m = e.data).updatedCells ?? (m.updatedCells = {}), e.data.updatedCells[t] = `Modified cell: from ${G(n)} to ${G(l)}`), R("edit", {
+        a.mode === "demand" ? e.data[n] = t : (e.data[n] = l, (m = e.data).updatedCells ?? (m.updatedCells = {}), e.data.updatedCells[n] = `Modified cell: from ${G(t)} to ${G(l)}`), R("edit", {
           row: e.data,
-          field: t,
-          oldValue: n,
+          field: n,
+          oldValue: t,
           newValue: l
         }), (w = d.value) == null || w.refreshCells({
-          columns: [t],
+          columns: [n],
           force: !0
         });
       }
     }
     function oe(e) {
-      var n;
+      var t;
       if (!x.value) return;
-      const t = e.target;
-      if (!(t instanceof Node)) {
+      const n = e.target;
+      if (!(n instanceof Node)) {
         k();
         return;
       }
-      (n = U.value) != null && n.contains(t) || k();
+      (t = U.value) != null && t.contains(n) || k();
     }
     function ie(e) {
       e.preventDefault();
     }
-    return st(() => {
+    return un(() => {
       var e;
       (e = M.value) == null || e.addEventListener("contextmenu", ie, !0), window.addEventListener("pointerdown", oe, !0), window.addEventListener("resize", k), window.addEventListener("scroll", k, !0);
-    }), dt(() => {
+    }), cn(() => {
       var e;
       (e = M.value) == null || e.removeEventListener("contextmenu", ie, !0), window.removeEventListener("pointerdown", oe, !0), window.removeEventListener("resize", k), window.removeEventListener("scroll", k, !0);
-    }), (e, t) => (S(), _("div", {
+    }), (e, n) => (S(), P("div", {
       ref_key: "rootElement",
       ref: M,
-      class: g(["relative flex min-h-0 flex-col overflow-hidden", Oe.value]),
-      style: re({ height: Ne.value }),
-      onContextmenu: t[1] || (t[1] = ut(() => {
+      class: g(["relative flex min-h-0 flex-col overflow-hidden", Ve.value]),
+      style: se({ height: Oe.value }),
+      onContextmenu: n[1] || (n[1] = fn(() => {
       }, ["prevent"]))
     }, [
-      T.value ? (S(), _("p", Dt, F(f(C)("common.invalidNumber")), 1)) : V("", !0),
+      T.value ? (S(), P("p", Mn, F(f(C)("common.invalidNumber")), 1)) : V("", !0),
       c("div", {
-        class: g(["shrink-0 border-b px-3 py-2", Ve.value])
+        class: g(["shrink-0 border-b px-3 py-2", Le.value])
       }, [
-        c("div", Rt, [
+        c("div", In, [
           c("div", {
-            class: g(["flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em]", Le.value])
+            class: g(["flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em]", Te.value])
           }, [
-            se(e.$slots, "header-leading"),
-            c("span", null, F(f(ue)[a.planningBook.viewType] ? f(C)(f(ue)[a.planningBook.viewType]) : a.planningBook.viewType), 1),
+            de(e.$slots, "header-leading"),
+            c("span", null, F(f(ce)[a.planningBook.viewType] ? f(C)(f(ce)[a.planningBook.viewType]) : a.planningBook.viewType), 1),
             c("span", {
               class: g(["h-1 w-1 rounded-full", q.value])
             }, null, 2),
@@ -489,74 +493,74 @@ const Dt = {
               class: g(["h-1 w-1 rounded-full", q.value])
             }, null, 2),
             c("span", null, F(f(C)(a.planningBook.autoSubmitChanges ? "common.automaticSave" : "common.saveInBatch")), 1),
-            a.pendingEditCount ? (S(), _("span", {
+            a.pendingEditCount ? (S(), P("span", {
               key: 0,
               class: g(["h-1 w-1 rounded-full", q.value])
             }, null, 2)) : V("", !0),
-            a.pendingEditCount ? (S(), _("span", Mt, F(f(C)("common.pendingEdits", { count: a.pendingEditCount })), 1)) : V("", !0)
+            a.pendingEditCount ? (S(), P("span", Kn, F(f(C)("common.pendingEdits", { count: a.pendingEditCount })), 1)) : V("", !0)
           ], 2),
-          c("div", It, [
-            se(e.$slots, "header-actions"),
+          c("div", Nn, [
+            de(e.$slots, "header-actions"),
             c("label", {
-              class: g(["inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs", Te.value])
+              class: g(["inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs", ze.value])
             }, [
               c("span", {
-                class: g(ze.value)
-              }, F(f(C)("common.subtotal")), 3),
-              ct(c("select", {
-                "onUpdate:modelValue": t[0] || (t[0] = (n) => b.value = n),
                 class: g(Ae.value)
+              }, F(f(C)("common.subtotal")), 3),
+              gn(c("select", {
+                "onUpdate:modelValue": n[0] || (n[0] = (t) => v.value = t),
+                class: g(We.value)
               }, [
-                (S(!0), _(ft, null, gt(a.planningBook.keyFigures, (n) => (S(), _("option", {
-                  key: n,
-                  value: n,
+                (S(!0), P(pn, null, hn(a.planningBook.keyFigures, (t) => (S(), P("option", {
+                  key: t,
+                  value: t,
                   class: g($e.value)
-                }, F(f(ce)(n, f(P))), 11, Kt))), 128))
+                }, F(f(fe)(t, f(B))), 11, On))), 128))
               ], 2), [
-                [pt, b.value]
+                [mn, v.value]
               ])
             ], 2)
           ])
         ])
       ], 2),
-      c("div", Nt, [
-        (S(), ht(f(Ct), {
+      c("div", Vn, [
+        (S(), bn(f(kn), {
           key: f(X),
-          "locale-text": f(me),
+          "locale-text": f(be),
           class: "h-full min-h-0 w-full",
-          "row-data": W.value,
-          "column-defs": je.value,
-          "grid-options": qe.value,
-          components: { planningBookTreeCellRenderer: wt },
-          "pinned-bottom-row-data": Ke.value,
-          "get-row-id": (n) => {
+          "row-data": $.value,
+          "column-defs": qe.value,
+          "grid-options": Xe.value,
+          components: { planningBookTreeCellRenderer: Fn },
+          "pinned-bottom-row-data": Ne.value,
+          "get-row-id": (t) => {
             var l;
-            return String(((l = n.data) == null ? void 0 : l.rowKey) ?? "");
+            return String(((l = t.data) == null ? void 0 : l.rowKey) ?? "");
           },
           theme: "legacy",
-          onGridReady: Xe,
-          onFirstDataRendered: Ue,
-          onFilterChanged: Ye,
-          onSortChanged: Je,
-          onCellClicked: tt,
-          onCellDoubleClicked: nt,
-          onCellKeyDown: lt,
-          onCellContextMenu: et,
-          onCellValueChanged: ot,
-          onCellEditingStopped: xe
+          onGridReady: Ue,
+          onFirstDataRendered: Ye,
+          onFilterChanged: Je,
+          onSortChanged: Qe,
+          onCellClicked: tn,
+          onCellDoubleClicked: ln,
+          onCellKeyDown: an,
+          onCellContextMenu: nn,
+          onCellValueChanged: rn,
+          onCellEditingStopped: ke
         }, null, 8, ["locale-text", "row-data", "column-defs", "grid-options", "components", "pinned-bottom-row-data", "get-row-id"]))
       ]),
-      x.value ? (S(), _("div", {
+      x.value ? (S(), P("div", {
         key: 1,
         ref_key: "contextMenuElement",
         ref: U,
-        class: g(["absolute z-20 min-w-[10.75rem] overflow-hidden rounded-[12px] border shadow-[var(--ofx-shadow-lg)] backdrop-blur-xl", We.value]),
-        style: re({ left: `${x.value.x}px`, top: `${x.value.y}px` })
+        class: g(["absolute z-20 min-w-[10.75rem] overflow-hidden rounded-[12px] border shadow-[var(--ofx-shadow-lg)] backdrop-blur-xl", He.value]),
+        style: se({ left: `${x.value.x}px`, top: `${x.value.y}px` })
       }, [
         c("button", {
           type: "button",
-          class: g(["flex w-full items-center px-3 py-2.5 text-left text-sm font-medium transition", He.value]),
-          onClick: at
+          class: g(["flex w-full items-center px-3 py-2.5 text-left text-sm font-medium transition", Ge.value]),
+          onClick: on
         }, [
           c("span", null, F(f(C)("common.showDetails")), 1)
         ], 2)
@@ -565,5 +569,5 @@ const Dt = {
   }
 });
 export {
-  Yt as default
+  Qn as default
 };

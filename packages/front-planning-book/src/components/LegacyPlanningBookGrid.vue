@@ -272,6 +272,13 @@ function parseEditableNumber(value: unknown, previousValue?: unknown) {
 }
 
 function isEditableCell(row: PlanningBookRow, field: string, column: PlanningBookColumnDefDto) {
+  // Restrict Supply input to working quantities even if an old view returns an
+  // editable mode for a comparison series. Existing cell locks still apply.
+  if (props.mode === 'supply') {
+    const id = String(row.keyFigure ?? '');
+    if (!/^(Planned Inbound|Planned Production)(-Working Plan| \(Working Plan\))?$/.test(id)
+        && !(props.isCellEditable && id === 'Stock-Working Plan')) return false;
+  }
   if (row.unavailableReasons?.[field]) return false;
 
   const lockedReason = row.lockedCells?.[field];
@@ -656,6 +663,8 @@ function canOpenSupplyDetails(row: PlanningBookRow, column: PlanningBookColumnDe
 function canOpenDetailsForField(row: PlanningBookRow, field: string) {
   if (!props.detailsEnabled) return false;
   if (row.rowKey === '__subtotal__') return false;
+  // This endpoint is tied to the primary plan. Never request its numbers for a reference row.
+  if (props.mode === 'supply' && String(row.keyFigure ?? '').endsWith(' (Reference Plan)')) return false;
   if (!normalized.value.periodFields.includes(field)) return false;
   const column = props.planningBook.columnDefs.find((candidate) => candidate.field === field);
   if (props.mode === 'demand' && (!column || isPlanningBookReadOnlyColumn(column))) return false;
