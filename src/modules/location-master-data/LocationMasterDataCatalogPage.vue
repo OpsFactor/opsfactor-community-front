@@ -73,14 +73,14 @@ async function loadLocations(): Promise<void> {
         <table v-else>
           <thead>
             <tr>
-              <th>{{ t('location') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('type') }}</th><th>{{ t('active') }}</th><th>{{ t('country') }}</th><th>{{ t('state') }}</th><th>{{ t('city') }}</th>
+              <th>{{ t('location') }}</th><th>{{ t('descriptionField') }}</th><th>{{ t('type') }}</th><th>{{ t('facilityType') }}</th><th>{{ t('active') }}</th><th>{{ t('country') }}</th><th>{{ t('state') }}</th><th>{{ t('city') }}</th>
               <th>{{ t('supplyBook') }}</th><th>{{ t('productionBook') }}</th><th>{{ t('inboundConstraints') }}</th>
               <th>{{ t('safetyIndirect') }}</th><th>{{ t('productionConstraints') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="location in locations" :key="location.id">
-              <td>{{ formatValue(location.id) }}</td><td>{{ formatValue(location.description) }}</td><td>{{ formatValue(location.locationType) }}</td><td>{{ formatValue(location.active) }}</td>
+              <td>{{ formatValue(location.id) }}</td><td>{{ formatValue(location.description) }}</td><td>{{ formatValue(location.locationType) }}</td><td>{{ formatValue(location.facilityType ?? null) }}</td><td>{{ formatValue(location.active) }}</td>
               <td>{{ formatValue(location.country) }}</td><td>{{ formatValue(location.state) }}</td><td>{{ formatValue(location.city) }}</td>
               <td>{{ formatValue(location.showInSupplyPlanningBook) }}</td><td>{{ formatValue(location.showInProductionPlanningBook) }}</td>
               <td>{{ formatValue(location.applyInboundConstraints) }}</td><td>{{ formatValue(location.safetyStockConsiderIndirectDemand) }}</td><td>{{ formatValue(location.applyProductionConstraints) }}</td>

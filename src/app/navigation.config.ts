@@ -28,6 +28,7 @@ const pageComponents = {
   'demand-execution-profiles': () => import('@/modules/demand-execution-profiles/DemandExecutionProfilesInspectorPage.vue'),
   'supply-planning-book': () => import('@/modules/supply-planning/SupplyPlanningBookCommunityPage.vue'),
   'supply-plans': () => import('@/modules/supply-network/pages/SupplyPlansPage.vue'),
+  'supply-transport-network': () => import('@/modules/supply-network/pages/TransportNetworkPage.vue'),
   'supply-network-explorer': () => import('@/modules/supply-network/pages/SupplyNetworkExplorerPage.vue'),
   'supply-execution-profiles': () => import('@/modules/supply-execution-profiles/SupplyExecutionProfilesInspectorPage.vue'),
   'supply-inventory-overview': () => import('@/modules/inventory-overview/InventoryOverviewPage.vue'),

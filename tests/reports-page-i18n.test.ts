@@ -91,7 +91,7 @@ test('reference pages translate their content and retain navigation targets', as
         const en = await renderReference();
         assert.ok(en.includes(englishTitle));
         assert.ok(en.includes(target));
-        if (name === 'TransportationLinePage') assert.ok(en.includes('Transportation Line'));
+        if (name === 'TransportationLinePage') assert.ok(en.includes('Transportation Lane by Supply Network Version'));
       }
     } finally {
       await server.close();

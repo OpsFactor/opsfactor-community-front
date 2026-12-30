@@ -3,6 +3,7 @@ export interface CommunityLocationMasterData {
   id: string;
   description: string | null;
   locationType: string | null;
+  facilityType?: string | null;
   active: boolean | null;
   country: string | null;
   state: string | null;

@@ -51,7 +51,7 @@ export const PLANNING_FRONT_DATA_THEMES: readonly DataCatalogTheme[] = [
             description: 'Transportation lanes and logistics structures.',
             topics: [
               { id: 'supply-network-version', title: 'Supply Network Version', description: 'Version header for the logistics network.' },
-              { id: 'transportation-lane', title: 'Transportation Lane', description: 'Transportation lanes between locations.' },
+              { id: 'transportation-lane', title: 'Transportation Lane by Supply Network Version', description: 'Transportation lanes between locations.' },
               { id: 'transportation-lane-material', title: 'Transportation Lane - Material Level', description: 'Material-specific lane relationships.' },
             ],
           },
@@ -81,8 +81,8 @@ export const PLANNING_FRONT_DATA_THEMES: readonly DataCatalogTheme[] = [
             description: 'Routes, route-location mappings, and route lane links.',
             topics: [
               { id: 'last-mile-route', title: 'Last Mile Route', description: 'Route definitions for last-mile delivery.' },
-              { id: 'route-delivery-locations', title: 'Route Delivery Locations', description: 'Delivery locations assigned to each route.' },
-              { id: 'origin-route-transportation-lane', title: 'Origin - Route Transportation Lane', description: 'Lane links for route origins.' },
+              { id: 'route-delivery-locations', title: 'Last Mile Route Delivery Locations', description: 'Delivery locations assigned to each route.' },
+              { id: 'origin-route-transportation-lane', title: 'Origin - Last Mile Route Transportation Lane', description: 'Lane links for route origins.' },
             ],
           },
         ],

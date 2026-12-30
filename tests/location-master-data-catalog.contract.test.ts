@@ -28,6 +28,8 @@ test('Location Master-Data Catalog stays an explicit read-only raw Community sna
   assert.match(source, /t\('readOnly'\)/);
   assert.match(locationCatalogMessages.en.readOnly, /Creation, update, activation, deactivation, and import remain in Data Operations/);
   assert.match(source, /location\.locationType/);
+  assert.match(source, /location\.facilityType/);
+  assert.equal(locationCatalogMessages['pt-BR'].facilityType, 'Tipo de instalação');
   assert.match(source, /location\.applyInboundConstraints/);
   assert.equal(source.includes('onMounted'), false);
   assert.equal(source.includes('/cluster'), false);

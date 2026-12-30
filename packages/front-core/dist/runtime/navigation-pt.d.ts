@@ -27,6 +27,7 @@ export declare const navigationPt: {
     'supply-planning-book': string;
     'supply-plans': string;
     'supply-constraint-tracker': string;
+    'supply-transport-network': string;
     'supply-network-explorer': string;
     'supply-execution-profiles': string;
     'supply-supply-plan-flows': string;

@@ -318,6 +318,16 @@ const legacyNavigationModules: AppNavigationModuleDefinition[] = [
             componentKey: 'supply-network-explorer',
           },
           {
+            key: 'supply-transport-network',
+            label: 'Transportation Network',
+            path: '/supply-network/transport-network',
+            description: 'Manage global transportation lanes, routes, reusable legs and network version rules.',
+            keywords: ['transportation lane', 'transportation lane route', 'leg', 'rota', 'trecho', 'malha de transporte', 'modal'],
+            status: 'live',
+            requiredRole: 'ROLE_ADMIN|ROLE_SUPPLY_PLANNING_CONFIGURATION',
+            componentKey: 'supply-transport-network',
+          },
+          {
             key: 'supply-execution-profiles',
             label: 'Execution Profiles',
             path: '/supply-network/execution-profiles',
@@ -758,7 +768,7 @@ const legacyNavigationModules: AppNavigationModuleDefinition[] = [
           },
           {
             key: 'configuration-transportation-line',
-            label: 'Transportation Lane',
+            label: 'Transportation Lane by Supply Network Version',
             path: '/configuration/transportation-line',
             description: 'Transportation-lane configuration for network movements and logistics setup.',
             keywords: ['transportation lane', 'transport', 'road', 'logistics lane'],
@@ -968,6 +978,7 @@ export function createLegacyNavigation(configuration: LegacyNavigationConfigurat
           const itemBlocked = isCommunityEnterpriseItem(module.key, item.key);
           return {
             ...item,
+            requiredRole: edition === 'community' && item.key === 'supply-transport-network' ? 'ROLE_ADMIN' : item.requiredRole,
             requiredEdition: itemBlocked ? 'enterprise' : undefined,
             availableInCurrentRuntime: !itemBlocked,
           };

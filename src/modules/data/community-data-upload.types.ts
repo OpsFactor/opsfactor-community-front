@@ -148,7 +148,7 @@ export const COMMUNITY_DATA_FAMILIES: readonly CommunityDataFamily[] = [
     subPath: 'supplynetworkversion', jsonPayload: 'integration-envelope', operations: FILE_AND_JSON_MUTABLE_OPERATIONS,
   },
   {
-    id: 'transportation-lane', catalogTopicId: 'transportation-lane', theme: 'master-data', group: 'supply-network', section: 'transportation-network', label: 'Transportation Lane',
+    id: 'transportation-lane', catalogTopicId: 'transportation-lane', theme: 'master-data', group: 'supply-network', section: 'transportation-network', label: 'Transportation Lane by Supply Network Version',
     description: 'Base origin-to-destination lanes.',
     subPath: 'transportationlane', jsonPayload: 'integration-envelope', operations: FILE_AND_JSON_MUTABLE_OPERATIONS,
   },

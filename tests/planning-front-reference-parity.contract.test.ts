@@ -84,6 +84,15 @@ function stripImports(source: string) {
 
 const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponentInventoryEntry[] = [
   {
+    referencePath: 'modules/supply-network/pages/TransportNetworkPage.vue',
+    disposition: 'edition-host',
+    destinations: [
+      { workspace: 'community', path: 'src/modules/supply-network/pages/TransportNetworkPage.vue' },
+      { workspace: 'enterprise', path: 'src/modules/supply-network/pages/TransportNetworkPage.vue' },
+    ],
+    rationale: 'Lane, route and step editors use the registers supported in each edition.',
+  },
+  {
     referencePath: 'components/InterfaceLanguageSelector.vue',
     disposition: 'edition-host',
     destinations: [
@@ -99,6 +108,10 @@ const currentPlanningFrontComponentDispositions: readonly PlanningFrontComponent
     'modules/data/pages/ExtractedFilesPage.vue',
     'modules/distribution/components/FreightCostMap.vue',
     'modules/supply-network/pages/AvailableToPromisePage.vue',
+    'modules/visibility/pages/LocationMapPage.vue',
+    'modules/admin/pages/McpConnectionPage.vue',
+    'modules/admin/pages/McpConnectionSettings.vue',
+    'modules/supply-network/pages/VatRegisters.vue',
   ].map((referencePath): PlanningFrontComponentInventoryEntry => ({
     referencePath,
     disposition: 'enterprise-host',
@@ -180,8 +193,8 @@ test('Every Planning Front Vue component has one explicit migration disposition'
     .map((entry) => entry.referencePath)
     .sort();
 
-  assert.equal(referenceVueComponents.length, 159, 'The audited Planning Front reference must contain exactly 159 Vue components.');
-  assert.equal(currentInventory.length, 159, 'The migration inventory must classify all 159 reference components.');
+  assert.equal(referenceVueComponents.length, 164, 'The audited Planning Front reference must contain exactly 164 Vue components.');
+  assert.equal(currentInventory.length, 164, 'The migration inventory must classify all 164 reference components.');
   assert.equal(new Set(inventoryPaths).size, inventoryPaths.length, 'Every reference component must occur exactly once in the inventory.');
   assert.deepEqual(inventoryPaths, referenceVueComponents, 'The inventory must be updated whenever a reference Vue component is added, removed, or renamed.');
 
@@ -291,12 +304,10 @@ test('Community-owned navigation preserves the planning-front structure with the
   const referencePages = readNavigationPageDefinitions(readFileSync(referenceNavigationPath, 'utf8'), 'component');
   const sharedPages = readNavigationPageDefinitions(readFileSync(sharedNavigationPath, 'utf8'), 'componentKey');
 
-  assert.equal(referencePages.length, 53);
-  const expectedPages = referencePages.map((page) => page.key === 'configuration-transportation-line'
-    ? { ...page, label: 'Transportation Lane' }
-    : page);
+  assert.equal(referencePages.length, 56);
+  const expectedPages = referencePages;
   // These pages are injected by the Enterprise host and intentionally absent from the shared catalogue.
-  const hostOnly = new Set(['supply-available-to-promise', 'data-extracted-files']);
+  const hostOnly = new Set(['supply-available-to-promise', 'data-extracted-files', 'supply-location-map']);
   // These published shared pages are newer than the current legacy reference.
   const sharedAdditions = new Set(['configuration-clustering-profiles', 'demand-analysis-profiles',
     'demand-external-series-coverage', 'demand-sharding-diagnostics']);
@@ -319,7 +330,7 @@ test('Enterprise supplies every planning-front page loader while Community omits
     ...enterprisePolicy.matchAll(/^\s*'([^']+)',$/gm),
   ].map((match) => match[1]));
 
-  const enterpriseAdditions = new Set(['configuration-clustering-profiles', 'demand-analysis-profiles',
+  const enterpriseAdditions = new Set(['scheduled-activities', 'visibility-custom-reports', 'configuration-clustering-profiles', 'demand-analysis-profiles',
     'demand-external-series-coverage', 'demand-sharding-diagnostics']);
   assert.deepEqual([...enterpriseKeys].sort(), [...new Set([...referenceKeys, ...enterpriseAdditions])].sort());
   assert.equal([...communityKeys].every((key) => referenceKeys.has(key) || enterpriseAdditions.has(key)), true);
@@ -446,7 +457,7 @@ test('Shared route page bodies stay equivalent while declared host-specific work
   }
   let comparedPageBodies = 0;
 
-  assert.equal(referenceComponents.size, 53, 'The navigation parser must find every Planning Front route component before comparing page bodies.');
+  assert.equal(referenceComponents.size, 56, 'The navigation parser must find every Planning Front route component before comparing page bodies.');
 
   for (const [key, componentPath] of referenceComponents) {
     const relativeComponentPath = componentPath.replace('@/', '');
@@ -468,7 +479,7 @@ test('Shared route page bodies stay equivalent while declared host-specific work
     comparedPageBodies += 1;
   }
 
-  assert.equal(comparedPageBodies, 17, 'All 17 shared route page bodies must be compared; a vacuous parser pass is forbidden.');
+  assert.equal(comparedPageBodies, 20, 'All 20 shared route page bodies must be compared; a vacuous parser pass is forbidden.');
 });
 
 test('Enterprise remains a planning-front derivative with only declared Community extractions', () => {

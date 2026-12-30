@@ -52,7 +52,8 @@ export function createFrontendSessionStore(dependencies: FrontendSessionStoreDep
       /** Applies an optional host-provided role gate without changing Community authentication. */
       hasRole(requiredRole?: string) {
 
-        return requiredRole === undefined || Boolean(this.user?.roles?.includes(requiredRole));
+        // A route may allow more than one role. Match complete authority names only.
+        return requiredRole === undefined || requiredRole.split('|').some(authority => this.user?.roles?.includes(authority));
 
       },
       async bootstrap() {
