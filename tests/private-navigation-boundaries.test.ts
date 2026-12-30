@@ -36,3 +36,19 @@ test('Community reports remain direct and its Data workspace cannot opt into job
   assert.match(transport, /\/api\/secured\/planning\/demand\/overview/);
   assert.match(data, /accept="\.csv,\.xlsx"/);
 });
+
+test('the Community transportation menu, route and search advertise only global lanes and activation', () => {
+  const community = createLegacyNavigation({ ...config, edition: 'community' });
+  const key = 'supply-transport-network';
+  const entries = community.APP_SEARCH_INDEX.filter(entry => entry.key === key);
+  const items = community.APP_NAVIGATION_MODULES.flatMap(module => module.sections.flatMap(section => section.items));
+  const card = items.find(item => item.key === key);
+  const route = community.APP_ROUTE_RECORDS.find(item => item.name === key);
+  assert.ok(route && card);
+  assert.equal(route.path, '/supply-network/transport-network');
+  assert.equal(route.meta.requiredRole, 'ROLE_ADMIN');
+  assert.equal(entries.length, 1);
+  assert.match(card.description, /global transportation lanes and their activation/);
+  assert.doesNotMatch(JSON.stringify([entries, card, route.meta.navigationPage, route.meta.title, route.meta.description, route.meta.keywords]), /\b(routes?|rotas?|legs?|trechos?|modal|multimodal)\b/i);
+  assert.throws(() => createLegacyNavigation({ ...config, edition: 'community', additionalKeywords: { [key]: ['private'] } }), /Enterprise host/);
+});

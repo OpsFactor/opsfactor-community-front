@@ -321,8 +321,8 @@ const legacyNavigationModules: AppNavigationModuleDefinition[] = [
             key: 'supply-transport-network',
             label: 'Transportation Network',
             path: '/supply-network/transport-network',
-            description: 'Manage global transportation lanes, routes, reusable legs and network version rules.',
-            keywords: ['transportation lane', 'transportation lane route', 'leg', 'rota', 'trecho', 'malha de transporte', 'modal'],
+            description: 'Manage global transportation lanes and their activation by supply network version.',
+            keywords: ['transportation lane', 'supply network version', 'linha de transporte', 'malha de transporte'],
             status: 'live',
             requiredRole: 'ROLE_ADMIN|ROLE_SUPPLY_PLANNING_CONFIGURATION',
             componentKey: 'supply-transport-network',
@@ -948,6 +948,8 @@ export interface LegacyNavigationConfiguration {
   additionalDataSearchEntries?: AppSearchEntry[];
   hasRole?: (requiredRole?: string) => boolean;
   additionalPages?: readonly LegacyNavigationPageAddition[];
+  /** Extra search terms for edition-specific capabilities on an existing page. */
+  additionalKeywords?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -978,6 +980,7 @@ export function createLegacyNavigation(configuration: LegacyNavigationConfigurat
           const itemBlocked = isCommunityEnterpriseItem(module.key, item.key);
           return {
             ...item,
+            keywords: [...item.keywords, ...(configuration.additionalKeywords?.[item.key] ?? [])],
             requiredRole: edition === 'community' && item.key === 'supply-transport-network' ? 'ROLE_ADMIN' : item.requiredRole,
             requiredEdition: itemBlocked ? 'enterprise' : undefined,
             availableInCurrentRuntime: !itemBlocked,
@@ -988,7 +991,7 @@ export function createLegacyNavigation(configuration: LegacyNavigationConfigurat
   }
 
   const additions = configuration.additionalPages ?? [];
-  if (edition !== 'enterprise' && additions.length) {
+  if (edition !== 'enterprise' && (additions.length || configuration.additionalKeywords)) {
     throw new Error('Private navigation extensions require the Enterprise host.');
   }
   // Validate before building routes so an extension cannot silently disappear or shadow a page.

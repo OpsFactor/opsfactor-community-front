@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { workspaceNavigationKeys, workspaceNavigationMessages } from '../packages/front-shell/src/workspace-navigation-messages.ts';
 import { workspacePagesMessages } from '../packages/front-shell/src/workspace-pages-messages.ts';
 
@@ -14,25 +15,33 @@ test('known workspace titles and sections resolve in both languages', () => {
   assert.equal(workspacePagesMessages['pt-BR'].backTo, 'Voltar para {module}');
 });
 
-test('Legacy navigation catalog matches the shared shell', () => {
-  const legacy = process.env.OPSFACTOR_LEGACY_FRONT ?? 'C:/Users/erick/VsCodeProjects/planning-front';
-  assert.equal(
-    readFileSync(new URL('../packages/front-shell/src/workspace-navigation-messages.ts', import.meta.url), 'utf8'),
-    readFileSync(legacy + '/src/layouts/page/workspace-navigation-messages.ts', 'utf8'),
-  );
+const legacy = process.env.OPSFACTOR_LEGACY_FRONT ?? 'C:/Users/erick/VsCodeProjects/planning-front';
+const legacyCatalog = await import(pathToFileURL(legacy + '/src/layouts/page/workspace-navigation-messages.ts').href);
+
+test('navigation catalog parity except for edition-specific transportation guidance', () => {
+  for (const language of ['en', 'pt-BR'] as const) {
+    const shared = workspaceNavigationMessages[language];
+    const reference = legacyCatalog.workspaceNavigationMessages[language];
+    assert.ok(reference.transportNetwork && shared.transportNetwork);
+    assert.doesNotMatch(shared.transportNetwork, /\b(routes?|rotas?|legs?|trechos?|modal|multimodal)\b/i);
+    assert.deepEqual(shared, { ...reference, transportNetwork: shared.transportNetwork });
+  }
+  const { [legacyCatalog.workspaceNavigationMessages.en.transportNetwork]: legacyKey, ...sharedKeys } = legacyCatalog.workspaceNavigationKeys;
+  assert.equal(legacyKey, 'transportNetwork');
+  assert.deepEqual(workspaceNavigationKeys, { ...sharedKeys, [workspaceNavigationMessages.en.transportNetwork]: legacyKey });
 });
 
 test('all shared and Legacy navigation card descriptions have translations', () => {
-  const legacy = process.env.OPSFACTOR_LEGACY_FRONT ?? 'C:/Users/erick/VsCodeProjects/planning-front';
-  const navigation = [
-    readFileSync(new URL('../packages/front-shell/src/legacy-navigation.ts', import.meta.url), 'utf8'),
-    readFileSync(legacy + '/src/app/navigation.config.ts', 'utf8'),
-  ].join('\n');
-  const descriptions = [...navigation.matchAll(/^            description: '([^']*)',/gm)].map((match) => match[1]);
-  assert.ok(descriptions.length > 0);
-  for (const description of descriptions) {
-    const key = workspaceNavigationKeys[description];
-    assert.ok(key, `Missing navigation description: ${description}`);
-    assert.ok(workspaceNavigationMessages['pt-BR'][key as keyof typeof workspaceNavigationMessages['pt-BR']]);
+  for (const [source, keys, messages] of [
+    [readFileSync(new URL('../packages/front-shell/src/legacy-navigation.ts', import.meta.url), 'utf8'), workspaceNavigationKeys, workspaceNavigationMessages],
+    [readFileSync(legacy + '/src/app/navigation.config.ts', 'utf8'), legacyCatalog.workspaceNavigationKeys, legacyCatalog.workspaceNavigationMessages],
+  ] as const) {
+    const descriptions = [...source.matchAll(/^            description: '([^']*)',/gm)].map(match => match[1]);
+    assert.ok(descriptions.length > 0);
+    for (const description of descriptions) {
+      const key = keys[description];
+      assert.ok(key, 'Missing navigation description: ' + description);
+      assert.ok(messages['pt-BR'][key]);
+    }
   }
 });
