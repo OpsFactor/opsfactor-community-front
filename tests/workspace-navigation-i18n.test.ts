@@ -18,13 +18,22 @@ test('known workspace titles and sections resolve in both languages', () => {
 const legacy = process.env.OPSFACTOR_LEGACY_FRONT ?? 'C:/Users/erick/VsCodeProjects/planning-front';
 const legacyCatalog = await import(pathToFileURL(legacy + '/src/layouts/page/workspace-navigation-messages.ts').href);
 
+test('the shared external trajectories card agrees in gender in Portuguese', () => {
+  const key = workspaceNavigationKeys['Local external trajectories, scope and publication-aware historical/future values.'];
+  assert.equal(workspaceNavigationMessages['pt-BR'][key],
+    'Consulte trajetórias externas locais, seu escopo e valores históricos e futuros conforme sua publicação.');
+});
+
 test('navigation catalog parity except for edition-specific transportation guidance', () => {
   for (const language of ['en', 'pt-BR'] as const) {
     const shared = workspaceNavigationMessages[language];
     const reference = legacyCatalog.workspaceNavigationMessages[language];
     assert.ok(reference.transportNetwork && shared.transportNetwork);
     assert.doesNotMatch(shared.transportNetwork, /\b(routes?|rotas?|legs?|trechos?|modal|multimodal)\b/i);
-    assert.deepEqual(shared, { ...reference, transportNetwork: shared.transportNetwork });
+    const cardDescription10 = language === 'pt-BR'
+      ? reference.cardDescription10.replace('trajetórias externos locais', 'trajetórias externas locais')
+      : reference.cardDescription10;
+    assert.deepEqual(shared, { ...reference, cardDescription10, transportNetwork: shared.transportNetwork });
   }
   const { [legacyCatalog.workspaceNavigationMessages.en.transportNetwork]: legacyKey, ...sharedKeys } = legacyCatalog.workspaceNavigationKeys;
   assert.equal(legacyKey, 'transportNetwork');

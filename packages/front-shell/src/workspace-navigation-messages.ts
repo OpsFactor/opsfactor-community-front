@@ -158,7 +158,7 @@ export const workspaceNavigationMessages = {
     "cardDescription07": "Consulte os modelos de previsão com autoajuste treinados ou configurados.",
     "cardDescription08": "Analise o autoajuste de demanda com seleção de modelos, filtros de cluster, folhas ativas de previsão, modelos testados e seleção padrão salva.",
     "cardDescription09": "Mantenha clusters de materiais e localidades usados na segmentação de demanda.",
-    "cardDescription10": "Consulte trajetórias externos locais, seu escopo e valores históricos e futuros conforme sua publicação.",
+    "cardDescription10": "Consulte trajetórias externas locais, seu escopo e valores históricos e futuros conforme sua publicação.",
     "cardDescription11": "Mantenha perfis independentes de particionamento e autoajuste e níveis reutilizáveis de agregação do MAPE.",
     "cardDescription12": "Configure divisões de demanda em múltiplas etapas, reconciliação, saída final por DFU e ajustes específicos por cluster.",
     "cardDescription13": "Edite o perfil de execução de demanda, incluindo horizonte de planejamento, agregação do MAPE, janelas de colaboração e padrões de autoajuste.",

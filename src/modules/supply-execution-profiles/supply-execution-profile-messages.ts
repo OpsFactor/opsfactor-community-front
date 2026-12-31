@@ -559,7 +559,7 @@ export const supplyExecutionProfileMessages = {
     "saveProfile": "Salvar perfil",
     "savingStep": "Salvando etapa...",
     "saveStep": "Salvar etapa da cadeia de processos",
-    "savingLocation": "Salvanda localidade...",
+    "savingLocation": "Salvando localidade...",
     "saveLocation": "Salvar configuração da localidade",
     "copying": "Copiando...",
     "closeNewProfile": "Fechar novo perfil",
